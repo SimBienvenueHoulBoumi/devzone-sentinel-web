@@ -1,17 +1,15 @@
 # devzone-sentinel-web
 
-Interface web de **devzone-sentinel** : le **portail** des services de la plateforme devzone (pour tous) et la
-**supervision** des applications du cluster (réservée au superadmin). Application **Next.js** (TypeScript, Tailwind) à
-part entière, avec sa propre image et son propre déploiement ; les données viennent de l'API JSON de
-[devzone-sentinel](https://github.com/SimBienvenueHoulBoumi/devzone-sentinel) (`docs/api.md` de ce dépôt-là).
+Interface web de la plateforme **devzone** : le **portail** des services (pour tous) et la **supervision** des
+applications (réservée au superadmin). Application **Next.js** (TypeScript, Tailwind) avec sa propre image ; les données
+viennent de l'API JSON de la plateforme (`SENTINEL_API_URL`).
 
 | Page           | Qui               | Contenu                                                      |
 | -------------- | ----------------- | ------------------------------------------------------------ |
 | `/`            | rôle `portail`    | liens vers les services, groupés                             |
 | `/supervision` | rôle `superadmin` | état des applications, réparations et historique, rafraîchis |
 
-Conception : [docs/conception.md](docs/conception.md). Le code est écrit par délégation à opencode
-(`repowarden agents delegate <n>`) et relu avant chaque PR.
+Conception : [docs/conception.md](docs/conception.md).
 
 ## Développement
 
