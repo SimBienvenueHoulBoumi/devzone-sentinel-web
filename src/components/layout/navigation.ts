@@ -2,6 +2,7 @@ import {
   Activity,
   Boxes,
   History,
+  LayoutDashboard,
   LayoutGrid,
   Server,
   type LucideIcon,
@@ -51,6 +52,16 @@ export const NAV_ENTRIES: NavEntry[] = [
     section: "portal",
     pinned: true,
     href: "/",
+  },
+  // Vue d'ensemble en tête de Supervision : c'est la page d'accueil du superadmin.
+  {
+    id: "overview",
+    label: "Vue d'ensemble",
+    icon: LayoutDashboard,
+    right: "supervise",
+    section: "supervision",
+    href: "/supervision",
+    parentLabel: "Supervision",
   },
   {
     id: "applications",
