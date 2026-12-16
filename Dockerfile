@@ -26,6 +26,7 @@ COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
 
-USER nonroot
+# Utilisateur nonroot de distroless, en numérique (65532) : résolvable sans /etc/passwd de l hôte
+USER 65532:65532
 EXPOSE 3000
 CMD ["server.js"]

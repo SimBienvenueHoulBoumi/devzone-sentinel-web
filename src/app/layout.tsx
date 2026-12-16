@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   description: "Portail et supervision de la plateforme devzone.",
 };
 
+// Mise en page commune : langue française et styles globaux autour de chaque page.
 export default function RootLayout({
   children,
 }: Readonly<{
