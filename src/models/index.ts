@@ -38,3 +38,13 @@ export interface HistoryEntry {
   result: string;
   dryRun: boolean;
 }
+
+// Niveau global de la plateforme, tel que calculé par le service d'état (« unknown » : état non visible).
+export type PlatformLevel = "healthy" | "warning" | "critical" | "unknown";
+
+// État global affiché par la pastille de la barre haute, avec le décompte pour le libellé.
+export interface PlatformStatus {
+  level: PlatformLevel;
+  unhealthyCount: number;
+  total: number;
+}

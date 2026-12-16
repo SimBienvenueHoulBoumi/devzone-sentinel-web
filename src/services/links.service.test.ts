@@ -11,7 +11,12 @@ vi.mock("next/headers", () => ({
 }));
 
 import { ForbiddenError } from "@/services/http";
-import { getLinkGroups, groupLinks, UNGROUPED_LABEL } from "./links.service";
+import {
+  filterGroups,
+  getLinkGroups,
+  groupLinks,
+  UNGROUPED_LABEL,
+} from "./links.service";
 
 // Lien de test avec un nom, un groupe et une URL dérivés du nom.
 function link(name: string, group: string): Link {
@@ -88,5 +93,54 @@ describe("getLinkGroups", () => {
     );
 
     await expect(getLinkGroups()).rejects.toBeInstanceOf(ForbiddenError);
+  });
+});
+
+describe("filterGroups", () => {
+  const groups = [
+    {
+      name: "Outils",
+      links: [
+        {
+          name: "Grafana",
+          description: "Métriques",
+          group: "Outils",
+          url: "https://g",
+        },
+        {
+          name: "Gitea",
+          description: "Dépôts de code",
+          group: "Outils",
+          url: "https://t",
+        },
+      ],
+    },
+    {
+      name: "Données",
+      links: [
+        {
+          name: "Registre",
+          description: "Images",
+          group: "Données",
+          url: "https://r",
+        },
+      ],
+    },
+  ];
+
+  it("renvoie tous les groupes sans recherche", () => {
+    expect(filterGroups(groups, "  ")).toBe(groups);
+  });
+
+  it("retient les liens dont le nom ou la description correspond, sans accents ni casse", () => {
+    const result = filterGroups(groups, "CODE");
+
+    expect(result).toEqual([{ name: "Outils", links: [groups[0].links[1]] }]);
+  });
+
+  it("retire les groupes qui ne gardent aucun lien", () => {
+    expect(filterGroups(groups, "grafana").map((group) => group.name)).toEqual([
+      "Outils",
+    ]);
   });
 });

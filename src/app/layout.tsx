@@ -1,10 +1,26 @@
 import type { Metadata } from "next";
+import { IBM_Plex_Sans } from "next/font/google";
 import { unstable_rethrow } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import "./globals.css";
 import { Loading } from "@/components/common";
-import { Header, Navigation } from "@/components/layout";
+import { ToastProvider } from "@/components/ui";
+import { ConsoleFallback, ConsoleFrame } from "@/app/console-frame";
 import { getAccess, type Access } from "@/services/access.service";
+import type { PlatformStatus } from "@/models";
+import {
+  getPlatformStatus,
+  UNKNOWN_PLATFORM_STATUS,
+} from "@/services/platform-status.service";
+
+// Police unique de l'interface, auto-hébergée au build : aucune requête externe à l'exécution.
+// Pourquoi variable CSS : le jeton --font-sans du thème la référence, sans classe répétée partout.
+const plex = IBM_Plex_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-plex",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "devzone",
@@ -30,28 +46,56 @@ async function loadAccess(): Promise<Access> {
   }
 }
 
-// Navigation selon les droits, lus à la requête : rendue dans sa propre frontière Suspense.
-async function AccessNavigation() {
-  const access = await loadAccess();
-  return <Navigation canSupervise={access.canSupervise} />;
+// Lit l'état global de la plateforme ; en cas d'échec inattendu, la pastille reste masquée.
+// Pourquoi unstable_rethrow : même garde-fou que pour les droits, les erreurs internes de Next remontent.
+async function loadPlatformStatus(): Promise<PlatformStatus> {
+  try {
+    return await getPlatformStatus();
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error(
+      "Lecture de l'état de la plateforme impossible :",
+      error instanceof Error ? error.message : "erreur inconnue",
+    );
+    return UNKNOWN_PLATFORM_STATUS;
+  }
 }
 
-// Mise en page commune : langue française, en-tête et navigation selon les droits, styles globaux.
-// Pourquoi Suspense : les droits et les pages sont lus à la requête ; le shell statique reste rendu au build.
+// Coque lue à la requête : droits et état global sont récupérés en parallèle, puis passés à la console.
+// Pourquoi une frontière Suspense distincte : la coque n'empêche pas le shell statique de se rendre au build.
+async function RequestConsoleFrame({ children }: { children: ReactNode }) {
+  const [access, platformStatus] = await Promise.all([
+    loadAccess(),
+    loadPlatformStatus(),
+  ]);
+  return (
+    <ConsoleFrame access={access} platformStatus={platformStatus}>
+      {children}
+    </ConsoleFrame>
+  );
+}
+
+// Mise en page commune : langue française, police, console (barre haute, navigation, contenu).
+// Pourquoi ToastProvider ici : les notifications doivent survivre aux changements de page.
 export default function RootLayout({
   children,
 }: Readonly<{
   children: ReactNode;
 }>) {
   return (
-    <html lang="fr">
-      <body className="min-h-screen antialiased">
-        <Header>
-          <Suspense fallback={<Navigation canSupervise={false} />}>
-            <AccessNavigation />
+    <html lang="fr" className={plex.variable}>
+      <body className="bg-mist text-graphite min-h-screen font-sans text-base antialiased">
+        <ToastProvider>
+          <Suspense
+            fallback={
+              <ConsoleFallback>
+                <Loading />
+              </ConsoleFallback>
+            }
+          >
+            <RequestConsoleFrame>{children}</RequestConsoleFrame>
           </Suspense>
-        </Header>
-        <Suspense fallback={<Loading />}>{children}</Suspense>
+        </ToastProvider>
       </body>
     </html>
   );
