@@ -31,3 +31,23 @@ export async function getApps(
   // Pourquoi copier : le tableau reçu ne doit pas être trié sur place.
   return [...apps].sort(compareApps).map(toSupervisedApp);
 }
+
+// Recherche une application par namespace et nom dans une liste déjà chargée ; undefined si elle est absente.
+// Pourquoi une fonction pure : la page de détail et sa vérification d'existence partagent la même règle de recherche.
+export function findApp(
+  apps: SupervisedApp[],
+  namespace: string,
+  name: string,
+): SupervisedApp | undefined {
+  return apps.find((app) => app.namespace === namespace && app.name === name);
+}
+
+// Lit une seule application, undefined si elle n'existe pas ; même requête que getApps, puis recherche.
+// Pourquoi passer par la liste : il n'existe pas de route par application, la liste reste la source de vérité.
+export async function getApp(
+  namespace: string,
+  name: string,
+  api: ApiClient = createBrowserApiClient(),
+): Promise<SupervisedApp | undefined> {
+  return findApp(await getApps(api), namespace, name);
+}

@@ -10,6 +10,10 @@ export function toHistoryRecord(entry: HistoryEntry): HistoryRecord {
   return { ...entry, time: new Date(entry.time) };
 }
 
+// Ne garde que les réparations d'une application ; l'ordre reçu est conservé.
+// Filtre des réparations d'une application : défini dans les modèles, réexporté pour les appelants du service.
+export { filterHistoryForApp } from "@/models";
+
 // Lit GET /api/history?limit=N et convertit les dates.
 // Pourquoi un client injectable : même choix que getApps (navigateur par défaut, serveur si besoin).
 export async function getHistory(

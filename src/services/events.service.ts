@@ -1,7 +1,8 @@
-import type {
-  PlatformEvent,
-  PlatformEventRecord,
-  StreamStatus,
+import {
+  appRef,
+  type PlatformEvent,
+  type PlatformEventRecord,
+  type StreamStatus,
 } from "@/models";
 import {
   createBrowserApiClient,
@@ -31,6 +32,17 @@ export async function getEvents(
 ): Promise<PlatformEventRecord[]> {
   const events = await api.get<PlatformEvent[]>(`/api/events?limit=${limit}`);
   return events.map(toPlatformEventRecord);
+}
+
+// Ne garde que les événements dont le sujet est cette application (« namespace/nom »), ordre conservé.
+// Pourquoi filtrer côté client : l'API ne propose pas de filtre par sujet, et le fil est déjà en mémoire.
+export function filterEventsForApp(
+  events: PlatformEventRecord[],
+  namespace: string,
+  name: string,
+): PlatformEventRecord[] {
+  const subject = appRef(namespace, name);
+  return events.filter((event) => event.subject === subject);
 }
 
 // Ouvre le flux SSE et renvoie la fonction qui le ferme.
