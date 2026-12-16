@@ -7,3 +7,4 @@ export {
 } from "./api-client";
 export { ApiError, ForbiddenError, NotFoundError } from "./errors";
 export { createBrowserApiClient } from "./browser";
+export { openEventSource, type EventSourceHandlers } from "./event-source";

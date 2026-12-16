@@ -68,6 +68,7 @@ export const NAV_ENTRIES: NavEntry[] = [
     icon: Boxes,
     right: "supervise",
     section: "supervision",
+    href: "/supervision/ressources",
     parentLabel: "Supervision",
   },
   {
@@ -76,6 +77,7 @@ export const NAV_ENTRIES: NavEntry[] = [
     icon: Activity,
     right: "supervise",
     section: "supervision",
+    href: "/supervision/evenements",
     parentLabel: "Supervision",
   },
   {
