@@ -39,3 +39,37 @@ export async function getLinkGroups(): Promise<GroupedLinks[]> {
   const links = await api.get<Link[]>("/api/links");
   return groupLinks(links);
 }
+
+// Normalise un texte pour la recherche : minuscules et sans accents (« élea » trouve « Eléa »).
+// Pourquoi ici et non dans l'interface : la recherche des liens est une règle de données, testable sans rendu.
+function normalizeSearch(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLocaleLowerCase("fr")
+    .trim();
+}
+
+// Filtre les groupes de liens par texte (nom, description ou groupe) ; retire les groupes devenus vides.
+// Pourquoi retirer les groupes vides : un panneau sans lien ne doit pas apparaître pendant une recherche.
+export function filterGroups(
+  groups: GroupedLinks[],
+  query: string,
+): GroupedLinks[] {
+  const needle = normalizeSearch(query);
+  if (!needle) {
+    return groups;
+  }
+  return groups
+    .map((group) => {
+      const groupMatches = normalizeSearch(group.name).includes(needle);
+      const links = group.links.filter(
+        (link) =>
+          groupMatches ||
+          normalizeSearch(link.name).includes(needle) ||
+          normalizeSearch(link.description).includes(needle),
+      );
+      return { name: group.name, links };
+    })
+    .filter((group) => group.links.length > 0);
+}

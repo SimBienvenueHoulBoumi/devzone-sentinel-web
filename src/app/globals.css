@@ -1,1 +1,68 @@
 @import "tailwindcss";
+
+/*
+ * Jetons du thème : seul bloc CSS admis du projet (les classes viennent de Tailwind).
+ * Pourquoi des jetons : une seule source pour les couleurs, la typographie et le mouvement,
+ * pour que tout composant reste cohérent et que la charte puisse évoluer en un seul endroit.
+ */
+@theme {
+  /* Charte devzone : identité propre, sans rien emprunter aux consoles des fournisseurs. */
+  --color-lagoon: #0f3b3f;
+  --color-mist: #f4f6f5;
+  --color-paper: #ffffff;
+  --color-graphite: #29312f;
+  --color-signal: #12a39a;
+  /* Variante foncée du signal : le signal seul ne tient pas le contraste AA avec du texte blanc. */
+  --color-signal-strong: #0b6f69;
+  --color-muted: #5b6563;
+  --color-line: #d9dedc;
+
+  /* États : toujours accompagnés d'une icône et d'un mot, jamais la couleur seule. */
+  --color-ok: #2e8540;
+  --color-warning: #b8860b;
+  --color-critical: #c8372d;
+  --color-info: #2d6cdf;
+
+  /* Typographie : une seule famille, chargée par next/font (auto-hébergée au build). */
+  --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
+
+  /* Échelle typographique : tailles et interlignes fixes pour une console dense et lisible. */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+
+  /* Mouvement : une seule animation d'entrée, utilisée seulement en réponse à une action. */
+  --animate-toast-in: toast-in 180ms ease-out;
+  --animate-dialog-in: dialog-in 160ms ease-out;
+
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+}

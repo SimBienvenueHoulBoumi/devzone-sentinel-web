@@ -1,11 +1,14 @@
+import { Alert } from "@/components/ui";
+
 // Page affichée quand l'API refuse l'accès (403) : message explicite, sans détail technique.
+// Pourquoi une alerte d'avertissement : le refus est une situation attendue, pas une panne.
 export function AccessDenied() {
   return (
-    <section className="p-8">
-      <h1 className="text-3xl font-semibold">Accès refusé</h1>
-      <p className="mt-4 text-neutral-600">
+    <section className="flex flex-col gap-4">
+      <h1 className="text-2xl font-semibold">Accès refusé</h1>
+      <Alert level="warning" title="Droits insuffisants">
         Vous n&apos;avez pas les droits nécessaires pour consulter cette page.
-      </p>
+      </Alert>
     </section>
   );
 }

@@ -1,0 +1,50 @@
+"use client";
+
+import { Button } from "./Button";
+import { Modal } from "./Modal";
+
+// Props de la confirmation : le libellé du bouton reprend l'action (« Redémarrer »), pas un générique « OK ».
+export interface ConfirmDialogProps {
+  open: boolean;
+  title: string;
+  description: string;
+  confirmLabel: string;
+  cancelLabel?: string;
+  // Danger pour une action destructive ; primaire sinon.
+  tone?: "primary" | "danger";
+  loading?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}
+
+// Modale de confirmation pour les actions sensibles ; l'annulation est le choix sûr, donc la fermeture équivaut à annuler.
+// Pourquoi remplacer confirm() du navigateur : la boîte native ne se stylise pas et ne s'annonce pas comme la console.
+export function ConfirmDialog({
+  open,
+  title,
+  description,
+  confirmLabel,
+  cancelLabel = "Annuler",
+  tone = "primary",
+  loading = false,
+  onConfirm,
+  onCancel,
+}: ConfirmDialogProps) {
+  return (
+    <Modal open={open} title={title} onClose={onCancel}>
+      <p className="text-graphite text-base">{description}</p>
+      <div className="mt-6 flex flex-wrap justify-end gap-3">
+        <Button variant="secondary" onClick={onCancel} disabled={loading}>
+          {cancelLabel}
+        </Button>
+        <Button
+          variant={tone === "danger" ? "danger" : "primary"}
+          onClick={onConfirm}
+          loading={loading}
+        >
+          {confirmLabel}
+        </Button>
+      </div>
+    </Modal>
+  );
+}
