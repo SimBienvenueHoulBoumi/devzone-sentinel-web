@@ -1,7 +1,14 @@
 "use client";
 
-import { Drawer, EmptyState, StatusBadge } from "@/components/ui";
-import type { HistoryRecord, SupervisedApp } from "@/models";
+import Link from "next/link";
+import { Drawer, EmptyState } from "@/components/ui";
+import {
+  filterHistoryForApp,
+  type HistoryRecord,
+  type SupervisedApp,
+} from "@/models";
+import { AppFacts } from "./AppFacts";
+import { appDetailPath } from "./app-links";
 import { formatExactDate } from "./format";
 
 // Props du panneau de détail : l'application ouverte (absente quand le panneau est fermé) et l'historique récent.
@@ -20,10 +27,7 @@ export function AppDetailDrawer({
 }: AppDetailDrawerProps) {
   // Pourquoi filtrer ici : l'historique est partagé par toutes les applications, seule celle-ci nous intéresse.
   const repairs = app
-    ? history.filter(
-        (record) =>
-          record.namespace === app.namespace && record.name === app.name,
-      )
+    ? filterHistoryForApp(history, app.namespace, app.name)
     : [];
 
   return (
@@ -34,24 +38,14 @@ export function AppDetailDrawer({
     >
       {app ? (
         <div className="flex flex-col gap-6">
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm">
-            <dt className="text-muted">État</dt>
-            <dd>
-              {app.healthy ? (
-                <StatusBadge level="ok" />
-              ) : (
-                <StatusBadge level="critical" label="En erreur" />
-              )}
-            </dd>
-            <dt className="text-muted">Type</dt>
-            <dd>{app.kind}</dd>
-            <dt className="text-muted">Raison</dt>
-            <dd>{app.reason || "Aucune raison renseignée"}</dd>
-            <dt className="text-muted">Depuis</dt>
-            <dd>{formatExactDate(app.since)}</dd>
-            <dt className="text-muted">Réparations (1 h)</dt>
-            <dd>{app.repairsLastHour}</dd>
-          </dl>
+          {/* Pourquoi ce lien : le détail complet (onglets, courbes, événements) vit sur sa propre page. */}
+          <Link
+            href={appDetailPath(app.namespace, app.name)}
+            className="text-signal-strong focus-visible:outline-signal rounded-sm text-sm font-medium underline underline-offset-4 focus-visible:outline-2"
+          >
+            Ouvrir la page
+          </Link>
+          <AppFacts app={app} />
 
           <section className="flex flex-col gap-3">
             <h3 className="text-base font-semibold">Réparations récentes</h3>

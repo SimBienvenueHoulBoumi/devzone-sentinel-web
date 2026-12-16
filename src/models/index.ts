@@ -1,6 +1,21 @@
 // Types du domaine : miroir exact du contrat JSON de l'API devzone-sentinel (camelCase).
 // Les dates restent des chaînes RFC 3339 (UTC) dans ces contrats ; leur conversion est faite par les services.
 
+// Référence d'une application au format « namespace/nom » : sujet des événements et nom de série des métriques.
+// Pourquoi une seule fonction : le sujet d'un événement, la série de métriques et les filtres ne doivent jamais diverger.
+export function appRef(namespace: string, name: string): string {
+  return `${namespace}/${name}`;
+}
+
+// Réparations d'une seule application : règle pure, partagée par le service et le panneau de détail (un seul endroit).
+export function filterHistoryForApp<
+  T extends { namespace: string; name: string },
+>(entries: T[], namespace: string, name: string): T[] {
+  return entries.filter(
+    (entry) => entry.namespace === namespace && entry.name === name,
+  );
+}
+
 // Droits de l'appelant, tels que renvoyés par GET /api/me.
 export interface Me {
   groups: string[];

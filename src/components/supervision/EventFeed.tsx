@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { EmptyState, StatusBadge, type StatusLevel } from "@/components/ui";
 import type { PlatformEventRecord, StreamStatus } from "@/models";
+import { appSubjectPath } from "./app-links";
 import { KIND_LABELS, SEVERITY_LEVEL } from "./event-format";
 import { formatExactDate, formatRelativeTime } from "./format";
 
@@ -21,6 +23,23 @@ const STATUS_DISPLAY: Record<
   connecting: { level: "unknown", label: "Connexion en cours" },
   disconnected: { level: "critical", label: "Flux coupé, reconnexion" },
 };
+
+// Sujet d'un événement : un lien vers la page de l'application quand il en désigne une, un texte sinon.
+// Pourquoi un lien seulement pour une application : un nœud ou une sonde n'a pas de page de détail.
+function SubjectLabel({ subject }: { subject: string }) {
+  const path = appSubjectPath(subject);
+  if (path === null) {
+    return <>{subject}</>;
+  }
+  return (
+    <Link
+      href={path}
+      className="hover:text-graphite focus-visible:outline-signal rounded-sm underline underline-offset-4 focus-visible:outline-2"
+    >
+      {subject}
+    </Link>
+  );
+}
 
 // Fil d'événements : état de la connexion, puis chaque événement avec sa gravité (icône et mot), sa date et son message.
 // Pourquoi role="log" : c'est le motif ARIA d'un journal qui se remplit, les nouveaux éléments sont annoncés sans reprendre tout le fil.
@@ -49,7 +68,9 @@ export function EventFeed({ events, status, now }: EventFeedProps) {
               <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge level={SEVERITY_LEVEL[event.severity]} />
                 <span className="font-medium">{KIND_LABELS[event.kind]}</span>
-                <span className="text-muted">{event.subject}</span>
+                <span className="text-muted">
+                  <SubjectLabel subject={event.subject} />
+                </span>
                 <time
                   dateTime={event.time.toISOString()}
                   title={formatExactDate(event.time)}
