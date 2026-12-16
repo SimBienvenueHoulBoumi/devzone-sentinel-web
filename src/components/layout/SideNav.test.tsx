@@ -67,7 +67,7 @@ describe("SideNav", () => {
     render(
       <SideNav
         rights={{ canPortal: true, canSupervise: true }}
-        currentPath="/supervision"
+        currentPath="/supervision/applications"
         collapsed={false}
       />,
     );
