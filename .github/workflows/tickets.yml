@@ -5,7 +5,16 @@ name: tickets
 
 on:
   pull_request_target:
-    types: [opened, reopened, edited, synchronize, ready_for_review, converted_to_draft, closed]
+    types:
+      [
+        opened,
+        reopened,
+        edited,
+        synchronize,
+        ready_for_review,
+        converted_to_draft,
+        closed,
+      ]
   pull_request_review:
     types: [submitted]
   issues:
@@ -18,7 +27,8 @@ permissions: {}
 jobs:
   tickets:
     uses: simdevWarden/repowarden/.github/workflows/tickets.yml@e08ecfa1faf910b667daad2cac3173a0c1faec31 # v4.18.4
-    permissions: { contents: write, issues: write, pull-requests: write, statuses: write }
+    permissions:
+      { contents: write, issues: write, pull-requests: write, statuses: write }
     # GitHub App (repowarden app init) : ses actions déclenchent les autres workflows
     # auto-create : true = crée un ticket « à valider » pour PR sans ticket,
     # false = échec de la vérification avec la marche à suivre (défaut false)

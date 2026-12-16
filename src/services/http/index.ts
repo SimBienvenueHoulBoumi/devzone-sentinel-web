@@ -1,2 +1,9 @@
-// Client HTTP commun (base URL, relais des en-têtes, erreurs typées). Sera rempli au ticket #3.
-export {};
+// Point d'entrée du client HTTP, sûr pour le navigateur : le module serveur (next/headers) n'est pas réexporté ici.
+// Les services serveur importent createServerApiClient directement depuis "@/services/http/server".
+export {
+  createApiClient,
+  type ApiClient,
+  type ApiClientOptions,
+} from "./api-client";
+export { ApiError, ForbiddenError, NotFoundError } from "./errors";
+export { createBrowserApiClient } from "./browser";

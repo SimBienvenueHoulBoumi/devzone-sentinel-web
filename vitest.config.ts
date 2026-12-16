@@ -6,6 +6,11 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(process.cwd(), "./src"),
+      // "server-only" n'est pas un module résolu par Vite hors Next : on le remplace par le stub vide fourni par Next.
+      "server-only": path.resolve(
+        process.cwd(),
+        "node_modules/next/dist/compiled/server-only/empty.js",
+      ),
     },
   },
   server: {
