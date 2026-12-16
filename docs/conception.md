@@ -26,19 +26,41 @@ détient aucune donnée ni aucun droit : tout vient de l'**API JSON de sentinel*
 - `/supervision` : affichée seulement si `/api/me` dit `canSupervise` ; sinon page « accès refusé ». L'API refuse de
   toute façon : l'interface n'est pas une barrière de sécurité.
 
-## Structure
+## Architecture : composants et services
+
+Projet créé avec la CLI officielle (`create-next-app` 16.5.2 : TypeScript, Tailwind, ESLint, App Router, `src/`),
+puis organisé en **couches**, chacune avec une seule responsabilité et ses tests :
 
 ```
 src/
-  app/
-    layout.tsx            mise en page commune (en-tête, navigation selon les droits)
-    page.tsx              portail
-    supervision/page.tsx  supervision
-  lib/api/
-    types.ts              interfaces TypeScript du contrat (docs/api.md de sentinel)
-    client.ts             appels typés (serveur : SENTINEL_API_URL + en-tête relayé ; navigateur : /api), erreurs 401/403
-  components/             LinkGroup, AppsTable, HistoryList, AccessDenied, RefreshingSupervision (client)
+  app/                          routes Next.js, FINES : assemblent services et composants, aucune logique
+    layout.tsx                  mise en page (en-tête, navigation selon les droits)
+    page.tsx                    portail
+    supervision/page.tsx        supervision
+  models/                       types du domaine (contrat de l'API de sentinel) : Me, Link, AppState, HistoryEntry
+  services/                     accès aux données et logique, un service par domaine
+    http/                       client HTTP commun : base (serveur : SENTINEL_API_URL + en-tête des groupes
+                                relayé ; navigateur : /api), erreurs typées (ForbiddenError, ApiError)
+    access.service.ts           droits (/api/me) : canPortal, canSupervise
+    links.service.ts            liens (/api/links) et leur regroupement / tri
+    apps.service.ts             état des applications (/api/apps)
+    history.service.ts          historique des réparations (/api/history)
+  hooks/                        état côté client (useSupervision : rafraîchissement 15 s, arrêt au démontage)
+  components/                   affichage seulement : props typées, aucun appel réseau, aucune logique métier
+    layout/                     Header, Navigation
+    portal/                     LinkGroup, LinkCard
+    supervision/                AppsTable, HistoryList, HealthBadge
+    common/                     AccessDenied, ErrorMessage, Loading
 ```
+
+**Règles de dépendance** (vérifiées en relecture) :
+- `components` n'importe que `models` (et d'autres `components`) : jamais `services` ni `fetch`.
+- `services` n'importe que `models` et `services/http` : jamais de JSX.
+- `hooks` utilisent les `services` côté client ; `app/` utilise `services` (serveur) et `components`/`hooks`.
+- Un appel réseau n'existe que dans `services/http`.
+
+**Tests** : services (réponses simulées : formes, erreurs 401/403/404, regroupement des liens), composants (Testing
+Library : rendu à partir de props, accessibilité de base), hooks (rafraîchissement avec horloge simulée).
 
 ## Image et déploiement
 

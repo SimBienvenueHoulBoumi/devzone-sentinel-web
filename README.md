@@ -5,9 +5,9 @@ Interface web de **devzone-sentinel** : le **portail** des services de la platef
 part entière, avec sa propre image et son propre déploiement ; les données viennent de l'API JSON de
 [devzone-sentinel](https://github.com/SimBienvenueHoulBoumi/devzone-sentinel) (`docs/api.md` de ce dépôt-là).
 
-| Page | Qui | Contenu |
-|---|---|---|
-| `/` | rôle `portail` | liens vers les services, groupés |
+| Page           | Qui               | Contenu                                                      |
+| -------------- | ----------------- | ------------------------------------------------------------ |
+| `/`            | rôle `portail`    | liens vers les services, groupés                             |
 | `/supervision` | rôle `superadmin` | état des applications, réparations et historique, rafraîchis |
 
 Conception : [docs/conception.md](docs/conception.md). Le code est écrit par délégation à opencode
@@ -19,4 +19,7 @@ Conception : [docs/conception.md](docs/conception.md). Le code est écrit par d�
 npm ci
 npm run dev          # http://localhost:3000 (SENTINEL_API_URL vers une API sentinel)
 npm run lint && npm run typecheck && npm run test && npm run build
+npm run format       # formater le code (Prettier + ordre des classes Tailwind)
 ```
+
+Scripts disponibles : `dev`, `build`, `start`, `lint`, `typecheck`, `test`, `format`, `format:check`.
