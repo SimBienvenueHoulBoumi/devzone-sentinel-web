@@ -2,7 +2,7 @@
 
 ## Rôle
 
-Interface de devzone-sentinel, séparée du serveur Go (règle du projet : aucun HTML dans la logique serveur). Elle ne
+Interface de la plateforme, séparée de son serveur (règle du projet : aucun HTML dans la logique serveur). Elle ne
 détient aucune donnée ni aucun droit : tout vient de l'**API JSON de sentinel**, qui vérifie les droits côté serveur.
 
 ## Pile
@@ -13,16 +13,14 @@ détient aucune donnée ni aucun droit : tout vient de l'**API JSON de sentinel*
   composants et le client API.
 - Identifiants en anglais, commentaires en français (le pourquoi).
 
-## Accès et routage (même origine)
+## Accès
 
-- Traefik sert un seul nom d'hôte (`portal_host`) : `/api/*` → service sentinel ; tout le reste → cette application.
-  Même origine : pas de CORS.
-- Le middleware SSO (oauth2-proxy + Zitadel) protège les deux routes et ajoute l'en-tête des groupes
-  (`X-Auth-Request-Groups`), effacé à l'entrée (strip) pour qu'un client ne puisse pas le forger.
-- **Rendu côté serveur** : les pages appellent l'API de sentinel **dans le cluster** (`SENTINEL_API_URL`, ex.
-  `http://devzone-sentinel.devzone-sentinel.svc.cluster.local`) en **relayant l'en-tête des groupes** reçu de Traefik.
-- **Côté navigateur** : la supervision se rafraîchit (15 s) par `fetch('/api/...')` sur la même origine (Traefik ajoute
-  l'en-tête).
+- L'application et l'API de la plateforme sont servies sous la **même origine** (`/api/*` vers l'API, le reste vers
+  cette application) : pas de CORS.
+- L'**authentification est faite en amont** ; elle transmet les groupes de l'utilisateur dans un en-tête dont le nom est
+  configurable (`GROUPS_HEADER`). L'application ne fait que le relayer : **les droits sont vérifiés par l'API**.
+- **Rendu côté serveur** : les pages appellent l'API (`SENTINEL_API_URL`) en relayant cet en-tête.
+- **Côté navigateur** : la supervision se rafraîchit (15 s) par `fetch('/api/...')` sur la même origine.
 - `/supervision` : affichée seulement si `/api/me` dit `canSupervise` ; sinon page « accès refusé ». L'API refuse de
   toute façon : l'interface n'est pas une barrière de sécurité.
 
@@ -66,5 +64,4 @@ Library : rendu à partir de props, accessibilité de base), hooks (rafraîchiss
 
 - `Dockerfile` multi-étapes : construction (`node:24-alpine`, `npm ci`, `npm run build`) puis exécution
   **distroless Node, utilisateur non root**, système de fichiers en lecture seule, sortie `standalone`, port 3000.
-- Construite dans devzone (runner GitLab du cluster, construction d'images sans démon) à chaque tag, publiée dans Nexus,
-  déployée par Argo CD avec sentinel (phase 2, `infra-ansible`).
+- Construite et publiée à chaque version (tag `vX.Y.Z`).
