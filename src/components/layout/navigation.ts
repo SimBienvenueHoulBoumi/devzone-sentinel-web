@@ -59,7 +59,7 @@ export const NAV_ENTRIES: NavEntry[] = [
     right: "supervise",
     section: "supervision",
     pinned: true,
-    href: "/supervision",
+    href: "/supervision/applications",
     parentLabel: "Supervision",
   },
   {
@@ -84,6 +84,7 @@ export const NAV_ENTRIES: NavEntry[] = [
     icon: History,
     right: "supervise",
     section: "supervision",
+    href: "/supervision/historique",
     parentLabel: "Supervision",
   },
 ];

@@ -1,5 +1,5 @@
 // Types du domaine : miroir exact du contrat JSON de l'API devzone-sentinel (camelCase).
-// Les dates restent des chaînes RFC 3339 (UTC) ; elles ne sont converties nulle part ici.
+// Les dates restent des chaînes RFC 3339 (UTC) dans ces contrats ; leur conversion est faite par les services.
 
 // Droits de l'appelant, tels que renvoyés par GET /api/me.
 export interface Me {
@@ -37,6 +37,18 @@ export interface HistoryEntry {
   reason: string;
   result: string;
   dryRun: boolean;
+}
+
+// Application supervisée, avec sa date convertie en Date : forme que l'interface consomme (produite par apps.service).
+// Pourquoi une interface séparée : le contrat AppState reste celui de l'API, la conversion est une règle de service.
+export interface SupervisedApp extends Omit<AppState, "since"> {
+  since: Date;
+}
+
+// Entrée d'historique avec sa date convertie en Date (produite par history.service).
+// Pourquoi une interface séparée : même raison que SupervisedApp, le contrat HistoryEntry reste intact.
+export interface HistoryRecord extends Omit<HistoryEntry, "time"> {
+  time: Date;
 }
 
 // Niveau global de la plateforme, tel que calculé par le service d'état (« unknown » : état non visible).
