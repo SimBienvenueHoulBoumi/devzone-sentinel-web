@@ -68,7 +68,7 @@ describe("getPlatformStatus", () => {
 
   beforeEach(() => {
     get.mockReset();
-    vi.mocked(createServerApiClient).mockResolvedValue({ get });
+    vi.mocked(createServerApiClient).mockResolvedValue({ get, post: vi.fn() });
   });
 
   it("calcule l'état à partir de GET /api/apps", async () => {
