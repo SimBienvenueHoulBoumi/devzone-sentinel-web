@@ -9,9 +9,10 @@ export interface ApiClientOptions {
   groups?: string | null;
 }
 
-// Client minimal : seul GET est nécessaire pour l'instant, la réponse JSON est typée par l'appelant.
+// Client HTTP : GET pour les lectures, POST (corps JSON) pour les créations ; la réponse JSON est typée par l'appelant.
 export interface ApiClient {
   get<T>(path: string): Promise<T>;
+  post<T>(path: string, body: unknown): Promise<T>;
 }
 
 // Crée un client HTTP ; le fetch global n'est appelé qu'ici (règle ESLint de la couche http).
@@ -23,33 +24,49 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     headers[options.groupsHeader] = options.groups;
   }
 
-  return {
-    async get<T>(path: string): Promise<T> {
-      let response: Response;
-      try {
-        response = await fetch(`${baseUrl}${path}`, {
-          method: "GET",
-          headers,
-          cache: "no-store",
-        });
-      } catch {
-        // Échec réseau : aucun statut HTTP, on le signale comme ApiError de statut 0.
-        throw new ApiError(0, "API injoignable");
-      }
+  // Envoie une requête et applique les mêmes règles d'erreur à toutes les méthodes.
+  async function send<T>(
+    method: "GET" | "POST",
+    path: string,
+    body?: unknown,
+  ): Promise<T> {
+    let response: Response;
+    try {
+      response = await fetch(`${baseUrl}${path}`, {
+        method,
+        headers:
+          body === undefined
+            ? headers
+            : { ...headers, "Content-Type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        cache: "no-store",
+      });
+    } catch {
+      // Échec réseau : aucun statut HTTP, on le signale comme ApiError de statut 0.
+      throw new ApiError(0, "API injoignable");
+    }
 
-      if (response.status === 401 || response.status === 403) {
-        throw new ForbiddenError(response.status);
-      }
-      if (response.status === 404) {
-        throw new NotFoundError();
-      }
-      if (!response.ok) {
-        throw new ApiError(
-          response.status,
-          `Erreur de l'API (HTTP ${response.status})`,
-        );
-      }
-      return (await response.json()) as T;
+    if (response.status === 401 || response.status === 403) {
+      throw new ForbiddenError(response.status);
+    }
+    if (response.status === 404) {
+      throw new NotFoundError();
+    }
+    if (!response.ok) {
+      throw new ApiError(
+        response.status,
+        `Erreur de l'API (HTTP ${response.status})`,
+      );
+    }
+    return (await response.json()) as T;
+  }
+
+  return {
+    get<T>(path: string): Promise<T> {
+      return send<T>("GET", path);
+    },
+    post<T>(path: string, body: unknown): Promise<T> {
+      return send<T>("POST", path, body);
     },
   };
 }

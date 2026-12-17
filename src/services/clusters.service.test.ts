@@ -1,0 +1,78 @@
+import { describe, expect, it, vi } from "vitest";
+import type { ApiClient } from "@/services/http";
+import {
+  createRegistration,
+  getClusters,
+  toClusterRegistration,
+} from "./clusters.service";
+
+// Client simulé : chaque test fixe la réponse de POST ou de GET.
+function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
+  return { get: vi.fn(), post: vi.fn(), ...overrides };
+}
+
+describe("createRegistration", () => {
+  it("envoie le nom sans espaces et l'environnement à POST /api/clusters/registrations", async () => {
+    const post = vi.fn().mockResolvedValue({
+      registrationId: "r1",
+      token: "jeton",
+      expiresAt: "2026-12-17T11:00:00Z",
+      command: "devzonectl agent install --token jeton",
+    });
+
+    await createRegistration(
+      { name: "  devzone ", environment: "recette" },
+      fakeApi({ post }),
+    );
+
+    expect(post).toHaveBeenCalledWith("/api/clusters/registrations", {
+      name: "devzone",
+      environment: "recette",
+    });
+  });
+
+  it("convertit l'échéance en Date et garde la commande et le jeton", async () => {
+    const post = vi.fn().mockResolvedValue({
+      registrationId: "r1",
+      token: "jeton",
+      expiresAt: "2026-12-17T11:00:00Z",
+      command: "devzonectl agent install --token jeton",
+    });
+
+    const registration = await createRegistration(
+      { name: "devzone", environment: "dev" },
+      fakeApi({ post }),
+    );
+
+    expect(registration.expiresAt).toBeInstanceOf(Date);
+    expect(registration.expiresAt.toISOString()).toBe(
+      "2026-12-17T11:00:00.000Z",
+    );
+    expect(registration.token).toBe("jeton");
+    expect(registration.command).toContain("--token jeton");
+  });
+});
+
+describe("toClusterRegistration", () => {
+  it("ne modifie pas la réponse reçue", () => {
+    const response = {
+      registrationId: "r1",
+      token: "t",
+      expiresAt: "2026-12-17T11:00:00Z",
+      command: "c",
+    };
+
+    toClusterRegistration(response);
+
+    expect(response.expiresAt).toBe("2026-12-17T11:00:00Z");
+  });
+});
+
+describe("getClusters", () => {
+  it("lit GET /api/clusters", async () => {
+    const get = vi.fn().mockResolvedValue([]);
+
+    expect(await getClusters(fakeApi({ get }))).toEqual([]);
+    expect(get).toHaveBeenCalledWith("/api/clusters");
+  });
+});
