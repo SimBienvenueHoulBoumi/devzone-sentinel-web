@@ -52,7 +52,7 @@ export function ApplicationsView() {
                 {
                   id: "unhealthy",
                   level: "critical",
-                  title: "Applications en erreur",
+                  title: "Erreurs",
                   message: `${unhealthyCount} application${unhealthyCount > 1 ? "s" : ""} ne répond${unhealthyCount > 1 ? "nt" : ""} pas correctement.`,
                 },
               ]

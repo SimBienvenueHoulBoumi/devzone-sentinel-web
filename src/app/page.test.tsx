@@ -118,12 +118,13 @@ describe("HomePage", () => {
         .getAttribute("href"),
     ).toBe("/services");
     expect(screen.queryByText("Dernières alertes")).toBeNull();
-    expect(screen.queryByText("Applications en anomalie")).toBeNull();
+    expect(screen.queryByText("Erreurs")).toBeNull();
+    expect(screen.queryByText("Santé")).toBeNull();
     expect(getApps).not.toHaveBeenCalled();
     expect(getEvents).not.toHaveBeenCalled();
   });
 
-  it("montre les alertes et applications en anomalie au superadmin", async () => {
+  it("montre les compteurs, les alertes et les erreurs au superadmin", async () => {
     vi.mocked(getAccess).mockResolvedValue({
       canPortal: true,
       canSupervise: true,
@@ -146,9 +147,16 @@ describe("HomePage", () => {
       await screen.findByText("Deployment en erreur : CrashLoopBackOff"),
     ).toBeDefined();
     const table = await screen.findByRole("table", {
-      name: "Applications en anomalie",
+      name: "Erreurs",
     });
     expect(within(table).getByText("base")).toBeDefined();
+    // Compteurs : une application saine sur deux, une en erreur (valeur critique).
+    const health = screen.getByText("Santé", { selector: "p" }).parentElement;
+    expect(health?.textContent).toContain("1/2");
+    expect(health?.textContent).toContain("applications en bon état");
+    const errors = screen.getByText("Erreurs", { selector: "p" }).parentElement;
+    expect(errors?.textContent).toBe("Erreurs1");
+    expect(screen.getByText("1").className).toContain("text-critical");
     expect(
       screen.getByRole("link", { name: "Tout voir" }).getAttribute("href"),
     ).toBe("/activite");
@@ -179,9 +187,11 @@ describe("HomePage", () => {
     expect(
       screen.getByText("Les sondes signalent ici tout problème détecté."),
     ).toBeDefined();
-    expect(
-      await screen.findByText("Aucune application en anomalie"),
-    ).toBeDefined();
+    expect(await screen.findByText("Aucune erreur")).toBeDefined();
+    // Aucune erreur : le compteur reste à zéro, sans mise en critique.
+    const errors = screen.getByText("Erreurs", { selector: "p" }).parentElement;
+    expect(errors?.textContent).toBe("Erreurs0");
+    expect(screen.getByText("0").className).not.toContain("text-critical");
   });
 
   it("affiche l'accès refusé sans droit de portail", async () => {

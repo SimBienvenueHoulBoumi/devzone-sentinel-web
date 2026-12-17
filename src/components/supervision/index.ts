@@ -44,5 +44,10 @@ export {
   type MetricBlockProps,
   type MetricBlockState,
 } from "./MetricBlock";
-export { HOME_ANOMALY_ROWS, unhealthyApps } from "./app-health";
+export {
+  HOME_ANOMALY_ROWS,
+  healthCounts,
+  unhealthyApps,
+  type HealthCounts,
+} from "./app-health";
 export { PANEL_LINK_CLASS } from "./link-class";

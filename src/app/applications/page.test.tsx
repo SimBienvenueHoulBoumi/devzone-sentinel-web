@@ -130,9 +130,7 @@ describe("ApplicationsPage", () => {
     expect(
       within(main).getByRole("heading", { name: "Applications", level: 1 }),
     ).toBeDefined();
-    expect(screen.getByRole("alert").textContent).toContain(
-      "Applications en erreur",
-    );
+    expect(screen.getByRole("alert").textContent).toContain("Erreurs");
   });
 
   it("ouvre le détail d'une application au clic et y montre ses réparations", async () => {

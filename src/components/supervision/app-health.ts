@@ -11,3 +11,19 @@ export function unhealthyApps<T extends Pick<AppState, "healthy">>(
 ): T[] {
   return apps.filter((app) => !app.healthy);
 }
+
+// Compteurs de l'Accueil : applications saines, total et en erreur.
+export interface HealthCounts {
+  healthy: number;
+  total: number;
+  unhealthy: number;
+}
+
+// Décompte de la santé des applications ; renvoie zéro partout pour une liste vide.
+// Pourquoi unhealthyApps : le compteur d'erreurs et le tableau court partagent le même critère.
+export function healthCounts<T extends Pick<AppState, "healthy">>(
+  apps: T[],
+): HealthCounts {
+  const unhealthy = unhealthyApps(apps).length;
+  return { healthy: apps.length - unhealthy, total: apps.length, unhealthy };
+}
