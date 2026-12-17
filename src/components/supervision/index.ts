@@ -26,13 +26,22 @@ export {
 } from "./activity";
 export { ResourceChart, type ResourceChartProps } from "./ResourceChart";
 export { ResourceGauge, type ResourceGaugeProps } from "./ResourceGauge";
+export { ResourceValues } from "./ResourceValues";
 export {
   SaturationBanner,
   type SaturationBannerProps,
 } from "./SaturationBanner";
+export {
+  buildResourceRows,
+  buildTopAppRows,
+  topAppDetailPath,
+  type ResourceRow,
+  type TopAppRow,
+} from "./resource-rows";
 export { TopApps, type TopAppsProps } from "./TopApps";
 export { openSaturations } from "./event-format";
 export {
+  GAUGE_WARNING_PERCENT,
   formatMetricValue,
   gaugeLevel,
   latestValue,

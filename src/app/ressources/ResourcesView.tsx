@@ -6,9 +6,11 @@ import {
   MetricBlock,
   ResourceChart,
   ResourceGauge,
+  ResourceValues,
   SaturationBanner,
   SupervisionHeader,
   TopApps,
+  buildResourceRows,
   latestValue,
   seriesName,
 } from "@/components/supervision";
@@ -61,9 +63,21 @@ export function ResourcesView() {
     scope: "app",
     ...GAUGE_RANGE,
   });
+  const topAppsMemory = useMetrics({
+    metric: "memory",
+    scope: "app",
+    ...GAUGE_RANGE,
+  });
   const stream = useEventStream();
 
-  const states = [cpuGauge, memoryGauge, cpuChart, memoryChart, topApps];
+  const states = [
+    cpuGauge,
+    memoryGauge,
+    cpuChart,
+    memoryChart,
+    topApps,
+    topAppsMemory,
+  ];
   if (states.some((state) => state.forbidden) || stream.forbidden) {
     return <AccessDenied />;
   }
@@ -112,6 +126,17 @@ export function ResourcesView() {
           </MetricBlock>
         </Panel>
       </div>
+
+      {scope === "node" && (
+        <ResourceValues
+          rows={buildResourceRows(
+            cpuGauge.data?.series ?? [],
+            memoryGauge.data?.series ?? [],
+          )}
+          cpuUnit="percent"
+          memoryUnit="bytes"
+        />
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <Tabs
@@ -165,7 +190,14 @@ export function ResourcesView() {
       </div>
 
       <MetricBlock state={topApps} label="Classement des applications">
-        {(data) => <TopApps series={data.series} unit={data.unit} />}
+        {(data) => (
+          <TopApps
+            cpuSeries={data.series}
+            memorySeries={topAppsMemory.data?.series ?? []}
+            cpuUnit={data.unit}
+            memoryUnit={topAppsMemory.data?.unit ?? "bytes"}
+          />
+        )}
       </MetricBlock>
     </section>
   );
