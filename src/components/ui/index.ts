@@ -16,6 +16,7 @@ export { Drawer, type DrawerProps } from "./Drawer";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export { Flashbar, type FlashbarItem, type FlashbarProps } from "./Flashbar";
 export { Modal, type ModalProps } from "./Modal";
+export { Pagination, type PaginationProps } from "./Pagination";
 export { Panel, type PanelProps } from "./Panel";
 export { Skeleton, type SkeletonProps } from "./Skeleton";
 export { Stat, type StatProps } from "./Stat";
