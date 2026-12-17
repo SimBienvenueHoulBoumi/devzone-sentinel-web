@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { ChevronsLeft, ChevronsRight } from "lucide-react";
 import { useId } from "react";
-import { getNavSections, type NavEntry, type NavRights } from "./navigation";
+import {
+  getNavEntries,
+  isEntryActive,
+  type NavEntry,
+  type NavRights,
+} from "./navigation";
 
 // Props de la navigation latérale : droits, chemin courant, repli, et actions optionnelles.
 export interface SideNavProps {
@@ -16,7 +21,7 @@ export interface SideNavProps {
   onNavigate?: () => void;
 }
 
-// Navigation latérale : sections selon les droits, repliable, entrée courante signalée.
+// Navigation latérale : liste plate selon les droits, repliable, entrée courante signalée.
 // Pourquoi 'use client' : le lien courant et le repli dépendent du navigateur ; les données viennent des props.
 export function SideNav({
   rights,
@@ -26,7 +31,7 @@ export function SideNav({
   onNavigate,
 }: SideNavProps) {
   const navId = useId();
-  const sections = getNavSections(rights);
+  const entries = getNavEntries(rights);
 
   return (
     <nav
@@ -58,37 +63,18 @@ export function SideNav({
           </button>
         </div>
       ) : null}
-      {sections.map((section) => (
-        <div key={section.id} className="flex flex-col gap-1">
-          <p
-            className={
-              collapsed
-                ? "border-line text-muted mx-3 border-t pt-2 text-center text-xs"
-                : "text-muted px-3 text-xs font-semibold tracking-wide uppercase"
-            }
-          >
-            {collapsed ? (
-              <span className="sr-only">{section.title}</span>
-            ) : (
-              section.title
-            )}
-          </p>
-          <ul className="flex flex-col gap-1 px-2">
-            {section.entries.map((entry) => (
-              <li key={`${section.id}-${entry.id}`}>
-                <NavItem
-                  entry={entry}
-                  active={
-                    entry.href !== undefined && entry.href === currentPath
-                  }
-                  collapsed={collapsed}
-                  onNavigate={onNavigate}
-                />
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      <ul className="flex flex-col gap-1 px-2">
+        {entries.map((entry) => (
+          <li key={entry.id}>
+            <NavItem
+              entry={entry}
+              active={isEntryActive(entry.href, currentPath)}
+              collapsed={collapsed}
+              onNavigate={onNavigate}
+            />
+          </li>
+        ))}
+      </ul>
     </nav>
   );
 }
@@ -108,28 +94,6 @@ function NavItem({ entry, active, collapsed, onNavigate }: NavItemProps) {
   const layout = `flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium ${
     collapsed ? "justify-center" : ""
   }`;
-  const content = (
-    <>
-      <Icon aria-hidden="true" size={20} className="shrink-0" />
-      <span className={collapsed ? "sr-only" : "truncate"}>{entry.label}</span>
-      {!entry.href && !collapsed ? (
-        <span className="text-muted ml-auto text-xs font-normal">Bientôt</span>
-      ) : null}
-    </>
-  );
-
-  // Entrée sans page : affichée mais non cliquable, pour ne pas mener à un lien mort.
-  if (!entry.href) {
-    return (
-      <span
-        aria-disabled="true"
-        title={collapsed ? entry.label : undefined}
-        className={`${layout} text-muted cursor-not-allowed`}
-      >
-        {content}
-      </span>
-    );
-  }
 
   return (
     <Link
@@ -141,7 +105,8 @@ function NavItem({ entry, active, collapsed, onNavigate }: NavItemProps) {
         active ? "bg-lagoon text-paper" : "text-graphite hover:bg-mist"
       }`}
     >
-      {content}
+      <Icon aria-hidden="true" size={20} className="shrink-0" />
+      <span className={collapsed ? "sr-only" : "truncate"}>{entry.label}</span>
     </Link>
   );
 }

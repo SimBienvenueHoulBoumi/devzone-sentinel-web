@@ -98,8 +98,8 @@ export function AppDetailView({ namespace, name }: AppDetailViewProps) {
   const breadcrumbs = (
     <Breadcrumbs
       items={[
-        { label: "Supervision" },
-        { label: "Applications", href: "/supervision/applications" },
+        { label: "Accueil", href: "/" },
+        { label: "Applications", href: "/applications" },
         { label: name },
       ]}
     />
@@ -117,7 +117,7 @@ export function AppDetailView({ namespace, name }: AppDetailViewProps) {
           description={`${target} n'est pas (ou plus) supervisée sur le cluster.`}
           action={
             <Link
-              href="/supervision/applications"
+              href="/applications"
               className="text-signal-strong focus-visible:outline-signal rounded-sm text-sm font-medium underline underline-offset-4 focus-visible:outline-2"
             >
               Retour aux applications

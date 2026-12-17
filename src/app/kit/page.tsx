@@ -80,10 +80,7 @@ export default function KitPage() {
 
       <Panel title="Fil d'Ariane">
         <Breadcrumbs
-          items={[
-            { label: "Supervision", href: "/supervision" },
-            { label: "Applications" },
-          ]}
+          items={[{ label: "Accueil", href: "/" }, { label: "Applications" }]}
         />
       </Panel>
 

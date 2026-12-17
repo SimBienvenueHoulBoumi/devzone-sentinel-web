@@ -1,8 +1,9 @@
 import { Bell, Menu, Search, UserRound } from "lucide-react";
 import { useId } from "react";
-import { StatusBadge, type StatusLevel } from "@/components/ui";
+import { StatusBadge } from "@/components/ui";
 import type { PlatformStatus } from "@/models";
 import type { NavRights } from "./navigation";
+import { PLATFORM_TONE, platformLabel } from "./platform-status";
 
 // Props de la barre haute : pastille globale, requête de recherche courante, droits, ouverture du tiroir mobile.
 export interface TopBarProps {
@@ -11,33 +12,6 @@ export interface TopBarProps {
   rights: NavRights;
   // Absent : pas de bouton de menu (cas où la navigation n'est jamais en tiroir).
   onOpenNav?: () => void;
-}
-
-// Correspondance entre l'état de la plateforme et le niveau visuel de la pastille.
-// « unknown » n'a pas de pastille : rien n'est affiché pour un utilisateur sans droit de supervision.
-const PLATFORM_TONE: Record<
-  Exclude<PlatformStatus["level"], "unknown">,
-  StatusLevel
-> = {
-  healthy: "ok",
-  warning: "warning",
-  critical: "critical",
-};
-
-// Libellé de la pastille globale, avec le décompte quand il est connu.
-// Pourquoi le décompte : « 2/9 en défaut » donne l'ampleur sans ouvrir la supervision.
-function platformLabel(platform: PlatformStatus): string {
-  const counts =
-    platform.total > 0
-      ? ` (${platform.unhealthyCount}/${platform.total} en défaut)`
-      : "";
-  if (platform.level === "healthy") {
-    return "Plateforme saine";
-  }
-  if (platform.level === "warning") {
-    return `Plateforme dégradée${counts}`;
-  }
-  return `Plateforme critique${counts}`;
 }
 
 // Barre haute commune : marque, portée, recherche des services, pastille globale, notifications et compte.
@@ -78,7 +52,7 @@ export function TopBar({
 
       <form
         role="search"
-        action="/"
+        action="/services"
         method="get"
         className="ml-auto flex max-w-md min-w-0 flex-1 items-center"
       >
@@ -138,7 +112,7 @@ export function TopBar({
         <div className="border-line bg-paper text-graphite absolute right-0 z-40 mt-2 w-64 rounded-md border p-4 text-sm shadow-lg">
           <p className="font-semibold">Droits de cette session</p>
           <ul className="mt-2 flex flex-col gap-1">
-            <li>Portail : {rights.canPortal ? "accordé" : "refusé"}</li>
+            <li>Services : {rights.canPortal ? "accordé" : "refusé"}</li>
             <li>
               Supervision : {rights.canSupervise ? "accordée" : "refusée"}
             </li>

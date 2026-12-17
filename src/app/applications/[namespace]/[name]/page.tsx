@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound, unstable_rethrow } from "next/navigation";
 import { AccessDenied } from "@/components/common";
 import { Alert } from "@/components/ui";
@@ -12,6 +13,14 @@ import { AppDetailView } from "./AppDetailView";
 // Pourquoi une interface locale : la page n'a que ces deux segments, et le typage généré reste optionnel.
 interface AppDetailPageProps {
   params: Promise<{ namespace: string; name: string }>;
+}
+
+// Titre de la page : le nom de l'application, puis « devzone » par le gabarit de la mise en page.
+export async function generateMetadata({
+  params,
+}: AppDetailPageProps): Promise<Metadata> {
+  const { name } = await params;
+  return { title: name };
 }
 
 // Détail d'une application : droits lus côté serveur, puis existence vérifiée avant tout rendu.

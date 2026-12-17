@@ -3,7 +3,7 @@
 // Chemin de la page de détail d'une application ; chaque segment est encodé pour rester une seule portion d'URL.
 // Pourquoi encodeURIComponent : un nom inattendu ne doit jamais casser le chemin ni changer de route.
 export function appDetailPath(namespace: string, name: string): string {
-  return `/supervision/applications/${encodeURIComponent(namespace)}/${encodeURIComponent(name)}`;
+  return `/applications/${encodeURIComponent(namespace)}/${encodeURIComponent(name)}`;
 }
 
 // Chemin de la page de détail quand un sujet désigne une application (« namespace/nom »), sinon null.

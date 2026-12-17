@@ -11,6 +11,19 @@ export {
 export { StaleAlert, type StaleAlertProps } from "./StaleAlert";
 export { formatExactDate, formatRelativeTime, formatTime } from "./format";
 export { EventFeed, type EventFeedProps } from "./EventFeed";
+export { EventSubject } from "./EventSubject";
+export {
+  ActivityTimeline,
+  type ActivityTimelineProps,
+} from "./ActivityTimeline";
+export {
+  filterActivity,
+  mergeActivity,
+  type ActivityEntry,
+  type ActivitySeverityFilter,
+  type ActivityType,
+  type ActivityTypeFilter,
+} from "./activity";
 export { ResourceChart, type ResourceChartProps } from "./ResourceChart";
 export { ResourceGauge, type ResourceGaugeProps } from "./ResourceGauge";
 export {
@@ -31,20 +44,5 @@ export {
   type MetricBlockProps,
   type MetricBlockState,
 } from "./MetricBlock";
-export {
-  OverviewFigure,
-  FigureValue,
-  OVERVIEW_LINK_CLASS,
-  type OverviewFigureProps,
-  type FigureValueProps,
-} from "./OverviewFigure";
-export {
-  OVERVIEW_ERROR_ROWS,
-  OVERVIEW_EVENT_ROWS,
-  buildOverviewAlerts,
-  computeAppFigures,
-  latestDate,
-  peakPercent,
-  unhealthyApps,
-  type AppFigures,
-} from "./overview-figures";
+export { HOME_ANOMALY_ROWS, unhealthyApps } from "./app-health";
+export { PANEL_LINK_CLASS } from "./link-class";

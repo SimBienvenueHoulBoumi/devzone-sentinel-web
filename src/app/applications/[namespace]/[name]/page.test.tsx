@@ -192,6 +192,9 @@ describe("AppDetailPage", () => {
       screen.getByRole("navigation", { name: "Fil d'Ariane" }),
     ).toBeDefined();
     expect(
+      screen.getByRole("link", { name: "Applications" }).getAttribute("href"),
+    ).toBe("/applications");
+    expect(
       screen.getByRole("tab", { name: "Vue", selected: true }),
     ).toBeDefined();
     expect(await screen.findByText("CrashLoopBackOff")).toBeDefined();

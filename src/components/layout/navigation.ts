@@ -2,9 +2,8 @@ import {
   Activity,
   Boxes,
   History,
-  LayoutDashboard,
+  Home,
   LayoutGrid,
-  Server,
   type LucideIcon,
 } from "lucide-react";
 
@@ -17,88 +16,52 @@ export interface NavRights {
 // Droit requis pour afficher une entrée.
 export type NavRight = "portal" | "supervise";
 
-// Section de la navigation latérale, dans l'ordre d'affichage.
-export type NavSectionId = "pinned" | "portal" | "supervision";
-
-// Entrée de navigation : libellé, icône, droit requis, et lien (absent tant que la page n'existe pas).
+// Entrée de navigation : libellé, icône, droit requis et lien.
 export interface NavEntry {
   id: string;
   label: string;
   icon: LucideIcon;
   right: NavRight;
-  section: Exclude<NavSectionId, "pinned">;
-  // Entrée épinglée : elle apparaît aussi en tête de navigation, dans la section « Épinglés ».
-  pinned?: boolean;
-  href?: string;
-  // Rubrique parente, pour le fil d'Ariane (ex. « Supervision » pour « Applications »).
-  parentLabel?: string;
+  href: string;
 }
 
-// Titres des sections, affichés (ou lus seuls quand la navigation est repliée).
-export const NAV_SECTION_TITLES: Record<NavSectionId, string> = {
-  pinned: "Épinglés",
-  portal: "Portail",
-  supervision: "Supervision",
-};
-
-// Entrées de la console. Les entrées sans href sont montrées comme « bientôt disponibles » :
-// leur page arrive avec les tickets de supervision, on ne crée pas de lien mort.
+// Entrées de la console, dans l'ordre d'affichage : une liste plate, nommée par ce qu'on y fait.
+// Pourquoi aucune section : l'utilisateur cherche une tâche, pas un découpage technique.
 export const NAV_ENTRIES: NavEntry[] = [
+  {
+    id: "home",
+    label: "Accueil",
+    icon: Home,
+    right: "portal",
+    href: "/",
+  },
   {
     id: "services",
     label: "Services",
     icon: LayoutGrid,
     right: "portal",
-    section: "portal",
-    pinned: true,
-    href: "/",
-  },
-  // Vue d'ensemble en tête de Supervision : c'est la page d'accueil du superadmin.
-  {
-    id: "overview",
-    label: "Vue d'ensemble",
-    icon: LayoutDashboard,
-    right: "supervise",
-    section: "supervision",
-    href: "/supervision",
-    parentLabel: "Supervision",
+    href: "/services",
   },
   {
     id: "applications",
     label: "Applications",
-    icon: Server,
+    icon: Boxes,
     right: "supervise",
-    section: "supervision",
-    pinned: true,
-    href: "/supervision/applications",
-    parentLabel: "Supervision",
+    href: "/applications",
   },
   {
     id: "resources",
     label: "Ressources",
-    icon: Boxes,
-    right: "supervise",
-    section: "supervision",
-    href: "/supervision/ressources",
-    parentLabel: "Supervision",
-  },
-  {
-    id: "events",
-    label: "Événements",
     icon: Activity,
     right: "supervise",
-    section: "supervision",
-    href: "/supervision/evenements",
-    parentLabel: "Supervision",
+    href: "/ressources",
   },
   {
-    id: "history",
-    label: "Historique",
+    id: "activity",
+    label: "Activité",
     icon: History,
     right: "supervise",
-    section: "supervision",
-    href: "/supervision/historique",
-    parentLabel: "Supervision",
+    href: "/activite",
   },
 ];
 
@@ -108,32 +71,21 @@ function hasRight(rights: NavRights, right: NavRight): boolean {
   return right === "portal" ? rights.canPortal : rights.canSupervise;
 }
 
-// Sections visibles pour ces droits, dans l'ordre : Épinglés, Portail, Supervision.
-// Une section sans entrée autorisée disparaît entièrement.
-export function getNavSections(
-  rights: NavRights,
-): { id: NavSectionId; title: string; entries: NavEntry[] }[] {
-  const allowed = NAV_ENTRIES.filter((entry) => hasRight(rights, entry.right));
-  const sections: { id: NavSectionId; entries: NavEntry[] }[] = [
-    { id: "pinned", entries: allowed.filter((entry) => entry.pinned) },
-    {
-      id: "portal",
-      entries: allowed.filter((entry) => entry.section === "portal"),
-    },
-    {
-      id: "supervision",
-      entries: allowed.filter((entry) => entry.section === "supervision"),
-    },
-  ];
-  return sections
-    .filter((section) => section.entries.length > 0)
-    .map((section) => ({
-      ...section,
-      title: NAV_SECTION_TITLES[section.id],
-    }));
+// Entrées visibles pour ces droits, dans l'ordre : les entrées réservées au superadmin sont masquées aux autres.
+export function getNavEntries(rights: NavRights): NavEntry[] {
+  return NAV_ENTRIES.filter((entry) => hasRight(rights, entry.right));
 }
 
-// Fil d'Ariane d'un chemin : seule une entrée à lien exact en produit un ; sinon il est vide.
+// Indique si une entrée correspond au chemin courant, y compris pour une page enfant (ex. détail d'application).
+// Pourquoi exclure la racine : « / » ne doit pas rester actif sur toutes les pages.
+export function isEntryActive(href: string, pathname: string): boolean {
+  if (href === "/") {
+    return pathname === "/";
+  }
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+// Fil d'Ariane d'un chemin : une entrée connue produit « Accueil › <entrée> » ; sinon il est vide.
 // Pourquoi vide par défaut : une page inconnue n'a pas de fil d'Ariane inventé.
 export function getBreadcrumbs(
   pathname: string,
@@ -142,7 +94,8 @@ export function getBreadcrumbs(
   if (!entry) {
     return [];
   }
-  return entry.parentLabel
-    ? [{ label: entry.parentLabel }, { label: entry.label }]
-    : [{ label: entry.label }];
+  if (entry.href === "/") {
+    return [{ label: entry.label }];
+  }
+  return [{ label: "Accueil", href: "/" }, { label: entry.label }];
 }

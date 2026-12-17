@@ -68,13 +68,13 @@ async function renderApplications() {
     <AppShell
       platform={{ level: "critical", unhealthyCount: 1, total: 2 }}
       rights={{ canPortal: false, canSupervise: true }}
-      currentPath="/supervision/applications"
+      currentPath="/applications"
       defaultQuery=""
       collapsed={false}
       onToggleCollapsed={() => undefined}
       mobileNavOpen={false}
       onMobileNavChange={() => undefined}
-      breadcrumbs={[{ label: "Supervision" }, { label: "Applications" }]}
+      breadcrumbs={[{ label: "Accueil", href: "/" }, { label: "Applications" }]}
     >
       {content}
     </AppShell>,
