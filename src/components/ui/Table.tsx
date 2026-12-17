@@ -3,7 +3,12 @@
 import { ArrowDownUp, ArrowDown, ArrowUp } from "lucide-react";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { EmptyState } from "./EmptyState";
+import { Pagination } from "./Pagination";
 import { Skeleton } from "./Skeleton";
+import { clampPage, paginate } from "./pagination-logic";
+
+// Taille de page par défaut : au-delà de 10 lignes, le tableau est découpé en pages.
+const DEFAULT_PAGE_SIZE = 10;
 
 // Colonne du tableau : libellé, rendu de la cellule, et valeur de tri si la colonne est triable.
 export interface TableColumn<T> {
@@ -21,6 +26,8 @@ export interface TableProps<T> {
   getRowKey: (row: T) => string;
   // Texte sur lequel porte le filtre ; sans lui, le tableau n'a pas de champ de filtre.
   filterText?: (row: T) => string;
+  // Lignes par page ; sans barre tant que les lignes affichées ne dépassent pas cette taille.
+  pageSize?: number;
   loading?: boolean;
   emptyTitle?: string;
   emptyDescription?: string;
@@ -38,8 +45,8 @@ function normalizeText(value: string): string {
     .trim();
 }
 
-// Tableau dense avec tri par colonne, filtre texte, squelette de chargement et état vide.
-// Pourquoi 'use client' : le tri et le filtre sont des états du navigateur ; les colonnes portent des fonctions,
+// Tableau dense avec tri par colonne, filtre texte, pagination, squelette de chargement et état vide.
+// Pourquoi 'use client' : le tri, le filtre et la page sont des états du navigateur ; les colonnes portent des fonctions,
 // donc ce tableau est utilisé depuis un composant client, jamais directement passé depuis le serveur.
 export function Table<T>({
   caption,
@@ -47,6 +54,7 @@ export function Table<T>({
   rows,
   getRowKey,
   filterText,
+  pageSize = DEFAULT_PAGE_SIZE,
   loading = false,
   emptyTitle = "Aucune donnée",
   emptyDescription,
@@ -54,6 +62,7 @@ export function Table<T>({
   const filterId = useId();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortState>(null);
+  const [page, setPage] = useState(1);
 
   // Pourquoi useMemo : le filtrage et le tri ne doivent pas recommencer à chaque frappe hors du champ de filtre.
   const visibleRows = useMemo(() => {
@@ -79,8 +88,21 @@ export function Table<T>({
     });
   }, [rows, query, filterText, sort, columns]);
 
+  // Pourquoi la pagination après le tri : la page porte sur l'ordre affiché, et un nouveau tri repart de la page 1.
+  const currentPage = clampPage(page, visibleRows.length, pageSize);
+  // Pourquoi ramener l'état : si les lignes diminuent, la page stockée ne doit pas rester hors bornes ni revenir plus tard.
+  if (currentPage !== page) {
+    setPage(currentPage);
+  }
+  const pageRows = useMemo(
+    () => paginate(visibleRows, currentPage, pageSize),
+    [visibleRows, currentPage, pageSize],
+  );
+  const showPagination = visibleRows.length > pageSize;
+
   // Pourquoi cycler asc, desc, puis aucun : un troisième clic restitue l'ordre d'origine, comme dans les consoles usuelles.
   function toggleSort(key: string) {
+    setPage(1);
     setSort((current) => {
       if (!current || current.key !== key) {
         return { key, direction: "asc" };
@@ -106,7 +128,10 @@ export function Table<T>({
             id={filterId}
             type="search"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setPage(1);
+            }}
             placeholder="Filtrer"
             className="border-line bg-paper focus-visible:outline-signal h-9 w-full max-w-xs rounded-md border px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
           />
@@ -180,7 +205,7 @@ export function Table<T>({
                 </td>
               </tr>
             ) : (
-              visibleRows.map((row) => (
+              pageRows.map((row) => (
                 <tr key={getRowKey(row)} className="hover:bg-mist/60">
                   {columns.map((column) => (
                     <td key={column.key} className="px-4 py-3 align-middle">
@@ -193,6 +218,14 @@ export function Table<T>({
           </tbody>
         </table>
       </div>
+      {showPagination ? (
+        <Pagination
+          page={currentPage}
+          pageSize={pageSize}
+          total={visibleRows.length}
+          onPageChange={setPage}
+        />
+      ) : null}
     </div>
   );
 }
