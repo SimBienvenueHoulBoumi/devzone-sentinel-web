@@ -10,12 +10,18 @@ import { clampPage, paginate } from "./pagination-logic";
 // Taille de page par défaut : au-delà de 10 lignes, le tableau est découpé en pages.
 const DEFAULT_PAGE_SIZE = 10;
 
+// Classes des cellules selon l'alignement de la colonne (constantes hors className, voir plus bas).
+const tdClass = "px-4 py-3 align-middle";
+const tdRightClass = "px-4 py-3 align-middle text-right";
+
 // Colonne du tableau : libellé, rendu de la cellule, et valeur de tri si la colonne est triable.
+// Pourquoi « align » sur la colonne : l'en-tête et les cellules doivent s'aligner ensemble, donc le sens est décidé ici, une seule fois.
 export interface TableColumn<T> {
   key: string;
   header: string;
   cell: (row: T) => ReactNode;
   sortValue?: (row: T) => string | number;
+  align?: "left" | "right";
 }
 
 // Props du tableau : colonnes, lignes, légende accessible et états (chargement, vide, filtre).
@@ -152,26 +158,48 @@ export function Table<T>({
                     ? "ascending"
                     : "descending"
                   : "none";
+                // Pourquoi des constantes hors de className : le plugin Tailwind de Prettier réécrit les chaînes de className et retirerait l'espace de « justify-end ».
+                const right = column.align === "right";
+                const thClass = right
+                  ? "px-4 py-2 font-medium text-right"
+                  : "px-4 py-2 font-medium";
+                const buttonBase =
+                  "hover:text-graphite focus-visible:outline-signal inline-flex items-center gap-1 rounded-sm focus-visible:outline-2";
+                const buttonClass = right
+                  ? `${buttonBase} justify-end`
+                  : buttonBase;
+                const sortIcon =
+                  active === "asc" ? (
+                    <ArrowUp aria-hidden="true" size={16} />
+                  ) : active === "desc" ? (
+                    <ArrowDown aria-hidden="true" size={16} />
+                  ) : (
+                    <ArrowDownUp aria-hidden="true" size={16} />
+                  );
                 return (
                   <th
                     key={column.key}
                     scope="col"
                     aria-sort={column.sortValue ? ariaSort : undefined}
-                    className="px-4 py-2 font-medium"
+                    className={thClass}
                   >
                     {column.sortValue ? (
                       <button
                         type="button"
                         onClick={() => toggleSort(column.key)}
-                        className="hover:text-graphite focus-visible:outline-signal inline-flex items-center gap-1 rounded-sm focus-visible:outline-2"
+                        className={buttonClass}
                       >
-                        {column.header}
-                        {active === "asc" ? (
-                          <ArrowUp aria-hidden="true" size={16} />
-                        ) : active === "desc" ? (
-                          <ArrowDown aria-hidden="true" size={16} />
+                        {/* Pourquoi la flèche avant le libellé à droite : le libellé reste collé au bord droit, comme les valeurs. */}
+                        {right ? (
+                          <>
+                            {sortIcon}
+                            {column.header}
+                          </>
                         ) : (
-                          <ArrowDownUp aria-hidden="true" size={16} />
+                          <>
+                            {column.header}
+                            {sortIcon}
+                          </>
                         )}
                       </button>
                     ) : (
@@ -208,7 +236,12 @@ export function Table<T>({
               pageRows.map((row) => (
                 <tr key={getRowKey(row)} className="hover:bg-mist/60">
                   {columns.map((column) => (
-                    <td key={column.key} className="px-4 py-3 align-middle">
+                    <td
+                      key={column.key}
+                      className={
+                        column.align === "right" ? tdRightClass : tdClass
+                      }
+                    >
                       {column.cell(row)}
                     </td>
                   ))}

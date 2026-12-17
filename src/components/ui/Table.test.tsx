@@ -47,6 +47,65 @@ describe("Table", () => {
     cleanup();
   });
 
+  describe("alignement des colonnes", () => {
+    const ALIGNED_COLUMNS: TableColumn<Row>[] = [
+      {
+        key: "name",
+        header: "Nom",
+        cell: (row) => row.name,
+        sortValue: (row) => row.name,
+      },
+      {
+        key: "count",
+        header: "Réparations",
+        cell: (row) => row.count,
+        sortValue: (row) => row.count,
+        align: "right",
+      },
+    ];
+
+    it("aligne à droite l'en-tête et les cellules de la colonne alignée, et elles seules", () => {
+      render(
+        <Table
+          caption="Apps"
+          columns={ALIGNED_COLUMNS}
+          rows={ROWS}
+          getRowKey={(row) => row.name}
+        />,
+      );
+
+      const headers = screen.getAllByRole("columnheader");
+      expect(headers[0].classList.contains("text-right")).toBe(false);
+      expect(headers[1].classList.contains("text-right")).toBe(true);
+
+      const bodyRows = screen.getAllByRole("row").slice(1);
+      for (const row of bodyRows) {
+        const cells = within(row).getAllByRole("cell");
+        expect(cells[0].classList.contains("text-right")).toBe(false);
+        expect(cells[1].classList.contains("text-right")).toBe(true);
+      }
+    });
+
+    it("place le bouton de tri d'une colonne à droite en justify-end, flèche avant le libellé", () => {
+      render(
+        <Table
+          caption="Apps"
+          columns={ALIGNED_COLUMNS}
+          rows={ROWS}
+          getRowKey={(row) => row.name}
+        />,
+      );
+
+      const button = screen.getByRole("button", { name: /Réparations/ });
+      expect(button.classList.contains("justify-end")).toBe(true);
+      expect(button.firstElementChild?.tagName.toLowerCase()).toBe("svg");
+
+      const leftButton = screen.getByRole("button", { name: /Nom/ });
+      expect(leftButton.classList.contains("justify-end")).toBe(false);
+      expect(leftButton.lastElementChild?.tagName.toLowerCase()).toBe("svg");
+    });
+  });
+
   it("trie par colonne puis inverse le tri au second clic", () => {
     render(
       <Table

@@ -41,6 +41,7 @@ const DEMO_COLUMNS: TableColumn<DemoRow>[] = [
     header: "Réparations",
     cell: (row) => row.count,
     sortValue: (row) => row.count,
+    align: "right",
   },
   {
     key: "state",
