@@ -150,4 +150,160 @@ describe("Table", () => {
     ).toBeGreaterThan(0);
     expect(screen.queryByText("Aucune donnée")).toBeNull();
   });
+
+  describe("pagination", () => {
+    const PAGINATION_NAME = "Pagination du tableau";
+
+    // Lignes « Ligne 01 » à « Ligne N », avec un compteur croissant pour tester le tri.
+    function makeRows(n: number): Row[] {
+      return Array.from({ length: n }, (_, index) => ({
+        name: `Ligne ${String(index + 1).padStart(2, "0")}`,
+        count: index + 1,
+      }));
+    }
+
+    it("n'affiche aucune barre à 10 lignes", () => {
+      render(
+        <Table
+          caption="Apps"
+          columns={COLUMNS}
+          rows={makeRows(10)}
+          getRowKey={(row) => row.name}
+        />,
+      );
+
+      expect(rowNames()).toHaveLength(10);
+      expect(
+        screen.queryByRole("navigation", { name: PAGINATION_NAME }),
+      ).toBeNull();
+    });
+
+    it("affiche une barre à 11 lignes, avec 10 lignes sur la première page", () => {
+      render(
+        <Table
+          caption="Apps"
+          columns={COLUMNS}
+          rows={makeRows(11)}
+          getRowKey={(row) => row.name}
+        />,
+      );
+
+      expect(rowNames()).toHaveLength(10);
+      const nav = screen.getByRole("navigation", { name: PAGINATION_NAME });
+      expect(within(nav).getByText("1–10 sur 11")).toBeDefined();
+    });
+
+    it("passe à la page suivante puis revient avec Précédent", () => {
+      render(
+        <Table
+          caption="Apps"
+          columns={COLUMNS}
+          rows={makeRows(11)}
+          getRowKey={(row) => row.name}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "Suivant" }));
+      expect(rowNames()).toEqual(["Ligne 11"]);
+
+      fireEvent.click(screen.getByRole("button", { name: "Précédent" }));
+      expect(rowNames()).toHaveLength(10);
+      expect(rowNames()[0]).toBe("Ligne 01");
+    });
+
+    it("trie avant de paginer et revient à la page 1 au changement de tri", () => {
+      render(
+        <Table
+          caption="Apps"
+          columns={COLUMNS}
+          rows={makeRows(11)}
+          getRowKey={(row) => row.name}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "Page 2" }));
+      expect(rowNames()).toEqual(["Ligne 11"]);
+
+      // Tri décroissant sur le compteur : la première page doit contenir la plus grande valeur de tout le tableau.
+      fireEvent.click(screen.getByRole("button", { name: /Réparations/ }));
+      fireEvent.click(screen.getByRole("button", { name: /Réparations/ }));
+      expect(rowNames()[0]).toBe("Ligne 11");
+      expect(rowNames()).toHaveLength(10);
+      expect(
+        screen
+          .getByRole("button", { name: "Page 1" })
+          .getAttribute("aria-current"),
+      ).toBe("page");
+    });
+
+    it("ramène la page courante dans les bornes quand les lignes diminuent", () => {
+      const { rerender } = render(
+        <Table
+          caption="Apps"
+          columns={COLUMNS}
+          rows={makeRows(25)}
+          getRowKey={(row) => row.name}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "Page 3" }));
+      expect(rowNames()).toEqual([
+        "Ligne 21",
+        "Ligne 22",
+        "Ligne 23",
+        "Ligne 24",
+        "Ligne 25",
+      ]);
+
+      rerender(
+        <Table
+          caption="Apps"
+          columns={COLUMNS}
+          rows={makeRows(12)}
+          getRowKey={(row) => row.name}
+        />,
+      );
+
+      expect(rowNames()).toEqual(["Ligne 11", "Ligne 12"]);
+      expect(
+        screen
+          .getByRole("button", { name: "Page 2" })
+          .getAttribute("aria-current"),
+      ).toBe("page");
+    });
+
+    it("expose une navigation ARIA avec page courante et boutons désactivés aux extrémités", () => {
+      render(
+        <Table
+          caption="Apps"
+          columns={COLUMNS}
+          rows={makeRows(11)}
+          getRowKey={(row) => row.name}
+        />,
+      );
+
+      const nav = screen.getByRole("navigation", { name: PAGINATION_NAME });
+      expect(nav.tagName).toBe("NAV");
+      expect(
+        screen
+          .getByRole("button", { name: "Page 1" })
+          .getAttribute("aria-current"),
+      ).toBe("page");
+      expect(
+        screen
+          .getByRole("button", { name: "Page 2" })
+          .getAttribute("aria-current"),
+      ).toBeNull();
+      expect(
+        (screen.getByRole("button", { name: "Précédent" }) as HTMLButtonElement)
+          .disabled,
+      ).toBe(true);
+
+      fireEvent.click(screen.getByRole("button", { name: "Suivant" }));
+      expect(
+        (screen.getByRole("button", { name: "Suivant" }) as HTMLButtonElement)
+          .disabled,
+      ).toBe(true);
+    });
+  });
 });
