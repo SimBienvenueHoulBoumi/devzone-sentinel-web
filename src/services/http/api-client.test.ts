@@ -129,4 +129,34 @@ describe("createApiClient", () => {
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).status).toBe(0);
   });
+
+  it("envoie un POST avec un corps JSON et renvoie la réponse parsée", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(jsonResponse(201, { registrationId: "r1" }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await createApiClient({ baseUrl: "" }).post<{
+      registrationId: string;
+    }>("/api/clusters/registrations", { name: "devzone", environment: "dev" });
+
+    expect(result).toEqual({ registrationId: "r1" });
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(init.method).toBe("POST");
+    expect(init.body).toBe(
+      JSON.stringify({ name: "devzone", environment: "dev" }),
+    );
+    expect(init.headers).toEqual({ "Content-Type": "application/json" });
+  });
+
+  it("lève ForbiddenError pour un POST refusé (403)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(jsonResponse(403, { error: "forbidden" })),
+    );
+
+    await expect(
+      createApiClient({ baseUrl: "" }).post("/api/clusters/registrations", {}),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+  });
 });

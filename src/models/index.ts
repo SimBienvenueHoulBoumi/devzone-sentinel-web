@@ -157,3 +157,92 @@ export interface PlatformStatus {
   unhealthyCount: number;
   total: number;
 }
+
+// Environnements proposés pour un cluster, dans l'ordre d'affichage (contrat de la phase 1).
+export const CLUSTER_ENVIRONMENTS = ["dev", "recette", "prod"] as const;
+export type ClusterEnvironment = (typeof CLUSTER_ENVIRONMENTS)[number];
+
+// État d'un cluster : « pending » tant que l'agent ne s'est pas encore connecté.
+export type ClusterStatus = "connected" | "unreachable" | "pending";
+
+// Nœud remonté par l'agent dans le cluster, avec son état de disponibilité.
+export interface ClusterNode {
+  name: string;
+  ready: boolean;
+}
+
+// Cluster enregistré (GET /api/clusters). Les dates restent des chaînes RFC 3339.
+export interface Cluster {
+  id: string;
+  name: string;
+  environment: ClusterEnvironment;
+  status: ClusterStatus;
+  lastSeen: string | null;
+  kubeVersion: string;
+  nodes: ClusterNode[];
+}
+
+// Corps de POST /api/clusters/registrations.
+export interface ClusterRegistrationRequest {
+  name: string;
+  environment: ClusterEnvironment;
+}
+
+// Réponse 201 de POST /api/clusters/registrations : le jeton n'est montré qu'une seule fois.
+export interface ClusterRegistrationResponse {
+  registrationId: string;
+  token: string;
+  expiresAt: string;
+  command: string;
+}
+
+// Enregistrement avec son échéance convertie en Date (produit par clusters.service).
+export interface ClusterRegistration extends Omit<
+  ClusterRegistrationResponse,
+  "expiresAt"
+> {
+  expiresAt: Date;
+}
+
+// Réponse de GET /api/setup : vrai dès qu'au moins un cluster est connecté.
+export interface SetupStatus {
+  clusterConnected: boolean;
+}
+
+// Longueur maximale du nom d'un cluster : il sert d'étiquette dans la commande d'installation.
+export const CLUSTER_NAME_MAX_LENGTH = 63;
+
+// Minuscules, chiffres et tirets, sans tiret en tête ni en queue (forme d'une étiquette DNS).
+const CLUSTER_NAME_PATTERN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
+
+// Erreurs de saisie par champ ; un champ absent est valide.
+export type RegistrationErrors = Partial<
+  Record<keyof ClusterRegistrationRequest, string>
+>;
+
+// Règle de saisie du formulaire d'enregistrement (pure : testable sans rendu).
+// Pourquoi ici et non dans un composant : les composants n'ont pas de logique métier.
+export function validateRegistration(
+  input: ClusterRegistrationRequest,
+): RegistrationErrors {
+  const errors: RegistrationErrors = {};
+  const name = input.name.trim();
+  if (name === "") {
+    errors.name = "Indiquez un nom pour le cluster.";
+  } else if (
+    name.length > CLUSTER_NAME_MAX_LENGTH ||
+    !CLUSTER_NAME_PATTERN.test(name)
+  ) {
+    errors.name =
+      "Utilisez 63 caractères au plus : minuscules, chiffres et tirets, sans tiret au début ni à la fin.";
+  }
+  if (!CLUSTER_ENVIRONMENTS.includes(input.environment)) {
+    errors.environment = "Choisissez un environnement.";
+  }
+  return errors;
+}
+
+// Étapes de l'enregistrement d'un cluster : saisie, création, attente de l'agent, connecté, ou jeton expiré.
+// Dans models : l'écran (components) doit pouvoir la lire sans importer le hook qui la produit.
+export type RegistrationPhase =
+  "idle" | "creating" | "waiting" | "connected" | "expired";

@@ -19,9 +19,11 @@ export interface PollingState<T> {
 
 // Options du rafraîchissement : période, et clé qui identifie la requête courante.
 // Pourquoi une clé : quand les paramètres changent (période, portée), les données de l'ancienne requête ne doivent pas s'afficher pour la nouvelle.
+// « enabled » à faux suspend le rafraîchissement sans le démonter (ex. attente d'un événement externe).
 export interface PollingOptions {
   intervalMs: number;
   key?: string;
+  enabled?: boolean;
 }
 
 // Contenu gardé en mémoire, étiqueté par la clé de la requête qui l'a produit.
@@ -49,6 +51,7 @@ export function usePolling<T>(
 ): PollingState<T> {
   const { intervalMs } = options;
   const key = options.key ?? "";
+  const enabled = options.enabled ?? true;
   const [snapshot, setSnapshot] = useState<Snapshot<T>>(() =>
     emptySnapshot<T>(key),
   );
@@ -63,6 +66,10 @@ export function usePolling<T>(
   const runRef = useRef<() => void>(() => undefined);
 
   useEffect(() => {
+    // Pourquoi sortir tôt : sans activation, aucun minuteur ni appel ; le cycle reprend quand enabled redevient vrai.
+    if (!enabled) {
+      return;
+    }
     // Pourquoi ces variables locales à l'effet : chaque montage (et chaque changement de clé) a son propre cycle, sans état partagé.
     let active = true;
     let stopped = false;
@@ -150,7 +157,7 @@ export function usePolling<T>(
       stop();
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [key, intervalMs]);
+  }, [key, intervalMs, enabled]);
 
   // Pourquoi useCallback : la fonction reste stable d'un rendu à l'autre, utilisable dans des dépendances.
   const refresh = useCallback(() => runRef.current(), []);

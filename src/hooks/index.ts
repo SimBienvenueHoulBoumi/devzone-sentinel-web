@@ -16,3 +16,8 @@ export {
   useEventStream,
   type EventStreamState,
 } from "./use-event-stream";
+export {
+  REGISTRATION_POLL_INTERVAL_MS,
+  useRegistration,
+  type RegistrationState,
+} from "./use-registration";
