@@ -21,6 +21,8 @@ export interface ClusterConnectScreenProps {
   error: string | null;
   onSubmit: (request: ClusterRegistrationRequest) => void;
   onRenew: () => void;
+  // Phrase ajoutée au succès : la garde ouvre la console, la modale de la page Configuration rafraîchit sa liste.
+  connectedNote?: string;
 }
 
 // Heure locale d'une échéance, au format court (ex. « 14:32 »).
@@ -41,6 +43,7 @@ export function ClusterConnectScreen({
   error,
   onSubmit,
   onRenew,
+  connectedNote = "La console s'ouvre.",
 }: ClusterConnectScreenProps) {
   const headingId = useId();
 
@@ -63,8 +66,8 @@ export function ClusterConnectScreen({
     content = (
       <Alert level="ok" title="Cluster connecté">
         {clusterName
-          ? `Le cluster « ${clusterName} » est connecté. La console s'ouvre.`
-          : "La console s'ouvre."}
+          ? `Le cluster « ${clusterName} » est connecté. ${connectedNote}`
+          : connectedNote}
       </Alert>
     );
   } else if (

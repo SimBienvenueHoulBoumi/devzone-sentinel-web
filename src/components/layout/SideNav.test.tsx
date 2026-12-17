@@ -33,9 +33,12 @@ describe("SideNav", () => {
     ).toBeNull();
     expect(within(nav).queryByRole("link", { name: "Ressources" })).toBeNull();
     expect(within(nav).queryByRole("link", { name: "Activité" })).toBeNull();
+    expect(
+      within(nav).queryByRole("link", { name: "Configuration" }),
+    ).toBeNull();
   });
 
-  it("affiche les cinq entrées dans l'ordre pour le superadmin", () => {
+  it("affiche les six entrées dans l'ordre pour le superadmin", () => {
     render(
       <SideNav
         rights={{ canPortal: true, canSupervise: true }}
@@ -54,6 +57,7 @@ describe("SideNav", () => {
       "Applications",
       "Ressources",
       "Activité",
+      "Configuration",
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/",
@@ -61,6 +65,7 @@ describe("SideNav", () => {
       "/applications",
       "/ressources",
       "/activite",
+      "/configuration",
     ]);
   });
 
