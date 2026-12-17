@@ -4,6 +4,7 @@ import {
   History,
   Home,
   LayoutGrid,
+  Settings,
   type LucideIcon,
 } from "lucide-react";
 
@@ -62,6 +63,14 @@ export const NAV_ENTRIES: NavEntry[] = [
     icon: History,
     right: "supervise",
     href: "/activite",
+  },
+  {
+    // Dernière entrée : la configuration est un réglage, pas une tâche courante.
+    id: "configuration",
+    label: "Configuration",
+    icon: Settings,
+    right: "supervise",
+    href: "/configuration",
   },
 ];
 

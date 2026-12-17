@@ -1,0 +1,14 @@
+// Page Configuration : composants d'affichage, sans appel réseau ni hook (les données viennent des conteneurs de app/).
+export { ClustersSection, type ClustersSectionProps } from "./ClustersSection";
+export { ClustersTable, type ClustersTableProps } from "./ClustersTable";
+export {
+  ClusterDetailDrawer,
+  type ClusterDetailDrawerProps,
+} from "./ClusterDetailDrawer";
+export {
+  clusterStatusView,
+  countReadyNodes,
+  formatLastSeen,
+  parseLastSeen,
+  type ClusterStatusView,
+} from "./cluster-format";
