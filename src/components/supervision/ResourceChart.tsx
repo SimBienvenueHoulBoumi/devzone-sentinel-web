@@ -23,7 +23,7 @@ export interface ResourceChartProps {
 
 // Couleurs de trait, une par série, prises dans les jetons du thème (listées en entier pour que Tailwind les voie).
 // Pourquoi ne pas compter sur la couleur seule : chaque série est aussi nommée dans l'alternative textuelle.
-const STROKE_CLASSES = [
+export const STROKE_CLASSES = [
   "stroke-signal-strong",
   "stroke-info",
   "stroke-warning",
@@ -116,12 +116,14 @@ export function ResourceChart({
           </p>
         )}
         {summaries.length > 0 ? (
-          <ul className="text-sm">
-            {summaries.map((summary) => (
-              <li key={summary.name}>
-                <span className="font-medium">{summary.name}</span> : dernière
-                valeur {summary.last}, minimum {summary.min}, maximum{" "}
-                {summary.max}
+          <ul className="flex flex-wrap gap-4 text-sm">
+            {summaries.map((summary, index) => (
+              <li key={summary.name} className="flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className={`border-line rounded-full border px-1.5 ${STROKE_CLASSES[index % STROKE_CLASSES.length]}`}
+                />
+                <span className="truncate">{summary.name}</span>
               </li>
             ))}
           </ul>

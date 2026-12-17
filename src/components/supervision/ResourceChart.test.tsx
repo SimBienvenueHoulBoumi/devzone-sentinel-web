@@ -21,7 +21,21 @@ describe("ResourceChart", () => {
     cleanup();
   });
 
-  it("donne une alternative textuelle : dernière valeur, minimum et maximum", () => {
+  it("affiche une légende compacte : pastille de couleur et nom de série", () => {
+    render(
+      <ResourceChart
+        title="Processeur"
+        unit="percent"
+        series={SERIES}
+        periodLabel="1 h"
+      />,
+    );
+
+    expect(screen.getByText("node-1")).toBeDefined();
+    expect(screen.getByRole("img", { name: "Processeur, 1 h" })).toBeDefined();
+  });
+
+  it("n'affiche plus la liste de phrases sous la courbe", () => {
     const { container } = render(
       <ResourceChart
         title="Processeur"
@@ -31,9 +45,7 @@ describe("ResourceChart", () => {
       />,
     );
 
-    expect(container.textContent).toContain(
-      "node-1 : dernière valeur 30 %, minimum 30 %, maximum 55 %",
-    );
+    expect(container.textContent).not.toContain("node-1 : dernière valeur");
   });
 
   it("nomme le graphique par son titre et sa période", () => {
