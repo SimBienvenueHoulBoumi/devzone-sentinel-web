@@ -38,26 +38,23 @@ export function ResourceValues({
       key: "cpuLast",
       header: "CPU actuel",
       cell: (row) => (
-        <div className="text-right tabular-nums">
-          {row.cpu.last === null ? (
-            "—"
-          ) : (
-            <>
-              {formatMetricValue(row.cpu.last, cpuUnit)}
-              {row.cpuSaturated ? (
-                <StatusBadge level="warning" label="Attention" compact />
-              ) : null}
-            </>
-          )}
-        </div>
+        <span className="inline-flex items-center gap-2 tabular-nums">
+          {row.cpu.last === null
+            ? "—"
+            : formatMetricValue(row.cpu.last, cpuUnit)}
+          {row.cpuSaturated ? (
+            <StatusBadge level="warning" label="Attention" compact />
+          ) : null}
+        </span>
       ),
       sortValue: (row) => row.cpu.last ?? -1,
+      align: "right",
     },
     {
       key: "cpuRange",
       header: "CPU min – max",
       cell: (row) => (
-        <div className="text-right tabular-nums">
+        <span className="tabular-nums">
           {row.cpu.min === null || row.cpu.max === null ? (
             "—"
           ) : (
@@ -67,26 +64,28 @@ export function ResourceValues({
               {formatMetricValue(row.cpu.max, cpuUnit)}
             </>
           )}
-        </div>
+        </span>
       ),
+      align: "right",
     },
     {
       key: "memLast",
       header: "Mémoire actuelle",
       cell: (row) => (
-        <div className="text-right tabular-nums">
+        <span className="tabular-nums">
           {row.memory.last === null
             ? "—"
             : formatMetricValue(row.memory.last, memoryUnit)}
-        </div>
+        </span>
       ),
       sortValue: (row) => row.memory.last ?? -1,
+      align: "right",
     },
     {
       key: "memRange",
       header: "Mémoire min – max",
       cell: (row) => (
-        <div className="text-right tabular-nums">
+        <span className="tabular-nums">
           {row.memory.min === null || row.memory.max === null ? (
             "—"
           ) : (
@@ -96,8 +95,9 @@ export function ResourceValues({
               {formatMetricValue(row.memory.max, memoryUnit)}
             </>
           )}
-        </div>
+        </span>
       ),
+      align: "right",
     },
   ];
 
