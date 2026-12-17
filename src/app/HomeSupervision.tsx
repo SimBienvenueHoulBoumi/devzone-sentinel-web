@@ -12,9 +12,16 @@ import {
   appKey,
   formatExactDate,
   formatRelativeTime,
+  healthCounts,
   unhealthyApps,
 } from "@/components/supervision";
-import { EmptyState, Panel, Table, type TableColumn } from "@/components/ui";
+import {
+  EmptyState,
+  Panel,
+  Stat,
+  Table,
+  type TableColumn,
+} from "@/components/ui";
 import { useEventStream, useSupervision } from "@/hooks";
 import type { SupervisedApp } from "@/models";
 import { getApps } from "@/services/apps.service";
@@ -78,9 +85,26 @@ export function HomeSupervision() {
     data: apps.data ? unhealthyApps(apps.data) : null,
     error: apps.error,
   };
+  // Compteurs en tête : absents tant que la liste n'est pas lue, l'erreur est déjà dite par le panneau.
+  const counts = apps.data ? healthCounts(apps.data) : null;
 
   return (
     <>
+      {counts ? (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Stat
+            label="Santé"
+            value={`${counts.healthy}/${counts.total}`}
+            srDescription="applications en bon état"
+          />
+          <Stat
+            label="Erreurs"
+            value={counts.unhealthy}
+            critical={counts.unhealthy > 0}
+          />
+        </div>
+      ) : null}
+
       <Panel
         title="Dernières alertes"
         actions={
@@ -99,7 +123,7 @@ export function HomeSupervision() {
       </Panel>
 
       <Panel
-        title="Applications en anomalie"
+        title="Erreurs"
         actions={
           <Link href="/applications" className={PANEL_LINK_CLASS}>
             Voir toutes les applications
@@ -109,17 +133,17 @@ export function HomeSupervision() {
         {apps.error && apps.updatedAt ? (
           <StaleAlert updatedAt={apps.updatedAt} />
         ) : null}
-        <MetricBlock state={anomaliesState} label="Applications en anomalie">
+        <MetricBlock state={anomaliesState} label="Erreurs">
           {(list) =>
             list.length === 0 ? (
               <EmptyState
                 icon={CheckCircle2}
-                title="Aucune application en anomalie"
+                title="Aucune erreur"
                 description="Toutes les applications supervisées répondent correctement."
               />
             ) : (
               <Table
-                caption="Applications en anomalie"
+                caption="Erreurs"
                 columns={errorColumns(now)}
                 rows={list.slice(0, HOME_ANOMALY_ROWS)}
                 getRowKey={appKey}
