@@ -21,8 +21,8 @@ détient aucune donnée ni aucun droit : tout vient de l'**API JSON de sentinel*
   configurable (`GROUPS_HEADER`). L'application ne fait que le relayer : **les droits sont vérifiés par l'API**.
 - **Rendu côté serveur** : les pages appellent l'API (`SENTINEL_API_URL`) en relayant cet en-tête.
 - **Côté navigateur** : la supervision se rafraîchit (15 s) par `fetch('/api/...')` sur la même origine.
-- `/supervision` : affichée seulement si `/api/me` dit `canSupervise` ; sinon page « accès refusé ». L'API refuse de
-  toute façon : l'interface n'est pas une barrière de sécurité.
+- `/applications`, `/ressources` et `/activite` : affichées seulement si `/api/me` dit `canSupervise` ; sinon page
+  « accès refusé ». L'API refuse de toute façon : l'interface n'est pas une barrière de sécurité.
 
 ## Architecture : composants et services
 
@@ -33,8 +33,11 @@ puis organisé en **couches**, chacune avec une seule responsabilité et ses tes
 src/
   app/                          routes Next.js, FINES : assemblent services et composants, aucune logique
     layout.tsx                  mise en page (en-tête, navigation selon les droits)
-    page.tsx                    portail
-    supervision/page.tsx        supervision
+    page.tsx                    accueil
+    services/page.tsx           services
+    applications/page.tsx       applications
+    ressources/page.tsx         ressources
+    activite/page.tsx           activité
   models/                       types du domaine (contrat de l'API de sentinel) : Me, Link, AppState, HistoryEntry
   services/                     accès aux données et logique, un service par domaine
     http/                       client HTTP commun : base (serveur : SENTINEL_API_URL + en-tête des groupes
@@ -45,9 +48,9 @@ src/
     history.service.ts          historique des réparations (/api/history)
   hooks/                        état côté client (useSupervision : rafraîchissement 15 s, arrêt au démontage)
   components/                   affichage seulement : props typées, aucun appel réseau, aucune logique métier
-    layout/                     Header, Navigation
+    layout/                     AppShell, TopBar, SideNav, navigation
     portal/                     LinkGroup, LinkCard
-    supervision/                AppsTable, HistoryList, HealthBadge
+    supervision/                EventFeed, AppsTable, HistoryTable, ActivityTimeline
     common/                     AccessDenied, ErrorMessage, Loading
 ```
 

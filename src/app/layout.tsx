@@ -23,8 +23,8 @@ const plex = IBM_Plex_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "devzone",
-  description: "Portail et supervision de la plateforme devzone.",
+  title: { default: "devzone", template: "%s · devzone" },
+  description: "La console de votre plateforme devzone.",
 };
 
 // Droits sans aucun privilège : repli utilisé quand l'API des droits est indisponible.

@@ -3,17 +3,13 @@ import { appDetailPath, appSubjectPath } from "./app-links";
 
 describe("appDetailPath", () => {
   it("construit le chemin de la page de détail d'une application", () => {
-    expect(appDetailPath("shop", "api")).toBe(
-      "/supervision/applications/shop/api",
-    );
+    expect(appDetailPath("shop", "api")).toBe("/applications/shop/api");
   });
 });
 
 describe("appSubjectPath", () => {
   it("renvoie le chemin quand le sujet désigne une application", () => {
-    expect(appSubjectPath("shop/api")).toBe(
-      "/supervision/applications/shop/api",
-    );
+    expect(appSubjectPath("shop/api")).toBe("/applications/shop/api");
   });
 
   it("renvoie null pour un nœud ou une sonde, dont le sujet n'a pas de « / »", () => {

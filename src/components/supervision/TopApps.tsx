@@ -1,55 +1,109 @@
-import { EmptyState, Panel } from "@/components/ui";
+"use client";
+
+import { EmptyState, Panel, Table, type TableColumn } from "@/components/ui";
 import type { MetricSeries, MetricUnit } from "@/models";
-import { formatMetricValue, latestValue, seriesName } from "./metrics-format";
+import { formatMetricValue } from "./metrics-format";
+import {
+  buildTopAppRows,
+  topAppDetailPath,
+  type TopAppRow,
+} from "./resource-rows";
 
 // Nombre d'applications affichées : assez pour repérer le coupable d'une charge, sans transformer la page en tableau.
 export const TOP_APPS_LIMIT = 5;
 
-// Props du classement : séries des applications (scope=app) et unité de la métrique.
+// Props du classement : séries CPU et mémoire des applications (scope=app), unités et nombre de lignes.
 export interface TopAppsProps {
-  series: MetricSeries[];
-  unit: MetricUnit;
+  cpuSeries: MetricSeries[];
+  memorySeries: MetricSeries[];
+  cpuUnit: MetricUnit;
+  memoryUnit: MetricUnit;
   limit?: number;
 }
 
-// Classement des applications les plus gourmandes, de la dernière valeur la plus haute à la plus basse.
-// Pourquoi la dernière valeur : le classement dit « qui consomme maintenant », c'est ce que l'opérateur cherche pendant un incident.
-// Pourquoi une liste ordonnée : le rang est lu dans l'ordre par les lecteurs d'écran, sans couleur à interpréter.
+// Classement des applications les plus gourmandes, de la dernière valeur CPU la plus haute à la plus basse.
+// Pourquoi un tableau : les colonnes CPU et Mémoire se comparent plus facilement qu'une liste de phrases.
+// Pourquoi le lien sur le nom : il ouvre le détail de l'application, accessible au clavier.
 export function TopApps({
-  series,
-  unit,
+  cpuSeries,
+  memorySeries,
+  cpuUnit,
+  memoryUnit,
   limit = TOP_APPS_LIMIT,
 }: TopAppsProps) {
-  const ranked = series
-    .flatMap((item) => {
-      const value = latestValue(item);
-      return value === null ? [] : [{ name: seriesName(item), value }];
-    })
-    .sort((a, b) => b.value - a.value)
-    .slice(0, limit);
+  const rows = buildTopAppRows(cpuSeries, memorySeries).slice(0, limit);
 
-  return (
-    <Panel title="Applications les plus gourmandes">
-      {ranked.length === 0 ? (
+  if (rows.length === 0) {
+    return (
+      <Panel title="Applications les plus gourmandes">
         <EmptyState
           title="Aucune application mesurée"
           description="Les mesures apparaissent dès que metrics-server fournit des données."
         />
-      ) : (
-        <ol className="flex flex-col divide-y">
-          {ranked.map((item) => (
-            <li
-              key={item.name}
-              className="flex items-center justify-between gap-4 py-2 text-sm"
-            >
-              <span className="truncate font-medium">{item.name}</span>
-              <span className="shrink-0 tabular-nums">
-                {formatMetricValue(item.value, unit)}
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
+      </Panel>
+    );
+  }
+
+  const columns: TableColumn<TopAppRow>[] = [
+    {
+      key: "application",
+      header: "Application",
+      cell: (row) => {
+        const path = topAppDetailPath(`${row.namespace}/${row.name}`);
+        return path ? (
+          <a href={path} className="truncate font-medium">
+            {row.name}
+          </a>
+        ) : (
+          <span className="truncate font-medium">{row.name}</span>
+        );
+      },
+      sortValue: (row) => row.name,
+    },
+    {
+      key: "namespace",
+      header: "Namespace",
+      cell: (row) => row.namespace,
+      sortValue: (row) => row.namespace,
+    },
+    {
+      key: "cpu",
+      header: "CPU",
+      cell: (row) =>
+        row.cpuLast === null ? (
+          <span className="text-muted">—</span>
+        ) : (
+          <span className="text-right tabular-nums">
+            {formatMetricValue(row.cpuLast, cpuUnit)}
+          </span>
+        ),
+      sortValue: (row) => row.cpuLast ?? -Infinity,
+    },
+    {
+      key: "memory",
+      header: "Mémoire",
+      cell: (row) =>
+        row.memoryLast === null ? (
+          <span className="text-muted">—</span>
+        ) : (
+          <span className="text-right tabular-nums">
+            {formatMetricValue(row.memoryLast, memoryUnit)}
+          </span>
+        ),
+      sortValue: (row) => row.memoryLast ?? -Infinity,
+    },
+  ];
+
+  return (
+    <Panel title="Applications les plus gourmandes">
+      <Table
+        caption="Classement des applications par consommation CPU"
+        columns={columns}
+        rows={rows}
+        getRowKey={(row) => `${row.namespace}/${row.name}`}
+        emptyTitle="Aucune application mesurée"
+        emptyDescription="Les mesures apparaissent dès que metrics-server fournit des données."
+      />
     </Panel>
   );
 }
