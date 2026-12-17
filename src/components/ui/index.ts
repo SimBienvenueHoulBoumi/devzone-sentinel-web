@@ -18,6 +18,7 @@ export { Flashbar, type FlashbarItem, type FlashbarProps } from "./Flashbar";
 export { Modal, type ModalProps } from "./Modal";
 export { Panel, type PanelProps } from "./Panel";
 export { Skeleton, type SkeletonProps } from "./Skeleton";
+export { Stat, type StatProps } from "./Stat";
 export { StatusBadge, type StatusBadgeProps } from "./StatusBadge";
 export { Table, type TableColumn, type TableProps } from "./Table";
 export { Tabs, type TabItem, type TabsProps } from "./Tabs";
