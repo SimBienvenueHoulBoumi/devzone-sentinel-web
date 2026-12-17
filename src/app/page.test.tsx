@@ -1,11 +1,17 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AppShell } from "@/components/layout";
-import { ForbiddenError } from "@/services/http";
+import type { PlatformEventRecord, SupervisedApp } from "@/models";
+import { getAccess } from "@/services/access.service";
+import { getApps } from "@/services/apps.service";
+import { getEvents, openEventStream } from "@/services/events.service";
 import { getLinkGroups } from "@/services/links.service";
-import PortalPage from "./page";
+import { getPlatformStatus } from "@/services/platform-status.service";
+import HomePage from "./page";
 
-// Les services sont simulés : la page ne doit que combiner services et composants.
+// Les services sont simulés : la page ne doit que combiner droits, données et composants.
+vi.mock("@/services/access.service", () => ({
+  getAccess: vi.fn(),
+}));
 vi.mock("@/services/links.service", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/services/links.service")>();
@@ -14,9 +20,21 @@ vi.mock("@/services/links.service", async (importOriginal) => {
     getLinkGroups: vi.fn(),
   };
 });
+vi.mock("@/services/platform-status.service", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/services/platform-status.service")
+  >()),
+  getPlatformStatus: vi.fn(),
+}));
+vi.mock("@/services/apps.service", () => ({
+  getApps: vi.fn(),
+}));
+vi.mock("@/services/events.service", () => ({
+  getEvents: vi.fn(),
+  openEventStream: vi.fn(),
+}));
 
-// Liens de test partagés par les scénarios du portail.
-const groups = [
+const GROUPS = [
   {
     name: "Outils",
     links: [
@@ -30,107 +48,153 @@ const groups = [
   },
 ];
 
-// Rendu du portail à l'intérieur de la coque, comme dans l'application réelle.
-async function renderPortal(query = "") {
-  const content = await PortalPage({
-    searchParams: Promise.resolve({ q: query }),
-  });
-  return render(
-    <AppShell
-      platform={{ level: "healthy", unhealthyCount: 0, total: 2 }}
-      rights={{ canPortal: true, canSupervise: false }}
-      currentPath="/"
-      defaultQuery={query}
-      collapsed={false}
-      onToggleCollapsed={() => undefined}
-      mobileNavOpen={false}
-      onMobileNavChange={() => undefined}
-      breadcrumbs={[{ label: "Services" }]}
-    >
-      {content}
-    </AppShell>,
-  );
-}
+const APPS: SupervisedApp[] = [
+  {
+    namespace: "web",
+    name: "front",
+    kind: "Deployment",
+    healthy: true,
+    reason: "",
+    since: new Date("2026-12-16T10:00:00Z"),
+    repairsLastHour: 0,
+  },
+  {
+    namespace: "data",
+    name: "base",
+    kind: "StatefulSet",
+    healthy: false,
+    reason: "crashloop",
+    since: new Date("2026-12-16T10:30:00Z"),
+    repairsLastHour: 2,
+  },
+];
 
-describe("PortalPage", () => {
+const ALERT: PlatformEventRecord = {
+  id: "42",
+  time: new Date("2026-12-16T10:00:00Z"),
+  source: "sentinel",
+  kind: "app_unhealthy",
+  severity: "critical",
+  subject: "data/base",
+  message: "Deployment en erreur : CrashLoopBackOff",
+};
+
+describe("HomePage", () => {
+  beforeEach(() => {
+    vi.mocked(getAccess).mockReset();
+    vi.mocked(getLinkGroups).mockReset();
+    vi.mocked(getPlatformStatus).mockReset();
+    vi.mocked(getApps).mockReset();
+    vi.mocked(getEvents).mockReset();
+    vi.mocked(openEventStream).mockReset();
+    vi.mocked(openEventStream).mockReturnValue(() => undefined);
+  });
+
   afterEach(() => {
     cleanup();
   });
 
-  beforeEach(() => {
-    vi.mocked(getLinkGroups).mockReset();
-  });
+  it("montre les raccourcis de services et masque les blocs superadmin pour le portail seul", async () => {
+    vi.mocked(getAccess).mockResolvedValue({
+      canPortal: true,
+      canSupervise: false,
+    });
+    vi.mocked(getLinkGroups).mockResolvedValue(GROUPS);
+    vi.mocked(getPlatformStatus).mockResolvedValue({
+      level: "unknown",
+      unhealthyCount: 0,
+      total: 0,
+    });
 
-  it("affiche le portail dans la coque avec un panneau par groupe", async () => {
-    vi.mocked(getLinkGroups).mockResolvedValue(groups);
+    render(await HomePage());
 
-    await renderPortal();
-
-    expect(screen.getByRole("banner")).toBeDefined();
     expect(
-      screen.getByRole("navigation", { name: "Navigation principale" }),
+      screen.getByRole("heading", { name: "Accueil", level: 1 }),
     ).toBeDefined();
-    const main = screen.getByRole("main");
+    expect(screen.getByRole("link", { name: /Grafana/ })).toBeDefined();
     expect(
-      within(main).getByRole("heading", { name: "Portail", level: 1 }),
-    ).toBeDefined();
-    expect(within(main).getByRole("region", { name: "Outils" })).toBeDefined();
-    expect(within(main).getByRole("link", { name: /Grafana/ })).toBeDefined();
+      screen
+        .getByRole("link", { name: "Tous les services" })
+        .getAttribute("href"),
+    ).toBe("/services");
+    expect(screen.queryByText("Dernières alertes")).toBeNull();
+    expect(screen.queryByText("Applications en anomalie")).toBeNull();
+    expect(getApps).not.toHaveBeenCalled();
+    expect(getEvents).not.toHaveBeenCalled();
   });
 
-  it("filtre les liens selon la recherche de la barre haute", async () => {
-    vi.mocked(getLinkGroups).mockResolvedValue([
-      ...groups,
-      {
-        name: "Code",
-        links: [
-          {
-            name: "Gitea",
-            description: "Dépôts",
-            group: "Code",
-            url: "https://git.example.com",
-          },
-        ],
-      },
-    ]);
+  it("montre les alertes et applications en anomalie au superadmin", async () => {
+    vi.mocked(getAccess).mockResolvedValue({
+      canPortal: true,
+      canSupervise: true,
+    });
+    vi.mocked(getLinkGroups).mockResolvedValue(GROUPS);
+    vi.mocked(getPlatformStatus).mockResolvedValue({
+      level: "critical",
+      unhealthyCount: 1,
+      total: 2,
+    });
+    vi.mocked(getApps).mockResolvedValue(APPS);
+    vi.mocked(getEvents).mockResolvedValue([ALERT]);
 
-    await renderPortal("gitea");
+    render(await HomePage());
 
-    expect(screen.queryByRole("link", { name: /Grafana/ })).toBeNull();
-    expect(screen.getByRole("link", { name: /Gitea/ })).toBeDefined();
-  });
-
-  it("affiche un état vide explicite quand la recherche ne trouve rien", async () => {
-    vi.mocked(getLinkGroups).mockResolvedValue(groups);
-
-    await renderPortal("zzz");
-
-    expect(screen.getByText("Aucun service ne correspond")).toBeDefined();
     expect(
-      screen.getByRole("link", { name: "Effacer la recherche" }),
+      screen.getByText("Plateforme critique (1/2 en défaut)"),
+    ).toBeDefined();
+    expect(
+      await screen.findByText("Deployment en erreur : CrashLoopBackOff"),
+    ).toBeDefined();
+    const table = await screen.findByRole("table", {
+      name: "Applications en anomalie",
+    });
+    expect(within(table).getByText("base")).toBeDefined();
+    expect(
+      screen.getByRole("link", { name: "Tout voir" }).getAttribute("href"),
+    ).toBe("/activite");
+    expect(
+      screen
+        .getByRole("link", { name: "Voir toutes les applications" })
+        .getAttribute("href"),
+    ).toBe("/applications");
+  });
+
+  it("affiche les états vides des alertes et des anomalies", async () => {
+    vi.mocked(getAccess).mockResolvedValue({
+      canPortal: true,
+      canSupervise: true,
+    });
+    vi.mocked(getLinkGroups).mockResolvedValue(GROUPS);
+    vi.mocked(getPlatformStatus).mockResolvedValue({
+      level: "healthy",
+      unhealthyCount: 0,
+      total: 1,
+    });
+    vi.mocked(getApps).mockResolvedValue([APPS[0]!]);
+    vi.mocked(getEvents).mockResolvedValue([]);
+
+    render(await HomePage());
+
+    expect(await screen.findByText("Aucune alerte")).toBeDefined();
+    expect(
+      screen.getByText("Les sondes signalent ici tout problème détecté."),
+    ).toBeDefined();
+    expect(
+      await screen.findByText("Aucune application en anomalie"),
     ).toBeDefined();
   });
 
-  it("affiche l'accès refusé quand l'API répond 403", async () => {
-    vi.mocked(getLinkGroups).mockRejectedValue(new ForbiddenError());
+  it("affiche l'accès refusé sans droit de portail", async () => {
+    vi.mocked(getAccess).mockResolvedValue({
+      canPortal: false,
+      canSupervise: true,
+    });
 
-    await renderPortal();
+    render(await HomePage());
 
     expect(
       screen.getByRole("heading", { name: "Accès refusé", level: 1 }),
     ).toBeDefined();
-  });
-
-  it("affiche une alerte critique pour toute autre panne", async () => {
-    vi.mocked(getLinkGroups).mockRejectedValue(new Error("boom"));
-
-    await renderPortal();
-
-    expect(screen.getByRole("alert").textContent).toContain(
-      "Liens indisponibles",
-    );
-    expect(
-      screen.getByRole("heading", { name: "Portail", level: 1 }),
-    ).toBeDefined();
+    expect(getLinkGroups).not.toHaveBeenCalled();
   });
 });

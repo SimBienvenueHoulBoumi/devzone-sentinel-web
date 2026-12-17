@@ -1,13 +1,19 @@
+import type { Metadata } from "next";
 import { unstable_rethrow } from "next/navigation";
 import { AccessDenied } from "@/components/common";
 import { Alert } from "@/components/ui";
 import { getAccess, type Access } from "@/services/access.service";
 import { ForbiddenError } from "@/services/http";
-import { HistoryView } from "./HistoryView";
+import { ResourcesView } from "./ResourcesView";
 
-// Historique des réparations. Même règle que les applications : sans canSupervise, aucun appel aux données.
+export const metadata: Metadata = {
+  title: "Ressources",
+};
+
+// Ressources de la plateforme. Les droits sont lus côté serveur : sans canSupervise, aucun appel aux métriques n'est fait.
+// Pourquoi ce contrôle ici alors que l'API refuse déjà : la page ne doit ni charger ni afficher de données sans le droit.
 // Pourquoi unstable_rethrow : il laisse remonter les erreurs internes de Next au lieu de les transformer en message.
-export default async function HistoryPage() {
+export default async function ResourcesPage() {
   let access: Access;
   try {
     access = await getAccess();
@@ -18,7 +24,7 @@ export default async function HistoryPage() {
     }
     return (
       <section className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold">Historique</h1>
+        <h1 className="text-2xl font-semibold">Ressources</h1>
         <Alert level="critical" title="Droits indisponibles">
           Les droits ne peuvent pas être lus pour le moment. Réessayez plus
           tard.
@@ -30,5 +36,5 @@ export default async function HistoryPage() {
   if (!access.canSupervise) {
     return <AccessDenied />;
   }
-  return <HistoryView />;
+  return <ResourcesView />;
 }

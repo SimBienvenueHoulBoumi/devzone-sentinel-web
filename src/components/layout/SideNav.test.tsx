@@ -7,7 +7,7 @@ describe("SideNav", () => {
     cleanup();
   });
 
-  it("n'affiche que les entrées autorisées par les droits", () => {
+  it("n'affiche que Accueil et Services pour le portail seul", () => {
     render(
       <SideNav
         rights={{ canPortal: true, canSupervise: false }}
@@ -19,36 +19,23 @@ describe("SideNav", () => {
     const nav = screen.getByRole("navigation", {
       name: "Navigation principale",
     });
-    // Services figure deux fois (épinglé et section Portail) : toutes les occurrences pointent vers l'accueil.
-    for (const link of within(nav).getAllByRole("link", { name: "Services" })) {
-      expect(link.getAttribute("href")).toBe("/");
-    }
-    expect(within(nav).queryByText("Supervision")).toBeNull();
-    expect(within(nav).queryByText("Historique")).toBeNull();
-  });
-
-  it("affiche la supervision et ses sous-entrées avec le droit de supervision", () => {
-    render(
-      <SideNav
-        rights={{ canPortal: false, canSupervise: true }}
-        currentPath="/"
-        collapsed={false}
-      />,
-    );
-
-    const nav = screen.getByRole("navigation", {
-      name: "Navigation principale",
-    });
-    expect(within(nav).getByText("Supervision")).toBeDefined();
-    // Applications est épinglée : elle apparaît dans « Épinglés » et dans « Supervision ».
+    const links = within(nav).getAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual([
+      "Accueil",
+      "Services",
+    ]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/",
+      "/services",
+    ]);
     expect(
-      within(nav).getAllByRole("link", { name: "Applications" }).length,
-    ).toBeGreaterThan(0);
-    expect(within(nav).getByText("Ressources")).toBeDefined();
-    expect(within(nav).queryByRole("link", { name: "Services" })).toBeNull();
+      within(nav).queryByRole("link", { name: "Applications" }),
+    ).toBeNull();
+    expect(within(nav).queryByRole("link", { name: "Ressources" })).toBeNull();
+    expect(within(nav).queryByRole("link", { name: "Activité" })).toBeNull();
   });
 
-  it("place les épinglés en tête, avant le portail", () => {
+  it("affiche les cinq entrées dans l'ordre pour le superadmin", () => {
     render(
       <SideNav
         rights={{ canPortal: true, canSupervise: true }}
@@ -57,29 +44,59 @@ describe("SideNav", () => {
       />,
     );
 
-    const titles = screen
-      .getAllByText(/^(Épinglés|Portail|Supervision)$/)
-      .map((node) => node.textContent);
-    expect(titles).toEqual(["Épinglés", "Portail", "Supervision"]);
+    const nav = screen.getByRole("navigation", {
+      name: "Navigation principale",
+    });
+    const links = within(nav).getAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual([
+      "Accueil",
+      "Services",
+      "Applications",
+      "Ressources",
+      "Activité",
+    ]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/",
+      "/services",
+      "/applications",
+      "/ressources",
+      "/activite",
+    ]);
   });
 
-  it("marque l'entrée de la page courante", () => {
-    render(
+  it("marque l'entrée de la page courante, y compris sur une page enfant", () => {
+    const { rerender } = render(
       <SideNav
         rights={{ canPortal: true, canSupervise: true }}
-        currentPath="/supervision/applications"
+        currentPath="/applications"
         collapsed={false}
       />,
     );
 
-    const nav = screen.getByRole("navigation", {
-      name: "Navigation principale",
-    });
     expect(
-      within(nav)
-        .getAllByRole("link", { name: "Applications" })[0]
+      screen
+        .getByRole("link", { name: "Applications" })
         .getAttribute("aria-current"),
     ).toBe("page");
+
+    rerender(
+      <SideNav
+        rights={{ canPortal: true, canSupervise: true }}
+        currentPath="/applications/shop/api"
+        collapsed={false}
+      />,
+    );
+
+    expect(
+      screen
+        .getByRole("link", { name: "Applications" })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    expect(
+      screen
+        .getByRole("link", { name: "Accueil" })
+        .getAttribute("aria-current"),
+    ).toBeNull();
   });
 
   it("replie la navigation et appelle onToggle au clic", () => {
@@ -112,7 +129,7 @@ describe("SideNav", () => {
     ).toBe("false");
     // Replié, le libellé n'est plus visible mais reste le nom accessible du lien.
     expect(
-      screen.getAllByRole("link", { name: "Services" }).length,
-    ).toBeGreaterThan(0);
+      screen.getByRole("link", { name: "Services" }).getAttribute("href"),
+    ).toBe("/services");
   });
 });

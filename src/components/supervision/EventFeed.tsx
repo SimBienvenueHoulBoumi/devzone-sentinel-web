@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { EmptyState, StatusBadge, type StatusLevel } from "@/components/ui";
 import type { PlatformEventRecord, StreamStatus } from "@/models";
-import { appSubjectPath } from "./app-links";
+import { EventSubject } from "./EventSubject";
 import { KIND_LABELS, SEVERITY_LEVEL } from "./event-format";
 import { formatExactDate, formatRelativeTime } from "./format";
 
@@ -11,6 +10,9 @@ export interface EventFeedProps {
   status: StreamStatus;
   // Instant de référence pour la date relative ; fourni par l'appelant pour rester pur à l'affichage.
   now: Date;
+  // Textes de l'état vide, personnalisables selon la page (alertes, événements d'une application…).
+  emptyTitle?: string;
+  emptyDescription?: string;
 }
 
 // Libellé et niveau affichés pour chaque état du flux ; le mot seul porte le sens, la pastille ajoute l'icône.
@@ -24,26 +26,15 @@ const STATUS_DISPLAY: Record<
   disconnected: { level: "critical", label: "Flux coupé, reconnexion" },
 };
 
-// Sujet d'un événement : un lien vers la page de l'application quand il en désigne une, un texte sinon.
-// Pourquoi un lien seulement pour une application : un nœud ou une sonde n'a pas de page de détail.
-function SubjectLabel({ subject }: { subject: string }) {
-  const path = appSubjectPath(subject);
-  if (path === null) {
-    return <>{subject}</>;
-  }
-  return (
-    <Link
-      href={path}
-      className="hover:text-graphite focus-visible:outline-signal rounded-sm underline underline-offset-4 focus-visible:outline-2"
-    >
-      {subject}
-    </Link>
-  );
-}
-
 // Fil d'événements : état de la connexion, puis chaque événement avec sa gravité (icône et mot), sa date et son message.
 // Pourquoi role="log" : c'est le motif ARIA d'un journal qui se remplit, les nouveaux éléments sont annoncés sans reprendre tout le fil.
-export function EventFeed({ events, status, now }: EventFeedProps) {
+export function EventFeed({
+  events,
+  status,
+  now,
+  emptyTitle = "Aucun événement",
+  emptyDescription = "Les événements apparaissent ici dès que la plateforme en signale un.",
+}: EventFeedProps) {
   const display = STATUS_DISPLAY[status];
   return (
     <div className="flex flex-col gap-4">
@@ -52,10 +43,7 @@ export function EventFeed({ events, status, now }: EventFeedProps) {
         <StatusBadge level={display.level} label={display.label} />
       </div>
       {events.length === 0 ? (
-        <EmptyState
-          title="Aucun événement"
-          description="Les événements apparaissent ici dès que la plateforme en signale un."
-        />
+        <EmptyState title={emptyTitle} description={emptyDescription} />
       ) : (
         <ol
           role="log"
@@ -69,7 +57,7 @@ export function EventFeed({ events, status, now }: EventFeedProps) {
                 <StatusBadge level={SEVERITY_LEVEL[event.severity]} />
                 <span className="font-medium">{KIND_LABELS[event.kind]}</span>
                 <span className="text-muted">
-                  <SubjectLabel subject={event.subject} />
+                  <EventSubject subject={event.subject} />
                 </span>
                 <time
                   dateTime={event.time.toISOString()}
