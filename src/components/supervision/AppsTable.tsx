@@ -88,6 +88,7 @@ export function AppsTable({ apps, history }: AppsTableProps) {
       header: "Réparations (1 h)",
       cell: (app) => app.repairsLastHour,
       sortValue: (app) => app.repairsLastHour,
+      align: "right",
     },
   ];
 

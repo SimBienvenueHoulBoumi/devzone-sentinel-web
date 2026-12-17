@@ -73,11 +73,12 @@ export function TopApps({
         row.cpuLast === null ? (
           <span className="text-muted">—</span>
         ) : (
-          <span className="text-right tabular-nums">
+          <span className="tabular-nums">
             {formatMetricValue(row.cpuLast, cpuUnit)}
           </span>
         ),
       sortValue: (row) => row.cpuLast ?? -Infinity,
+      align: "right",
     },
     {
       key: "memory",
@@ -86,11 +87,12 @@ export function TopApps({
         row.memoryLast === null ? (
           <span className="text-muted">—</span>
         ) : (
-          <span className="text-right tabular-nums">
+          <span className="tabular-nums">
             {formatMetricValue(row.memoryLast, memoryUnit)}
           </span>
         ),
       sortValue: (row) => row.memoryLast ?? -Infinity,
+      align: "right",
     },
   ];
 
