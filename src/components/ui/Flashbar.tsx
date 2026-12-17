@@ -1,13 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { Alert, type AlertLevel } from "./Alert";
 
-// Message d'un bandeau : identifiant pour le fermer, niveau, titre facultatif et texte.
+// Message d'un bandeau : identifiant pour le fermer, niveau, titre facultatif, texte et lien facultatif vers la vue concernée.
 export interface FlashbarItem {
   id: string;
   level: AlertLevel;
   title?: string;
   message: string;
+  link?: { href: string; label: string };
 }
 
 // Props du bandeau : messages à afficher et fermeture d'un message.
@@ -32,6 +34,18 @@ export function Flashbar({ items, onDismiss }: FlashbarProps) {
           onDismiss={onDismiss ? () => onDismiss(item.id) : undefined}
         >
           {item.message}
+          {item.link ? (
+            // Pourquoi un lien dans le message : l'alerte renvoie directement à la vue qui explique le problème.
+            <>
+              {" "}
+              <Link
+                href={item.link.href}
+                className="text-signal-strong focus-visible:outline-signal font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                {item.link.label}
+              </Link>
+            </>
+          ) : null}
         </Alert>
       ))}
     </div>

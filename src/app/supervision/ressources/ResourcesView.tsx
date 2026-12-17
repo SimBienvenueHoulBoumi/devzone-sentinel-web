@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { AccessDenied, Loading } from "@/components/common";
+import { useState } from "react";
+import { AccessDenied } from "@/components/common";
 import {
+  MetricBlock,
   ResourceChart,
   ResourceGauge,
   SaturationBanner,
@@ -11,8 +12,8 @@ import {
   latestValue,
   seriesName,
 } from "@/components/supervision";
-import { Alert, Panel, Tabs } from "@/components/ui";
-import { useEventStream, useMetrics, type PollingState } from "@/hooks";
+import { Panel, Tabs } from "@/components/ui";
+import { useEventStream, useMetrics } from "@/hooks";
 import { METRIC_PERIODS, type MetricPeriod, type MetricScope } from "@/models";
 
 // Portées proposées pour les courbes, dans l'ordre d'affichage.
@@ -26,31 +27,6 @@ const SCOPE_ITEMS: { id: MetricScope; label: string }[] = [
 // Pas et fenêtre des jauges : toujours la dernière heure, pour afficher la valeur la plus récente.
 // Pourquoi fixes : une jauge ne change pas de sens selon la période choisie pour les courbes.
 const GAUGE_RANGE = { range: "1h", step: "30s" } as const;
-
-// Affiche le contenu d'une mesure quand elle est là, un message si elle a échoué, un chargement sinon.
-// Pourquoi par bloc : une métrique absente n'empêche pas d'afficher les autres.
-function MetricBlock<T>({
-  state,
-  label,
-  children,
-}: {
-  state: PollingState<T>;
-  label: string;
-  children: (data: T) => ReactNode;
-}) {
-  if (state.data !== null) {
-    return <>{children(state.data)}</>;
-  }
-  if (state.error) {
-    return (
-      <Alert level="critical" title={`${label} : indisponible`}>
-        Les mesures ne peuvent pas être lues pour le moment. Réessayez plus
-        tard.
-      </Alert>
-    );
-  }
-  return <Loading label={`Chargement : ${label}`} />;
-}
 
 // Page Ressources côté client : jauges et bandeau en haut, courbes avec période et portée, puis classement.
 // Pourquoi ici l'état de période et de portée : ce sont des choix d'affichage ; les données restent dans les hooks.
