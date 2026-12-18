@@ -1,12 +1,20 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { ClustersSection } from "@/components/configuration";
+import { useCallback, useEffect, useState } from "react";
+import {
+  ActivitySettingsSection,
+  ClustersSection,
+} from "@/components/configuration";
 import { AccessDenied, Loading } from "@/components/common";
 import { SupervisionHeader, StaleAlert } from "@/components/supervision";
 import { Alert } from "@/components/ui";
 import { usePolling } from "@/hooks";
 import { getClusters } from "@/services/clusters.service";
+import { ForbiddenError, ValidationError } from "@/services/http";
+import {
+  getActivityRetention,
+  updateActivityRetention,
+} from "@/services/settings.service";
 import { ConnectClusterModal } from "./ConnectClusterModal";
 
 // Période d'actualisation de la liste des clusters : assez courte pour voir un agent qui se connecte.
@@ -17,6 +25,49 @@ function loadClusters() {
   return getClusters();
 }
 
+// État de lecture du délai de conservation : en cours, lu, refusé (pas superadmin) ou indisponible.
+type RetentionState =
+  | { status: "loading" }
+  | { status: "ok"; days: number }
+  | { status: "forbidden" }
+  | { status: "error" };
+
+// Lit une fois le délai de conservation de l'activité ; un refus de l'API rend la section en lecture seule.
+function useActivityRetention(): RetentionState {
+  const [state, setState] = useState<RetentionState>({ status: "loading" });
+  useEffect(() => {
+    let active = true;
+    getActivityRetention()
+      .then((days) => active && setState({ status: "ok", days }))
+      .catch((error: unknown) => {
+        if (active) {
+          setState({
+            status: error instanceof ForbiddenError ? "forbidden" : "error",
+          });
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  return state;
+}
+
+// Enregistre le délai ; une 422 devient une Error portant les messages de l'API, qu'affiche la section.
+// Pourquoi ici : les composants n'importent pas les services, la conversion appartient au conteneur.
+async function saveActivityRetention(days: number): Promise<void> {
+  try {
+    await updateActivityRetention(days);
+  } catch (error) {
+    if (error instanceof ValidationError && error.fields.length > 0) {
+      throw new Error(error.fields.map((f) => f.message).join(" ; "));
+    }
+    throw new Error(
+      "Enregistrement impossible pour le moment. Réessayez plus tard.",
+    );
+  }
+}
+
 // Conteneur client de la page Configuration : il porte le rafraîchissement et ouvre la modale de connexion.
 // Pourquoi pas de logique métier : tri, format et états vivent dans components/configuration.
 export function ConfigurationView() {
@@ -24,6 +75,7 @@ export function ConfigurationView() {
     intervalMs: CLUSTERS_REFRESH_INTERVAL_MS,
   });
   const [connecting, setConnecting] = useState(false);
+  const retention = useActivityRetention();
   // Pourquoi stables : la modale les lit dans un effet, qui ne doit pas se relancer à chaque rendu.
   const openConnect = useCallback(() => setConnecting(true), []);
   const closeConnect = useCallback(() => setConnecting(false), []);
@@ -56,6 +108,24 @@ export function ConfigurationView() {
       ) : (
         <Loading label="Chargement des clusters" />
       )}
+      {retention.status === "ok" ? (
+        <ActivitySettingsSection
+          retentionDays={retention.days}
+          canEdit
+          onSave={saveActivityRetention}
+        />
+      ) : retention.status === "forbidden" ? (
+        <ActivitySettingsSection
+          retentionDays={null}
+          canEdit={false}
+          onSave={saveActivityRetention}
+        />
+      ) : retention.status === "error" ? (
+        <Alert level="warning" title="Réglage de l'activité indisponible">
+          Le délai de conservation de l&apos;activité ne peut pas être lu pour
+          le moment. Réessayez plus tard.
+        </Alert>
+      ) : null}
       {connecting ? (
         <ConnectClusterModal
           onClose={closeConnect}

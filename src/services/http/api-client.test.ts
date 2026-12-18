@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApiClient } from "./api-client";
-import { ApiError, ForbiddenError, NotFoundError } from "./errors";
+import {
+  ApiError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from "./errors";
 
 // Réponse JSON minimale pour simuler fetch.
 function jsonResponse(status: number, body: unknown): Response {
@@ -158,5 +163,46 @@ describe("createApiClient", () => {
     await expect(
       createApiClient({ baseUrl: "" }).post("/api/clusters/registrations", {}),
     ).rejects.toBeInstanceOf(ForbiddenError);
+  });
+});
+
+describe("createApiClient put", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("sends a JSON body with PUT and returns the parsed response", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { ok: 1 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await createApiClient({ baseUrl: "" }).put("/api/settings", {
+      a: 1,
+    });
+
+    expect(result).toEqual({ ok: 1 });
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(init.method).toBe("PUT");
+    expect(init.body).toBe(JSON.stringify({ a: 1 }));
+  });
+
+  it("throws ValidationError with the field errors on a 422", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        jsonResponse(422, {
+          error: "validation",
+          fields: [{ field: "activity.retentionDays", message: "invalide" }],
+        }),
+      ),
+    );
+
+    const error = await createApiClient({ baseUrl: "" })
+      .put("/api/settings", {})
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ValidationError);
+    expect((error as ValidationError).fields).toEqual([
+      { field: "activity.retentionDays", message: "invalide" },
+    ]);
   });
 });
