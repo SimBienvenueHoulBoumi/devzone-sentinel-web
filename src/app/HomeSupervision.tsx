@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import { AccessDenied } from "@/components/common";
 import {
+  activeAlerts,
   EventFeed,
   HOME_ANOMALY_ROWS,
   MetricBlock,
@@ -78,9 +79,7 @@ export function HomeSupervision() {
   }
 
   const now = new Date();
-  const alerts = stream.events
-    .filter((event) => event.severity !== "info")
-    .slice(0, HOME_ALERT_ROWS);
+  const alerts = activeAlerts(stream.events, HOME_ALERT_ROWS);
   const anomaliesState = {
     data: apps.data ? unhealthyApps(apps.data) : null,
     error: apps.error,
