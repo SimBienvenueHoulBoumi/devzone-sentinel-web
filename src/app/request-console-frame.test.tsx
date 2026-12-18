@@ -43,6 +43,7 @@ describe("RequestConsoleFrame (garde du cluster)", () => {
     vi.mocked(createServerApiClient).mockResolvedValue({
       get: vi.fn(),
       post: vi.fn(),
+      put: vi.fn(),
     });
     vi.mocked(getAccess).mockReset();
     vi.mocked(getPlatformStatus).mockReset();

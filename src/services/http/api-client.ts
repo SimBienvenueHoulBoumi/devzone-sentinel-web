@@ -1,4 +1,10 @@
-import { ApiError, ForbiddenError, NotFoundError } from "./errors";
+import {
+  ApiError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+  type FieldError,
+} from "./errors";
 
 // Configuration d'un client : base d'URL et, côté serveur, le relais des groupes de l'utilisateur.
 export interface ApiClientOptions {
@@ -9,10 +15,12 @@ export interface ApiClientOptions {
   groups?: string | null;
 }
 
-// Client HTTP : GET pour les lectures, POST (corps JSON) pour les créations ; la réponse JSON est typée par l'appelant.
+// Client HTTP : GET pour les lectures, POST (corps JSON) pour les créations, PUT pour les mises à jour ;
+// la réponse JSON est typée par l'appelant.
 export interface ApiClient {
   get<T>(path: string): Promise<T>;
   post<T>(path: string, body: unknown): Promise<T>;
+  put<T>(path: string, body: unknown): Promise<T>;
 }
 
 // Crée un client HTTP ; le fetch global n'est appelé qu'ici (règle ESLint de la couche http).
@@ -26,7 +34,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
 
   // Envoie une requête et applique les mêmes règles d'erreur à toutes les méthodes.
   async function send<T>(
-    method: "GET" | "POST",
+    method: "GET" | "POST" | "PUT",
     path: string,
     body?: unknown,
   ): Promise<T> {
@@ -52,6 +60,13 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     if (response.status === 404) {
       throw new NotFoundError();
     }
+    if (response.status === 422) {
+      // Pourquoi lire le corps : il porte les champs fautifs, à afficher sous chaque champ du formulaire.
+      const body = (await response.json().catch(() => ({}))) as {
+        fields?: FieldError[];
+      };
+      throw new ValidationError(body.fields ?? []);
+    }
     if (!response.ok) {
       throw new ApiError(
         response.status,
@@ -67,6 +82,9 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     },
     post<T>(path: string, body: unknown): Promise<T> {
       return send<T>("POST", path, body);
+    },
+    put<T>(path: string, body: unknown): Promise<T> {
+      return send<T>("PUT", path, body);
     },
   };
 }
