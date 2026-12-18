@@ -167,6 +167,43 @@ describe("HomePage", () => {
     ).toBe("/applications");
   });
 
+  it("masque sur l'accueil une alerte déjà rétablie", async () => {
+    const recovered: PlatformEventRecord = {
+      ...ALERT,
+      id: "43",
+      time: new Date("2026-12-16T10:10:00Z"),
+      kind: "app_recovered",
+      severity: "info",
+      message: "Deployment rétabli",
+    };
+    const active: PlatformEventRecord = {
+      ...ALERT,
+      id: "44",
+      subject: "web/front",
+      time: new Date("2026-12-16T10:20:00Z"),
+      message: "Deployment en erreur : OOMKilled",
+    };
+    vi.mocked(getAccess).mockResolvedValue({
+      canPortal: true,
+      canSupervise: true,
+    });
+    vi.mocked(getLinkGroups).mockResolvedValue(GROUPS);
+    vi.mocked(getPlatformStatus).mockResolvedValue({
+      level: "critical",
+      unhealthyCount: 2,
+      total: 2,
+    });
+    vi.mocked(getApps).mockResolvedValue(APPS);
+    vi.mocked(getEvents).mockResolvedValue([active, recovered, ALERT]);
+
+    render(await HomePage());
+
+    expect(
+      await screen.findByText("Deployment en erreur : OOMKilled"),
+    ).toBeDefined();
+    expect(screen.queryByText(ALERT.message)).toBeNull();
+  });
+
   it("affiche les états vides des alertes et des anomalies", async () => {
     vi.mocked(getAccess).mockResolvedValue({
       canPortal: true,

@@ -1,4 +1,5 @@
 // Composants de supervision : affichage seulement, à partir de props (aucun appel réseau, aucun hook).
+export { activeAlerts } from "./active-alerts";
 export { AppDetailDrawer, type AppDetailDrawerProps } from "./AppDetailDrawer";
 export { AppsTable, appKey, type AppsTableProps } from "./AppsTable";
 export { AppFacts, type AppFactsProps } from "./AppFacts";
