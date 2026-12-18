@@ -5,6 +5,12 @@ export {
   type ApiClient,
   type ApiClientOptions,
 } from "./api-client";
-export { ApiError, ForbiddenError, NotFoundError } from "./errors";
+export {
+  ApiError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+  type FieldError,
+} from "./errors";
 export { createBrowserApiClient } from "./browser";
 export { openEventSource, type EventSourceHandlers } from "./event-source";
