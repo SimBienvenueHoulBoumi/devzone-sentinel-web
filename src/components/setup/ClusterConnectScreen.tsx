@@ -101,6 +101,11 @@ export function ClusterConnectScreen({
         </Alert>
         <CommandBlock command={registration.command} />
         <p className="text-muted text-sm">
+          À lancer sur le poste où devzone est installé (ansible-playbook
+          site.yml fournit devzonectl). Si la commande est introuvable, utilisez{" "}
+          <code>~/.devzone/bin/devzonectl</code> à la place de devzonectl.
+        </p>
+        <p className="text-muted text-sm">
           La commande expire à {formatTime(registration.expiresAt)}.
         </p>
         <WaitingForAgent />
