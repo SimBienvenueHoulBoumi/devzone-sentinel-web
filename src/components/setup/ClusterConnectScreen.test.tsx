@@ -113,4 +113,46 @@ describe("ClusterConnectScreen", () => {
     );
     expect(onRenew).toHaveBeenCalledTimes(1);
   });
+
+  it("affiche le prérequis devzonectl en phase waiting, absent sinon", () => {
+    const { rerender } = render(
+      <ClusterConnectScreen
+        {...props({ phase: "waiting", registration: REGISTRATION })}
+      />,
+    );
+
+    expect(
+      screen.getByText(/À lancer sur le poste où devzone est installé/),
+    ).toBeDefined();
+    const code = screen.getByText("~/.devzone/bin/devzonectl");
+    expect(code.tagName.toLowerCase()).toBe("code");
+
+    rerender(<ClusterConnectScreen {...props({ phase: "idle" })} />);
+    expect(
+      screen.queryByText(/À lancer sur le poste où devzone est installé/),
+    ).toBeNull();
+    expect(screen.queryByText("~/.devzone/bin/devzonectl")).toBeNull();
+
+    rerender(
+      <ClusterConnectScreen
+        {...props({ phase: "expired", registration: REGISTRATION })}
+      />,
+    );
+    expect(
+      screen.queryByText(/À lancer sur le poste où devzone est installé/),
+    ).toBeNull();
+
+    rerender(
+      <ClusterConnectScreen
+        {...props({
+          phase: "connected",
+          registration: REGISTRATION,
+          clusterName: "dev-1",
+        })}
+      />,
+    );
+    expect(
+      screen.queryByText(/À lancer sur le poste où devzone est installé/),
+    ).toBeNull();
+  });
 });

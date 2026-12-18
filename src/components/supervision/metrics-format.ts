@@ -48,6 +48,20 @@ export function formatChartTime(unixSeconds: number): string {
   }).format(new Date(unixSeconds * 1000));
 }
 
+// Longueur maximale du nom dans une étiquette de courbe : au-delà, le nom est tronqué avec « … ».
+// Pourquoi 12 : l'étiquette doit tenir dans la colonne réservée à droite du graphique.
+export const LABEL_NAME_MAX = 12;
+
+// Texte d'une étiquette de courbe : « nom · dernière valeur », nom tronqué si besoin.
+// Pourquoi une seule chaîne : le texte reste lisible d'un bloc par les lecteurs d'écran et les tests.
+export function formatSeriesLabel(name: string, value: string): string {
+  const shortName =
+    name.length > LABEL_NAME_MAX
+      ? `${name.slice(0, LABEL_NAME_MAX - 1)}…`
+      : name;
+  return `${shortName} · ${value}`;
+}
+
 // Dernière valeur d'une série, ou null si elle n'a aucun point dans la fenêtre.
 // Pourquoi la fin du tableau : les points sont chronologiques, le plus récent est le dernier.
 export function latestValue(series: MetricSeries): number | null {
