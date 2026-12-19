@@ -1,4 +1,8 @@
 // Page Configuration : composants d'affichage, sans appel réseau ni hook (les données viennent des conteneurs de app/).
+export {
+  ActivitySettingsSection,
+  type ActivitySettingsSectionProps,
+} from "./ActivitySettingsSection";
 export { ClustersSection, type ClustersSectionProps } from "./ClustersSection";
 export { ClustersTable, type ClustersTableProps } from "./ClustersTable";
 export {

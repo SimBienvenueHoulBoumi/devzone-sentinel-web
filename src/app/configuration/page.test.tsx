@@ -11,8 +11,12 @@ import { REGISTRATION_POLL_INTERVAL_MS } from "@/hooks";
 import type { Cluster, ClusterRegistration } from "@/models";
 import { getAccess } from "@/services/access.service";
 import { createRegistration, getClusters } from "@/services/clusters.service";
-import { ForbiddenError } from "@/services/http";
+import { ForbiddenError, ValidationError } from "@/services/http";
 import { getSetupStatus } from "@/services/setup.service";
+import {
+  getActivityRetention,
+  updateActivityRetention,
+} from "@/services/settings.service";
 import ConfigurationPage from "./page";
 import { CLUSTERS_REFRESH_INTERVAL_MS } from "./ConfigurationView";
 import { CONNECTED_CLOSE_MS } from "./ConnectClusterModal";
@@ -27,6 +31,10 @@ vi.mock("@/services/clusters.service", () => ({
 }));
 vi.mock("@/services/setup.service", () => ({
   getSetupStatus: vi.fn(),
+}));
+vi.mock("@/services/settings.service", () => ({
+  getActivityRetention: vi.fn(),
+  updateActivityRetention: vi.fn(),
 }));
 
 // Instant de référence fixe : les durées relatives ne dépendent pas de l'heure réelle.
@@ -95,6 +103,10 @@ describe("ConfigurationPage", () => {
     vi.mocked(createRegistration).mockReset();
     vi.mocked(getClusters).mockReset();
     vi.mocked(getSetupStatus).mockReset();
+    vi.mocked(getActivityRetention).mockReset();
+    vi.mocked(updateActivityRetention).mockReset();
+    vi.mocked(getActivityRetention).mockResolvedValue(7);
+    vi.mocked(updateActivityRetention).mockResolvedValue(undefined);
     vi.mocked(getAccess).mockResolvedValue({
       canPortal: false,
       canSupervise: true,
@@ -259,5 +271,47 @@ describe("ConfigurationPage", () => {
 
     expect(screen.queryByText(/jeton-r1/)).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("shows the activity retention setting and saves a new value", async () => {
+    await renderPage();
+    await advance(0);
+
+    const input = screen.getByLabelText(
+      /Conserver les activités résolues/,
+    ) as HTMLInputElement;
+    expect(input.value).toBe("7");
+    fireEvent.change(input, { target: { value: "30" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await advance(0);
+
+    expect(updateActivityRetention).toHaveBeenCalledWith(30);
+  });
+
+  it("shows the activity setting read-only when the API forbids settings", async () => {
+    vi.mocked(getActivityRetention).mockRejectedValue(new ForbiddenError());
+
+    await renderPage();
+    await advance(0);
+
+    expect(screen.getByText(/Réservé aux administrateurs/)).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Enregistrer" })).toBeNull();
+  });
+
+  it("shows the API validation message when saving is refused", async () => {
+    vi.mocked(updateActivityRetention).mockRejectedValue(
+      new ValidationError([
+        { field: "activity.retentionDays", message: "nombre de jours attendu" },
+      ]),
+    );
+
+    await renderPage();
+    await advance(0);
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await advance(0);
+
+    expect(screen.getByRole("alert").textContent).toContain(
+      "nombre de jours attendu",
+    );
   });
 });
