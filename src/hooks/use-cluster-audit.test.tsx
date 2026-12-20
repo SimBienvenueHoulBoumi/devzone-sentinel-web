@@ -12,6 +12,7 @@ vi.mock("@/services/audit.service", () => ({
 
 const NOW = new Date("2026-12-20T12:00:00Z");
 
+// Build a minimal cluster audit report with a controlled generation date.
 function report(generatedAt: string, allOk = false): ClusterAudit {
   return {
     clusterId: "c1",
@@ -39,6 +40,7 @@ function report(generatedAt: string, allOk = false): ClusterAudit {
   };
 }
 
+// Flush fake timers and pending promises inside act.
 async function advance(ms: number): Promise<void> {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(ms);

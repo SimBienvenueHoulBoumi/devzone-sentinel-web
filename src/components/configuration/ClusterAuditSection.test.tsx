@@ -49,6 +49,7 @@ const REPORT: ClusterAudit = {
   ],
 };
 
+// Build section props with a ready report unless a test overrides a field.
 function props(
   overrides: Partial<ClusterAuditSectionProps> = {},
 ): ClusterAuditSectionProps {

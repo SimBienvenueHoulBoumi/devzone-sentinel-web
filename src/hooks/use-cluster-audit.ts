@@ -164,6 +164,7 @@ export function useClusterAudit(
     let active = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
+    // Poll once for a report newer than the previous snapshot, or reschedule.
     async function poll(): Promise<void> {
       if (!active || current !== sequence.current) {
         return;
