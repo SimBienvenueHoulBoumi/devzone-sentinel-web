@@ -9,6 +9,11 @@ export {
   type SupervisionState,
 } from "./use-supervision";
 export { usePolling, type PollingState } from "./use-polling";
+export {
+  AUDIT_POLL_INTERVAL_MS,
+  useClusterAudit,
+  type ClusterAuditController,
+} from "./use-cluster-audit";
 export { METRICS_REFRESH_INTERVAL_MS, useMetrics } from "./use-metrics";
 export {
   EVENT_BUFFER_SIZE,

@@ -2,14 +2,29 @@
 
 import { Drawer, EmptyState, StatusBadge } from "@/components/ui";
 import type { Cluster } from "@/models";
+import {
+  ClusterAuditSection,
+  type ClusterAuditViewProps,
+} from "./ClusterAuditSection";
 import { clusterStatusView, formatLastSeen } from "./cluster-format";
 
-// Props du panneau de détail : le cluster ouvert (absent quand le panneau est fermé) et l'instant de référence.
+// Props of the detail drawer: the open cluster (undefined when closed), the reference instant, and its audit view.
 export interface ClusterDetailDrawerProps {
   cluster: Cluster | undefined;
   now: Date;
   onClose: () => void;
+  audit?: ClusterAuditViewProps;
 }
+
+// Default view when the drawer is rendered without audit state (isolated component tests).
+const DEFAULT_AUDIT: ClusterAuditViewProps = {
+  audit: { status: "loading" },
+  canLaunch: false,
+  launching: false,
+  waiting: false,
+  launchError: null,
+  onLaunch: () => undefined,
+};
 
 // Panneau de détail d'un cluster : identifiant, faits, puis la liste de ses nœuds.
 // Pourquoi un tiroir : le tableau reste visible derrière, on compare plusieurs clusters sans perdre sa place.
@@ -17,6 +32,7 @@ export function ClusterDetailDrawer({
   cluster,
   now,
   onClose,
+  audit = DEFAULT_AUDIT,
 }: ClusterDetailDrawerProps) {
   return (
     <Drawer
@@ -71,6 +87,8 @@ export function ClusterDetailDrawer({
               </ul>
             )}
           </section>
+
+          <ClusterAuditSection clusterStatus={cluster.status} {...audit} />
         </div>
       ) : null}
     </Drawer>

@@ -62,4 +62,55 @@ describe("ClusterDetailDrawer", () => {
 
     expect(screen.getByText("Aucun nœud remonté")).toBeDefined();
   });
+
+  it("forwards the audit state and launch action to the audit section", () => {
+    const onLaunch = vi.fn();
+    render(
+      <ClusterDetailDrawer
+        cluster={cluster}
+        now={NOW}
+        onClose={vi.fn()}
+        audit={{
+          audit: {
+            status: "ready",
+            report: {
+              clusterId: cluster.id,
+              generatedAt: NOW,
+              checks: [
+                {
+                  id: "image-without-tag",
+                  ok: false,
+                  findings: [
+                    {
+                      namespace: "devzone-apps",
+                      kind: "Pod",
+                      name: "api-1",
+                      container: "api",
+                      message: 'image "nginx" has no tag',
+                    },
+                  ],
+                },
+                { id: "container-root", ok: true, findings: [] },
+                { id: "missing-resource-limits", ok: true, findings: [] },
+                { id: "ingress-without-tls", ok: true, findings: [] },
+              ],
+            },
+          },
+          canLaunch: true,
+          launching: false,
+          waiting: false,
+          launchError: null,
+          onLaunch,
+        }}
+      />,
+    );
+
+    const dialog = screen.getByRole("dialog", { name: "dev-1" });
+    expect(
+      within(dialog).getByRole("heading", { name: "Dernier audit" }),
+    ).toBeDefined();
+    expect(within(dialog).getByText('image "nginx" has no tag')).toBeDefined();
+    within(dialog).getByRole("button", { name: "Lancer un audit" }).click();
+    expect(onLaunch).toHaveBeenCalledTimes(1);
+  });
 });
