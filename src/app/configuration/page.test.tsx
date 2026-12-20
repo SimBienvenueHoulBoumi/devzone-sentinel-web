@@ -7,11 +7,17 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { REGISTRATION_POLL_INTERVAL_MS } from "@/hooks";
-import type { Cluster, ClusterRegistration } from "@/models";
+import { AUDIT_POLL_INTERVAL_MS, REGISTRATION_POLL_INTERVAL_MS } from "@/hooks";
+import type { Cluster, ClusterAudit, ClusterRegistration } from "@/models";
 import { getAccess } from "@/services/access.service";
+import { getClusterAudit, requestClusterAudit } from "@/services/audit.service";
 import { createRegistration, getClusters } from "@/services/clusters.service";
-import { ForbiddenError, ValidationError } from "@/services/http";
+import {
+  ApiError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from "@/services/http";
 import { getSetupStatus } from "@/services/setup.service";
 import {
   getActivityRetention,
@@ -24,6 +30,10 @@ import { CONNECTED_CLOSE_MS } from "./ConnectClusterModal";
 // Les services sont simulés : la page ne doit que combiner droits, données et composants.
 vi.mock("@/services/access.service", () => ({
   getAccess: vi.fn(),
+}));
+vi.mock("@/services/audit.service", () => ({
+  getClusterAudit: vi.fn(),
+  requestClusterAudit: vi.fn(),
 }));
 vi.mock("@/services/clusters.service", () => ({
   createRegistration: vi.fn(),
@@ -65,6 +75,53 @@ const DEV_2: Cluster = {
   nodes: [{ name: "node-1", ready: true }],
 };
 
+// Previous audit before a fresh request, with two findings.
+const AUDIT_OLD: ClusterAudit = {
+  clusterId: "c1",
+  generatedAt: new Date("2026-12-16T11:00:00Z"),
+  checks: [
+    {
+      id: "image-without-tag",
+      ok: false,
+      findings: [
+        {
+          namespace: "devzone-apps",
+          kind: "Pod",
+          name: "api-1",
+          container: "api",
+          message: 'image "nginx" has no tag',
+        },
+      ],
+    },
+    { id: "container-root", ok: true, findings: [] },
+    {
+      id: "missing-resource-limits",
+      ok: false,
+      findings: [
+        {
+          namespace: "devzone-apps",
+          kind: "Pod",
+          name: "api-1",
+          container: "api",
+          message: "resource limits missing (cpu and/or memory)",
+        },
+      ],
+    },
+    { id: "ingress-without-tls", ok: true, findings: [] },
+  ],
+};
+
+// Fresh report after the agent response: every check is OK.
+const AUDIT_FRESH: ClusterAudit = {
+  ...AUDIT_OLD,
+  generatedAt: new Date("2026-12-16T11:59:55Z"),
+  checks: AUDIT_OLD.checks.map((check) => ({
+    ...check,
+    ok: true,
+    findings: [],
+  })),
+};
+
 // Faux serveur : la liste des clusters et l'état « connecté » suivent le même état simulé.
 let backend: Cluster[] = [];
 
@@ -100,8 +157,11 @@ describe("ConfigurationPage", () => {
     });
     backend = [];
     vi.mocked(getAccess).mockReset();
+    vi.mocked(getClusterAudit).mockReset();
+    vi.mocked(requestClusterAudit).mockReset();
     vi.mocked(createRegistration).mockReset();
     vi.mocked(getClusters).mockReset();
+    vi.mocked(getClusterAudit).mockResolvedValue(AUDIT_OLD);
     vi.mocked(getSetupStatus).mockReset();
     vi.mocked(getActivityRetention).mockReset();
     vi.mocked(updateActivityRetention).mockReset();
@@ -139,6 +199,7 @@ describe("ConfigurationPage", () => {
       screen.getByRole("heading", { name: "Accès refusé", level: 1 }),
     ).toBeDefined();
     expect(getClusters).not.toHaveBeenCalled();
+    expect(getClusterAudit).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
@@ -313,5 +374,119 @@ describe("ConfigurationPage", () => {
     expect(screen.getByRole("alert").textContent).toContain(
       "nombre de jours attendu",
     );
+  });
+
+  it("shows the open cluster latest audit with its four checks", async () => {
+    backend = [DEV_1];
+    await renderPage();
+    await advance(0);
+    fireEvent.click(screen.getByRole("button", { name: "dev-1" }));
+    await advance(0);
+
+    expect(getClusterAudit).toHaveBeenCalledWith("c1");
+    const dialog = screen.getByRole("dialog", { name: "dev-1" });
+    expect(
+      within(dialog).getByRole("heading", { name: "Dernier audit" }),
+    ).toBeDefined();
+    expect(within(dialog).getByText("Images sans tag")).toBeDefined();
+    expect(
+      within(dialog).getByText("Conteneurs pouvant s’exécuter en root"),
+    ).toBeDefined();
+    expect(
+      within(dialog).getByText("Limites de ressources absentes"),
+    ).toBeDefined();
+    expect(within(dialog).getByText("Ingress sans TLS")).toBeDefined();
+    expect(within(dialog).getByText('image "nginx" has no tag')).toBeDefined();
+    expect(within(dialog).getAllByText("Alerte")).toHaveLength(2);
+  });
+
+  it('shows "Aucun audit disponible" on 404', async () => {
+    backend = [DEV_1];
+    vi.mocked(getClusterAudit).mockRejectedValue(new NotFoundError());
+    await renderPage();
+    await advance(0);
+    fireEvent.click(screen.getByRole("button", { name: "dev-1" }));
+    await advance(0);
+
+    const dialog = screen.getByRole("dialog", { name: "dev-1" });
+    expect(within(dialog).getByText("Aucun audit disponible")).toBeDefined();
+  });
+
+  it("launches an audit and reloads the report when ready", async () => {
+    backend = [DEV_1];
+    vi.mocked(getClusterAudit)
+      .mockResolvedValueOnce(AUDIT_OLD)
+      .mockResolvedValueOnce(AUDIT_OLD)
+      .mockResolvedValueOnce(AUDIT_FRESH);
+    vi.mocked(requestClusterAudit).mockResolvedValue({
+      instructionId: "instruction-1",
+      expiresAt: new Date(NOW.getTime() + 60_000),
+    });
+    await renderPage();
+    await advance(0);
+    fireEvent.click(screen.getByRole("button", { name: "dev-1" }));
+    await advance(0);
+    const dialog = screen.getByRole("dialog", { name: "dev-1" });
+
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Lancer un audit" }),
+    );
+    await advance(0);
+
+    expect(requestClusterAudit).toHaveBeenCalledWith("c1");
+    expect(
+      within(dialog).getByText(
+        "Audit demandé à l’agent. En attente de l’inventaire…",
+      ),
+    ).toBeDefined();
+
+    await advance(AUDIT_POLL_INTERVAL_MS);
+    expect(within(dialog).getAllByText("Alerte")).toHaveLength(2);
+
+    await advance(AUDIT_POLL_INTERVAL_MS);
+    expect(within(dialog).queryByText("Alerte")).toBeNull();
+    expect(within(dialog).getAllByText("OK")).toHaveLength(4);
+    expect(
+      within(dialog).queryByText(
+        "Audit demandé à l’agent. En attente de l’inventaire…",
+      ),
+    ).toBeNull();
+  });
+
+  it("shows a message when the cluster is unreachable on launch", async () => {
+    backend = [DEV_1];
+    vi.mocked(requestClusterAudit).mockRejectedValue(
+      new ApiError(503, "unavailable"),
+    );
+    await renderPage();
+    await advance(0);
+    fireEvent.click(screen.getByRole("button", { name: "dev-1" }));
+    await advance(0);
+    const dialog = screen.getByRole("dialog", { name: "dev-1" });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Lancer un audit" }),
+    );
+    await advance(0);
+
+    expect(within(dialog).getByText("Audit non lancé")).toBeDefined();
+    expect(within(dialog).getByText(/injoignable/)).toBeDefined();
+  });
+
+  it("disables launch for an unreachable cluster", async () => {
+    backend = [{ ...DEV_1, status: "unreachable" }];
+    await renderPage();
+    await advance(0);
+    fireEvent.click(screen.getByRole("button", { name: "dev-1" }));
+    await advance(0);
+    const dialog = screen.getByRole("dialog", { name: "dev-1" });
+
+    expect(within(dialog).getByText("Cluster injoignable")).toBeDefined();
+    expect(
+      (
+        within(dialog).getByRole("button", {
+          name: "Lancer un audit",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
   });
 });

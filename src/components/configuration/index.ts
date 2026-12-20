@@ -3,6 +3,11 @@ export {
   ActivitySettingsSection,
   type ActivitySettingsSectionProps,
 } from "./ActivitySettingsSection";
+export {
+  ClusterAuditSection,
+  type ClusterAuditSectionProps,
+  type ClusterAuditViewProps,
+} from "./ClusterAuditSection";
 export { ClustersSection, type ClustersSectionProps } from "./ClustersSection";
 export { ClustersTable, type ClustersTableProps } from "./ClustersTable";
 export {
