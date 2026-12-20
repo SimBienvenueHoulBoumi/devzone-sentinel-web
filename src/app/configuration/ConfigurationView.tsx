@@ -8,7 +8,7 @@ import {
 import { AccessDenied, Loading } from "@/components/common";
 import { SupervisionHeader, StaleAlert } from "@/components/supervision";
 import { Alert } from "@/components/ui";
-import { usePolling } from "@/hooks";
+import { useClusterAudit, usePolling } from "@/hooks";
 import { getClusters } from "@/services/clusters.service";
 import { ForbiddenError, ValidationError } from "@/services/http";
 import {
@@ -75,6 +75,16 @@ export function ConfigurationView() {
     intervalMs: CLUSTERS_REFRESH_INTERVAL_MS,
   });
   const [connecting, setConnecting] = useState(false);
+  const [selectedClusterId, setSelectedClusterId] = useState<string | null>(
+    null,
+  );
+  // Revision changes on every open so closing and reopening a cluster always refetches its audit.
+  const [selectionRevision, setSelectionRevision] = useState(0);
+  const selectedCluster = clusters.data?.find(
+    (cluster) => cluster.id === selectedClusterId,
+  );
+  // Load the audit for the open drawer; polling stops when the drawer closes.
+  const audit = useClusterAudit(selectedCluster?.id ?? null, selectionRevision);
   const retention = useActivityRetention();
   // Pourquoi stables : la modale les lit dans un effet, qui ne doit pas se relancer à chaque rendu.
   const openConnect = useCallback(() => setConnecting(true), []);
@@ -99,6 +109,24 @@ export function ConfigurationView() {
           clusters={clusters.data}
           now={new Date()}
           onConnect={openConnect}
+          selectedClusterId={selectedCluster?.id ?? null}
+          onSelectCluster={(cluster) => {
+            setSelectedClusterId(cluster.id);
+            setSelectionRevision((revision) => revision + 1);
+          }}
+          onCloseCluster={() => {
+            setSelectedClusterId(null);
+            setSelectionRevision((revision) => revision + 1);
+          }}
+          audit={{
+            audit: audit.audit,
+            // The Configuration page is already gated on canSupervise (superadmin).
+            canLaunch: true,
+            launching: audit.launching,
+            waiting: audit.waiting,
+            launchError: audit.launchError,
+            onLaunch: audit.launch,
+          }}
         />
       ) : clusters.error ? (
         <Alert level="critical" title="Clusters indisponibles">

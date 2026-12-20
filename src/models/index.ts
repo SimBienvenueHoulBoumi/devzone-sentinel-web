@@ -246,3 +246,5 @@ export function validateRegistration(
 // Dans models : l'écran (components) doit pouvoir la lire sans importer le hook qui la produit.
 export type RegistrationPhase =
   "idle" | "creating" | "waiting" | "connected" | "expired";
+
+export * from "./audit";

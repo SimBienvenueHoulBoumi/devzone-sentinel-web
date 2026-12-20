@@ -4,25 +4,42 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Button, Panel } from "@/components/ui";
 import type { Cluster } from "@/models";
+import type { ClusterAuditViewProps } from "./ClusterAuditSection";
 import { ClusterDetailDrawer } from "./ClusterDetailDrawer";
 import { ClustersTable } from "./ClustersTable";
 
-// Props de la section Clusters : liste (null tant qu'elle n'est pas lue), instant de référence et ouverture de la modale.
+// Props of the Clusters section: list (null while loading), reference instant, connect action and optional controlled detail.
 export interface ClustersSectionProps {
   clusters: Cluster[] | null;
   now: Date;
   onConnect: () => void;
+  selectedClusterId?: string | null;
+  onSelectCluster?: (cluster: Cluster) => void;
+  onCloseCluster?: () => void;
+  audit?: ClusterAuditViewProps;
 }
 
-// Section « Clusters » de la page Configuration : tableau, détail d'un cluster et bouton de connexion.
-// Pourquoi la sélection ici : le détail ne concerne que cette section, et il suit les rafraîchissements par identifiant.
+// Clusters section of the Configuration page: table, cluster detail drawer and connect action.
+// Why selection can be controlled: the container loads the audit for the selected cluster and passes its state down.
 export function ClustersSection({
   clusters,
   now,
   onConnect,
+  selectedClusterId,
+  onSelectCluster,
+  onCloseCluster,
+  audit,
 }: ClustersSectionProps) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [internalSelectedId, setInternalSelectedId] = useState<string | null>(
+    null,
+  );
+  const selectedId =
+    selectedClusterId !== undefined ? selectedClusterId : internalSelectedId;
   const selected = clusters?.find((cluster) => cluster.id === selectedId);
+  const selectCluster =
+    onSelectCluster ??
+    ((cluster: Cluster) => setInternalSelectedId(cluster.id));
+  const closeCluster = onCloseCluster ?? (() => setInternalSelectedId(null));
 
   return (
     <Panel
@@ -38,12 +55,13 @@ export function ClustersSection({
         clusters={clusters ?? []}
         now={now}
         loading={clusters === null}
-        onSelect={(cluster) => setSelectedId(cluster.id)}
+        onSelect={selectCluster}
       />
       <ClusterDetailDrawer
         cluster={selected}
         now={now}
-        onClose={() => setSelectedId(null)}
+        onClose={closeCluster}
+        audit={audit}
       />
     </Panel>
   );
