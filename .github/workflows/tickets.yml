@@ -4,7 +4,9 @@
 name: tickets
 
 on:
-  pull_request_target:
+  # pull_request, not pull_request_target: GitHub blocks pull_request_target by
+  # default in public repositories since 2026-12-02 (startup_failure, repowarden #645)
+  pull_request:
     types:
       [
         opened,
