@@ -1,0 +1,43 @@
+// Affichage mobile (projet « mobile ») : menu repliable et pages lisibles sur un petit écran.
+import { expect, test } from "../support/fixtures.ts";
+
+test("the menu opens from the top bar and leads to a page", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(async () => {
+    await page
+      .getByRole("button", { name: "Ouvrir la navigation" })
+      .click({ timeout: 1_000 });
+    await expect(
+      page
+        .getByRole("navigation", { name: "Navigation principale" })
+        .getByRole("link", { name: "Applications" }),
+    ).toBeVisible({ timeout: 1_000 });
+  }).toPass();
+  await page
+    .getByRole("navigation", { name: "Navigation principale" })
+    .getByRole("link", { name: "Applications" })
+    .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Applications" }),
+  ).toBeVisible();
+});
+
+test("no page scrolls sideways", async ({ page }) => {
+  for (const path of [
+    "/",
+    "/services",
+    "/applications",
+    "/ressources",
+    "/activite",
+    "/configuration",
+  ]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow, `${path} scrolls sideways`).toBeLessThanOrEqual(1);
+  }
+});

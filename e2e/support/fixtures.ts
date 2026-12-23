@@ -1,0 +1,114 @@
+// Socle commun des tests : rôle de l'utilisateur, pilotage du faux serveur, et garde des erreurs du navigateur.
+import { test as base, expect, type APIRequestContext } from "@playwright/test";
+
+const MOCK_URL = `http://127.0.0.1:${process.env.MOCK_API_PORT ?? 4010}`;
+
+export type Role = "portail" | "superadmin" | "portail,superadmin" | "aucun";
+
+export interface MockCall {
+  method: string;
+  path: string;
+  groups: string[];
+  body: unknown;
+}
+
+// Pilotage du faux serveur sentinel (routes /__mock/*).
+export class MockApi {
+  private readonly request: APIRequestContext;
+
+  constructor(request: APIRequestContext) {
+    this.request = request;
+  }
+
+  async reset() {
+    await this.request.post(`${MOCK_URL}/__mock/reset`);
+  }
+
+  async scenario(change: { clusterConnected?: boolean; failing?: string[] }) {
+    await this.request.post(`${MOCK_URL}/__mock/scenario`, { data: change });
+  }
+
+  async calls(): Promise<MockCall[]> {
+    return (await this.request.get(`${MOCK_URL}/__mock/calls`)).json();
+  }
+
+  // L'agent du cluster enregistré sous ce nom se connecte.
+  async connectAgent(name: string) {
+    await this.request.post(`${MOCK_URL}/__mock/connect`, { data: { name } });
+  }
+
+  // Nombre de flux d'événements en direct ouverts par l'interface.
+  async openStreams(): Promise<number> {
+    return (await (await this.request.get(`${MOCK_URL}/__mock/streams`)).json())
+      .open;
+  }
+
+  // Pousse un événement dans les flux en direct ouverts ; renvoie le nombre de flux atteints.
+  async pushEvent(event: Record<string, unknown>): Promise<number> {
+    const res = await this.request.post(`${MOCK_URL}/__mock/event`, {
+      data: event,
+    });
+    return (await res.json()).delivered;
+  }
+}
+
+interface Fixtures {
+  role: Role;
+  mock: MockApi;
+  // Erreurs du navigateur attendues par le test (expressions régulières sur le texte) ; les autres font échouer.
+  allowedConsoleErrors: RegExp[];
+  consoleGuard: void;
+}
+
+export const test = base.extend<Fixtures>({
+  role: ["portail,superadmin", { option: true }],
+  allowedConsoleErrors: [[], { option: true }],
+
+  // Remis à zéro avant chaque test, même s'il ne le pilote pas : aucun scénario ne fuit d'un test à l'autre.
+  mock: [
+    async ({ request }, use) => {
+      const mock = new MockApi(request);
+      await mock.reset();
+      await use(mock);
+    },
+    { auto: true },
+  ],
+
+  // Le rôle passe par le cookie lu par le relais d'entrée, comme une session SSO.
+  context: async ({ context, role, baseURL }, use) => {
+    if (role !== "aucun") {
+      await context.addCookies([
+        { name: "e2e-groups", value: encodeURIComponent(role), url: baseURL! },
+      ]);
+    }
+    await use(context);
+  },
+
+  consoleGuard: [
+    async ({ page, allowedConsoleErrors }, use) => {
+      const errors: string[] = [];
+      page.on("console", (message) => {
+        if (message.type() === "error") errors.push(message.text());
+      });
+      page.on("pageerror", (error) =>
+        errors.push(`uncaught: ${error.message}`),
+      );
+      await use();
+      const unexpected = errors.filter(
+        (text) => !allowedConsoleErrors.some((allowed) => allowed.test(text)),
+      );
+      expect(unexpected, "browser console errors").toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+export { expect };
+
+// Ouvre le menu du compte, une fois le rendu stabilisé : pendant le flux du rendu, l'en-tête provisoire et
+// l'en-tête final coexistent un instant.
+export async function openAccountMenu(page: import("@playwright/test").Page) {
+  const summary = page.locator("header details summary");
+  await expect(summary).toHaveCount(1);
+  await summary.click();
+}

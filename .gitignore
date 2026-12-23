@@ -24,3 +24,8 @@ npm-debug.log*
 out/
 yarn-debug.log*
 yarn-error.log*
+
+# Tests de bout en bout (Playwright)
+/test-results/
+/playwright-report/
+/blob-report/

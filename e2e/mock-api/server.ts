@@ -1,0 +1,239 @@
+// Faux serveur de l'API sentinel pour les tests de bout en bout : mêmes routes, mêmes formats et mêmes règles de
+// rôles que l'API réelle (docs/api.md de devzone-sentinel), avec des données fixes (data.ts).
+// Routes de contrôle /__mock/* : scénario du test (cluster connecté ou non, routes en panne), appels reçus,
+// événement poussé dans le flux en direct.
+import {
+  createServer,
+  type IncomingMessage,
+  type ServerResponse,
+} from "node:http";
+import * as data from "./data.ts";
+
+const PORT = Number(process.env.MOCK_API_PORT ?? 4010);
+const GROUPS_HEADER = "x-auth-request-groups";
+
+interface Scenario {
+  clusterConnected: boolean;
+  // Chemins (sans requête) qui répondent 500 : panne simulée.
+  failing: string[];
+}
+
+interface Call {
+  method: string;
+  path: string;
+  groups: string[];
+  body: unknown;
+}
+
+const initial = (): Scenario => ({ clusterConnected: true, failing: [] });
+let scenario = initial();
+let calls: Call[] = [];
+let retentionDays = 7;
+// Clusters enregistrés pendant le test : « en attente » jusqu'à la connexion de leur agent (/__mock/connect).
+interface Registered {
+  name: string;
+  environment: string;
+  connected: boolean;
+}
+let registered: Registered[] = [];
+
+function clusterList() {
+  const known = scenario.clusterConnected ? data.clusters() : [];
+  return [
+    ...known,
+    ...registered.map((r, i) => ({
+      id: `r${i + 1}`,
+      name: r.name,
+      environment: r.environment,
+      status: r.connected ? "connected" : "pending",
+      lastSeen: r.connected ? new Date().toISOString() : null,
+      kubeVersion: r.connected ? "v1.34.1" : "",
+      nodes: r.connected ? [{ name: `${r.name}-node`, ready: true }] : [],
+    })),
+  ];
+}
+const streams = new Set<ServerResponse>();
+
+function send(res: ServerResponse, status: number, body: unknown) {
+  res.writeHead(status, { "Content-Type": "application/json" });
+  res.end(JSON.stringify(body));
+}
+
+async function readBody(req: IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(chunk as Buffer);
+  if (chunks.length === 0) return undefined;
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function groupsOf(req: IncomingMessage): string[] {
+  const raw = req.headers[GROUPS_HEADER];
+  const value = Array.isArray(raw) ? raw.join(",") : (raw ?? "");
+  return value
+    .split(",")
+    .map((g) => g.trim())
+    .filter(Boolean);
+}
+
+// Contrôle du scénario par les tests : jamais exposé à l'interface.
+async function control(
+  req: IncomingMessage,
+  res: ServerResponse,
+  path: string,
+) {
+  if (path === "/__mock/reset") {
+    scenario = initial();
+    calls = [];
+    retentionDays = 7;
+    registered = [];
+    return send(res, 200, { ok: true });
+  }
+  if (path === "/__mock/scenario") {
+    scenario = { ...scenario, ...((await readBody(req)) as Partial<Scenario>) };
+    return send(res, 200, scenario);
+  }
+  if (path === "/__mock/calls") return send(res, 200, calls);
+  if (path === "/__mock/streams") return send(res, 200, { open: streams.size });
+  if (path === "/__mock/connect") {
+    const { name } = (await readBody(req)) as { name: string };
+    const cluster = registered.find((r) => r.name === name);
+    if (!cluster) return send(res, 404, { error: "not_found" });
+    cluster.connected = true;
+    return send(res, 200, cluster);
+  }
+  if (path === "/__mock/event") {
+    const event = (await readBody(req)) as { id: string };
+    for (const stream of streams)
+      stream.write(`id: ${event.id}\ndata: ${JSON.stringify(event)}\n\n`);
+    return send(res, 200, { delivered: streams.size });
+  }
+  return send(res, 404, { error: "not_found" });
+}
+
+function stream(req: IncomingMessage, res: ServerResponse) {
+  res.writeHead(200, {
+    "Content-Type": "text/event-stream",
+    "Cache-Control": "no-cache",
+    "X-Accel-Buffering": "no",
+  });
+  res.write(": heartbeat\n\n");
+  streams.add(res);
+  const heartbeat = setInterval(() => res.write(": heartbeat\n\n"), 5_000);
+  req.on("close", () => {
+    clearInterval(heartbeat);
+    streams.delete(res);
+  });
+}
+
+async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
+  const path = url.pathname;
+  const method = req.method ?? "GET";
+  const groups = groupsOf(req);
+  const body = method === "GET" ? undefined : await readBody(req);
+  calls.push({ method, path, groups, body });
+
+  const portal = groups.includes("portail") || groups.includes("superadmin");
+  const supervise = groups.includes("superadmin");
+
+  // /api/me répond toujours 200, même sans groupe (comme l'API réelle).
+  if (path === "/api/me") {
+    return send(res, 200, {
+      groups,
+      canPortal: groups.includes("portail"),
+      canSupervise: supervise,
+    });
+  }
+  if (scenario.failing.includes(path))
+    return send(res, 500, { error: "internal" });
+
+  const portalRoutes = ["/api/links", "/api/setup", "/api/clusters"];
+  if (portalRoutes.includes(path) && method === "GET") {
+    if (!portal) return send(res, 403, { error: "forbidden" });
+    if (path === "/api/links") return send(res, 200, data.links);
+    if (path === "/api/setup") {
+      const connected = clusterList().some(
+        (cluster) => cluster.status === "connected",
+      );
+      return send(res, 200, { clusterConnected: connected });
+    }
+    return send(res, 200, clusterList());
+  }
+
+  if (!supervise) return send(res, 403, { error: "forbidden" });
+  if (path === "/api/apps") return send(res, 200, data.apps());
+  if (path === "/api/history") return send(res, 200, data.history());
+  if (path === "/api/events/stream") return stream(req, res);
+  if (path === "/api/events") return send(res, 200, data.events());
+  if (path === "/api/metrics") {
+    const q = url.searchParams;
+    return send(
+      res,
+      200,
+      data.metrics(
+        q.get("metric") ?? "cpu",
+        q.get("scope") ?? "node",
+        q.get("name"),
+        q.get("range") ?? "1h",
+      ),
+    );
+  }
+  if (path === "/api/settings") {
+    if (method === "PUT") {
+      const days = (body as { activity?: { retentionDays?: unknown } } | null)
+        ?.activity?.retentionDays;
+      if (
+        typeof days !== "number" ||
+        !Number.isInteger(days) ||
+        days < 0 ||
+        days > 3650
+      ) {
+        return send(res, 400, { error: "bad_request" });
+      }
+      retentionDays = days;
+    }
+    return send(res, 200, { activity: { retentionDays } });
+  }
+  if (path === "/api/clusters/registrations" && method === "POST") {
+    const request = body as { name: string; environment: string };
+    registered.push({
+      name: request.name,
+      environment: request.environment,
+      connected: false,
+    });
+    return send(res, 201, {
+      registrationId: "f9a3768d0367175f9d5ff11c",
+      token: "e2e-token",
+      expiresAt: new Date(data.NOW() + 3_600_000).toISOString(),
+      command:
+        "devzonectl agent install --platform https://devzone.internal --token e2e-token",
+    });
+  }
+  const audit = path.match(/^\/api\/clusters\/([^/]+)\/audit$/);
+  if (audit) {
+    const id = decodeURIComponent(audit[1]);
+    if (method === "POST") {
+      return send(res, 202, {
+        instructionId: "0123456789abcdef0123456789abcdef",
+        expiresAt: new Date(data.NOW() + 60_000).toISOString(),
+      });
+    }
+    return send(res, 200, data.audit(id));
+  }
+  return send(res, 404, { error: "not_found" });
+}
+
+const server = createServer((req, res) => {
+  const url = new URL(req.url ?? "/", `http://127.0.0.1:${PORT}`);
+  const handle = url.pathname.startsWith("/__mock/")
+    ? control(req, res, url.pathname)
+    : api(req, res, url);
+  handle.catch((error: unknown) => send(res, 500, { error: String(error) }));
+});
+
+server.listen(PORT, "127.0.0.1", () => {
+  console.log(`mock sentinel API on http://127.0.0.1:${PORT}`);
+});

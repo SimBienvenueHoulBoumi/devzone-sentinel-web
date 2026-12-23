@@ -1,0 +1,195 @@
+// Données fixes du faux serveur sentinel : dates relatives à l'instant de la requête, pour des libellés stables
+// (« il y a 5 min ») quel que soit le moment du test.
+
+export const NOW = () => Date.now();
+const ago = (minutes: number) =>
+  new Date(NOW() - minutes * 60_000).toISOString();
+
+export function apps() {
+  const healthy = Array.from({ length: 12 }, (_, i) => ({
+    namespace: i < 6 ? "boutique" : "paiement",
+    name: `service-${String(i + 1).padStart(2, "0")}`,
+    kind: "Deployment",
+    healthy: true,
+    reason: "",
+    since: ago(120 + i),
+    repairsLastHour: 0,
+  }));
+  return [
+    {
+      namespace: "boutique",
+      name: "panier",
+      kind: "Deployment",
+      healthy: false,
+      reason: "CrashLoopBackOff",
+      since: ago(25),
+      repairsLastHour: 2,
+    },
+    {
+      namespace: "argocd",
+      name: "argocd-application-controller",
+      kind: "StatefulSet",
+      healthy: true,
+      reason: "",
+      since: ago(300),
+      repairsLastHour: 0,
+    },
+    ...healthy,
+  ];
+}
+
+export const links = [
+  {
+    name: "Argo CD",
+    description: "Déploiements GitOps",
+    group: "Plateforme",
+    url: "https://argocd.devzone.internal",
+  },
+  {
+    name: "Harbor",
+    description: "Registre d'images",
+    group: "Plateforme",
+    url: "https://harbor.devzone.internal",
+  },
+  {
+    name: "Nexus",
+    description: "Dépôt d'artefacts",
+    group: "Outils",
+    url: "https://nexus.devzone.internal",
+  },
+];
+
+export function history() {
+  return [
+    {
+      time: ago(20),
+      namespace: "boutique",
+      name: "panier",
+      kind: "Deployment",
+      action: "restart",
+      reason: "CrashLoopBackOff",
+      result: "ok",
+      dryRun: false,
+    },
+    {
+      time: ago(90),
+      namespace: "paiement",
+      name: "service-08",
+      kind: "Deployment",
+      action: "restart",
+      reason: "NotReady",
+      result: "ok",
+      dryRun: true,
+    },
+  ];
+}
+
+export function events() {
+  return [
+    {
+      id: "e3",
+      time: ago(25),
+      source: "watch",
+      kind: "app_unhealthy",
+      severity: "critical",
+      subject: "boutique/panier",
+      message: "Application en erreur : CrashLoopBackOff",
+    },
+    {
+      id: "e2",
+      time: ago(60),
+      source: "saturation",
+      kind: "saturation_start",
+      severity: "warning",
+      subject: "docker-desktop",
+      message: "CPU du nœud au-dessus de 90 %",
+    },
+    {
+      id: "e1",
+      time: ago(55),
+      source: "saturation",
+      kind: "saturation_end",
+      severity: "info",
+      subject: "docker-desktop",
+      message: "CPU du nœud revenu sous 90 %",
+    },
+  ];
+}
+
+// Séries régulières sur la fenêtre demandée : une par nœud, ou par namespace, ou une pour l'application.
+export function metrics(
+  metric: string,
+  scope: string,
+  name: string | null,
+  range: string,
+) {
+  const minutes = range === "24h" ? 1440 : range === "6h" ? 360 : 60;
+  const step = Math.max(1, Math.floor(minutes / 30));
+  // Unités de l'API : pourcentage de l'allouable pour un nœud, millicœurs ou octets sinon.
+  const unit =
+    scope === "node" ? "percent" : metric === "memory" ? "bytes" : "millicores";
+  const base =
+    scope === "node"
+      ? metric === "memory"
+        ? 55
+        : 40
+      : metric === "memory"
+        ? 512 * 1024 * 1024
+        : 250;
+  // Étiquettes au format de l'API (docs/api.md de devzone-sentinel) : { scope, name }.
+  const names =
+    scope === "node"
+      ? ["docker-desktop"]
+      : scope === "namespace"
+        ? ["boutique", "paiement"]
+        : [name ?? "boutique/panier"];
+  const labelsFor = names.map((n) => ({ scope, name: n }));
+  const end = Math.floor(NOW() / 1000);
+  const series = labelsFor.map((labels, k) => ({
+    labels,
+    points: Array.from({ length: 31 }, (_, i): [number, number] => [
+      end - (30 - i) * step * 60,
+      Math.round(base * (1 + 0.1 * Math.sin(i / 3 + k))),
+    ]),
+  }));
+  return { metric, unit, series };
+}
+
+export function clusters() {
+  return [
+    {
+      id: "c1",
+      name: "lab-1",
+      environment: "dev",
+      status: "connected",
+      lastSeen: ago(1),
+      kubeVersion: "v1.34.1",
+      nodes: [{ name: "docker-desktop", ready: true }],
+    },
+  ];
+}
+
+export function audit(clusterId: string) {
+  return {
+    clusterId,
+    generatedAt: ago(10),
+    checks: [
+      { id: "image-without-tag", ok: true, findings: [] },
+      {
+        id: "container-root",
+        ok: false,
+        findings: [
+          {
+            namespace: "boutique",
+            kind: "Deployment",
+            name: "panier",
+            container: "app",
+            message: "Le conteneur s'exécute en root",
+          },
+        ],
+      },
+      { id: "missing-resource-limits", ok: true, findings: [] },
+      { id: "ingress-without-tls", ok: true, findings: [] },
+    ],
+  };
+}
