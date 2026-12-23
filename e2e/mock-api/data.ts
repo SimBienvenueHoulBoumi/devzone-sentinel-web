@@ -190,11 +190,43 @@ const GIB = 1024 * MIB;
 export function bootstrapCatalog() {
   return {
     catalog: [
-      { name: "traefik", memoryBytes: 256 * MIB },
-      { name: "cert-manager", memoryBytes: 512 * MIB },
-      { name: "cloudnative-pg", memoryBytes: 256 * MIB },
-      { name: "kyverno", memoryBytes: GIB },
-      { name: "harbor", memoryBytes: 2 * GIB },
+      {
+        name: "traefik",
+        memoryBytes: 256 * MIB,
+        requires: [],
+        needsDomain: false,
+      },
+      {
+        name: "cert-manager",
+        memoryBytes: 512 * MIB,
+        requires: [],
+        needsDomain: false,
+      },
+      {
+        name: "cloudnative-pg",
+        memoryBytes: 256 * MIB,
+        requires: [],
+        needsDomain: false,
+      },
+      { name: "kyverno", memoryBytes: GIB, requires: [], needsDomain: false },
+      {
+        name: "harbor",
+        memoryBytes: 2 * GIB,
+        requires: [],
+        needsDomain: false,
+      },
+      {
+        name: "zitadel",
+        memoryBytes: 1.5 * GIB,
+        requires: ["traefik", "cloudnative-pg"],
+        needsDomain: true,
+      },
+      {
+        name: "nexus",
+        memoryBytes: 3 * GIB,
+        requires: ["traefik"],
+        needsDomain: true,
+      },
     ],
     argocdMemoryBytes: GIB,
   };

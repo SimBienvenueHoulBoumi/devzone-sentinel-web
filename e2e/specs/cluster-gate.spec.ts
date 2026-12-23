@@ -132,6 +132,8 @@ test.describe("without a connected cluster", () => {
     await expect(
       page.getByText(t("onboarding.terminal.windows")),
     ).toBeVisible();
+    // Windows: the standalone devzonectl installs from PowerShell, its checksum verified by the script.
+    await expect(page.getByText(/install\.ps1 \| iex$/)).toBeVisible();
     await expect(
       page.getByText("kubectl config current-context"),
     ).toBeVisible();

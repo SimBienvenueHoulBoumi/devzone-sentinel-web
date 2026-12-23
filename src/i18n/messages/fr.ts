@@ -180,7 +180,22 @@ export const fr = {
       "cloudnative-pg": "Bases PostgreSQL gérées dans le cluster.",
       kyverno: "Règles de sécurité appliquées aux déploiements.",
       harbor: "Registre d'images privé.",
+      zitadel: "Authentification unique (SSO) des services.",
+      nexus: "Dépôt d'artefacts (Maven, npm, PyPI…).",
     },
+    requires: "Installe aussi : {modules}",
+    domain: "Domaine",
+    domainHint:
+      "Les modules publient leur adresse sous ce domaine (ex. zitadel.{example}).",
+    domainInvalid:
+      "Nom DNS en minuscules, au moins deux parties (ex. devzone.example.org).",
+    selfSigned: "Certificats autosignés",
+    selfSignedHint:
+      "cert-manager délivre des certificats autosignés pour les adresses publiées. Exige cert-manager.",
+    requestDomain: "Domaine demandé : {domain}",
+    adminSecretsTitle: "Accès d'administration",
+    adminSecretsText:
+      "Les mots de passe sont générés dans le cluster et ne passent jamais par la plateforme. Lisez-les depuis une machine qui y a accès :",
     doesNotFit: "Mémoire allouable insuffisante pour ce module.",
     budget: "{needed} demandés sur {available} allouables (Argo CD compris).",
     prepare: "Préparer le socle",
@@ -209,6 +224,20 @@ export const fr = {
         "L'agent ne connaît pas l'un des modules demandés : mettez-le à jour.",
       busy: "Une installation est déjà en cours sur ce cluster.",
     },
+    remove: "Retirer",
+    removeLabel: "Retirer {module}",
+    removeConfirmTitle: "Retirer {module} ?",
+    removeConfirmText:
+      "Argo CD supprime {module} et toutes ses ressources du cluster, données comprises. Vous pourrez le réinstaller depuis ce socle.",
+    removing: "Retrait de {module} envoyé à l'agent. En attente de sa réponse…",
+    notRemoved: "Module non retiré",
+    removalRefused: "Retrait refusé par l'agent",
+    removeErrors: {
+      forbidden: "Seul le superadmin peut retirer un module.",
+      invalidModule: "Ce module ne fait pas partie du catalogue.",
+      notInstalled: "Ce module n'est plus installé sur le cluster.",
+      failed: "Le module n'a pas pu être retiré. Réessayez plus tard.",
+    },
     loading: "Chargement du catalogue",
     unavailable: "Catalogue indisponible",
     errors: {
@@ -226,6 +255,8 @@ export const fr = {
       notAllowed: "Le propriétaire du cluster n'a pas donné son accord.",
       insufficientMemory:
         "La mémoire allouable du cluster ne suffit pas pour ce choix.",
+      invalidDomain:
+        "Le domaine est manquant ou invalide pour les modules choisis.",
       timeout:
         "L'agent n'a pas répondu avant l'expiration de la demande. Vérifiez qu'il est connecté, puis réessayez.",
     },
@@ -266,6 +297,12 @@ export const fr = {
     noMatchText: "Aucun service ne contient « {query} ».",
     clearSearch: "Effacer la recherche",
     ungrouped: "Autres",
+    base: {
+      title: "Services du socle",
+      text: "Modules du socle opérationnels sur les clusters connectés. Les adresses sont joignables depuis l'intérieur du cluster.",
+      cluster: "Cluster {name}",
+      noEntry: "Contrôleur interne, sans point d'entrée",
+    },
   },
   apps: {
     columns: {
@@ -501,8 +538,8 @@ export const fr = {
     tokenOnceText:
       "Copiez la commande avant de quitter cet écran. Elle ne sera pas réaffichée.",
     runHintBefore:
-      "À lancer sur le poste où devzone est installé (ansible-playbook site.yml fournit devzonectl). Si la commande est introuvable, utilisez ",
-    runHintAfter: " à la place de devzonectl.",
+      "Sur le poste de la plateforme, devzonectl est déjà installé par ansible-playbook site.yml ; s'il n'est pas dans le PATH, utilisez ",
+    runHintAfter: ".",
     expiresAt: "La commande expire à {time}.",
     intro:
       "La plateforme se connecte à votre cluster par un agent installé dessus. Aucun identifiant n'est transmis à la plateforme.",
@@ -608,23 +645,24 @@ export const fr = {
   onboarding: {
     systemLabel: "Votre système",
     detected: "détecté",
-    step1: "1. Ouvrir un terminal sur le poste du cluster",
-    step2: "2. Vérifier le cluster visé",
+    step1: "1. Ouvrir un terminal sur un poste qui a accès au cluster",
+    stepInstall: "2. Installer devzonectl",
+    stepInstallText:
+      "Cette ligne télécharge devzonectl pour votre système depuis sa dernière version publiée et vérifie son empreinte SHA-256 avant de l'installer. Seul le kubeconfig du cluster est nécessaire, pas kubectl.",
+    step2: "3. Vérifier le cluster visé",
     step2Text:
       "L'agent s'installe sur le contexte kubectl courant. Il doit désigner le cluster à connecter :",
-    step3: "3. Lancer la commande d'installation",
-    step4: "4. Suivre l'installation",
+    step3: "4. Lancer la commande d'installation",
+    step4: "5. Suivre l'installation",
     systems: {
       macos: "macOS",
       linux: "Linux",
       windows: "Windows",
     },
     terminal: {
-      macos:
-        "Ouvrez l'application Terminal sur le Mac où devzone est installé.",
-      linux: "Ouvrez un terminal sur la machine où devzone est installé.",
-      windows:
-        "Ouvrez un terminal WSL (Ubuntu) : devzonectl fonctionne sous Linux et macOS.",
+      macos: "Ouvrez l'application Terminal.",
+      linux: "Ouvrez un terminal.",
+      windows: "Ouvrez PowerShell (Windows Terminal ou le menu Démarrer).",
     },
     steps: {
       tokenUsed: "Jeton utilisé par l'agent",

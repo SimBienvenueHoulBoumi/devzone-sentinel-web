@@ -97,22 +97,22 @@ describe("ClusterBaseSection", () => {
   it("sends the default modules and blocks those over the memory budget", () => {
     const onLaunch = vi.fn();
     render(<ClusterBaseSection {...props({ onLaunch })} />);
-    const harbor = screen.getByRole("checkbox", { name: /harbor/ });
+    const harbor = screen.getByRole("checkbox", { name: /^harbor/ });
     expect((harbor as HTMLInputElement).disabled).toBe(true);
     expect(screen.getByText(t("base.doesNotFit"))).toBeTruthy();
     expect(
-      (screen.getByRole("checkbox", { name: /traefik/ }) as HTMLInputElement)
+      (screen.getByRole("checkbox", { name: /^traefik/ }) as HTMLInputElement)
         .checked,
     ).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: t("base.prepare") }));
-    expect(onLaunch).toHaveBeenCalledWith(["traefik", "cert-manager"]);
+    expect(onLaunch).toHaveBeenCalledWith(["traefik", "cert-manager"], {});
   });
 
   it("disables the action when nothing is chosen", () => {
     render(<ClusterBaseSection {...props()} />);
-    fireEvent.click(screen.getByRole("checkbox", { name: /traefik/ }));
-    fireEvent.click(screen.getByRole("checkbox", { name: /cert-manager/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /^traefik/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /^cert-manager/ }));
     expect(
       (
         screen.getByRole("button", {
@@ -210,5 +210,225 @@ describe("ClusterBaseSection", () => {
     expect(screen.getByText(t("base.notConnected"))).toBeTruthy();
     expect(screen.getByText(t("base.noProfile"))).toBeTruthy();
     expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  it("removes a module after confirmation", () => {
+    const onRemove = vi.fn();
+    render(
+      <ClusterBaseSection
+        {...props({
+          onRemove,
+          cluster: cluster({
+            base: {
+              allowed: true,
+              phase: "done",
+              modules: [{ name: "harbor", sync: "Synced", health: "Healthy" }],
+            },
+          }),
+        })}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: t("base.removeLabel", { module: "harbor" }),
+      }),
+    );
+    const dialog = screen.getByRole("dialog", {
+      name: t("base.removeConfirmTitle", { module: "harbor" }),
+    });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: t("common.cancel") }),
+    );
+    expect(onRemove).not.toHaveBeenCalled();
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: t("base.removeLabel", { module: "harbor" }),
+      }),
+    );
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: t("base.remove"),
+      }),
+    );
+    expect(onRemove).toHaveBeenCalledWith("harbor");
+  });
+
+  it("offers no removal while installing or without consent", () => {
+    const modules = [{ name: "harbor", sync: "Synced", health: "Healthy" }];
+    const { rerender } = render(
+      <ClusterBaseSection
+        {...props({
+          onRemove: vi.fn(),
+          cluster: cluster({
+            base: { allowed: true, phase: "applying", modules },
+          }),
+        })}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /^harbor/ })).toBeNull();
+    rerender(
+      <ClusterBaseSection
+        {...props({
+          onRemove: vi.fn(),
+          cluster: cluster({ base: { allowed: false, modules } }),
+        })}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /^harbor/ })).toBeNull();
+  });
+
+  it("shows a pending removal, its error and the agent's refusal", () => {
+    const base = {
+      allowed: true,
+      phase: "done" as const,
+      modules: [{ name: "harbor", sync: "Synced", health: "Healthy" }],
+    };
+    const { rerender } = render(
+      <ClusterBaseSection
+        {...props({
+          onRemove: vi.fn(),
+          removing: "harbor",
+          cluster: cluster({ base }),
+        })}
+      />,
+    );
+    expect(
+      screen.getByText(t("base.removing", { module: "harbor" })),
+    ).toBeTruthy();
+    rerender(
+      <ClusterBaseSection
+        {...props({
+          onRemove: vi.fn(),
+          removeError: "base.removeErrors.notInstalled",
+          cluster: cluster({ base }),
+          bootstrap: {
+            status: "ready",
+            bootstrap: {
+              ...BOOTSTRAP,
+              removal: {
+                module: "harbor",
+                actor: "alice",
+                requestedAt: "2026-12-20T12:00:00Z",
+                answered: true,
+                accepted: false,
+                error: "busy",
+              },
+            },
+          },
+        })}
+      />,
+    );
+    expect(screen.getByText(t("base.removeErrors.notInstalled"))).toBeTruthy();
+    expect(screen.getByText(t("base.removalRefused"))).toBeTruthy();
+    expect(screen.getByText(t("base.refusals.busy"))).toBeTruthy();
+  });
+
+  it("checks dependencies, asks for a domain and sends the issuer", () => {
+    const onLaunch = vi.fn();
+    const catalog = [
+      { name: "traefik", memoryBytes: 256 * MIB, requires: [] },
+      { name: "cert-manager", memoryBytes: 256 * MIB, requires: [] },
+      { name: "cloudnative-pg", memoryBytes: 256 * MIB, requires: [] },
+      {
+        name: "zitadel",
+        memoryBytes: 512 * MIB,
+        requires: ["traefik", "cloudnative-pg"],
+        needsDomain: true,
+      },
+    ];
+    render(
+      <ClusterBaseSection
+        {...props({
+          onLaunch,
+          bootstrap: {
+            status: "ready",
+            bootstrap: { ...BOOTSTRAP, catalog },
+          },
+        })}
+      />,
+    );
+    expect(
+      screen.queryByRole("textbox", { name: t("base.domain") }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: /^zitadel/ }));
+    expect(
+      (
+        screen.getByRole("checkbox", {
+          name: /^cloudnative-pg/,
+        }) as HTMLInputElement
+      ).checked,
+    ).toBe(true);
+    const prepare = screen.getByRole("button", { name: t("base.prepare") });
+    expect((prepare as HTMLButtonElement).disabled).toBe(true);
+
+    const domain = screen.getByRole("textbox", { name: t("base.domain") });
+    fireEvent.change(domain, { target: { value: "Bad Domain" } });
+    expect(screen.getByText(t("base.domainInvalid"))).toBeTruthy();
+    fireEvent.change(domain, { target: { value: "lab.example.org" } });
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: t("base.selfSigned") }),
+    );
+    fireEvent.click(prepare);
+    expect(onLaunch).toHaveBeenCalledWith(
+      ["traefik", "cert-manager", "cloudnative-pg", "zitadel"],
+      { domain: "lab.example.org", issuer: "selfsigned" },
+    );
+
+    // Unchecking a dependency unchecks the module that needs it, and the domain is no longer asked.
+    fireEvent.click(screen.getByRole("checkbox", { name: /^traefik/ }));
+    expect(
+      (screen.getByRole("checkbox", { name: /^zitadel/ }) as HTMLInputElement)
+        .checked,
+    ).toBe(false);
+    expect(
+      screen.queryByRole("textbox", { name: t("base.domain") }),
+    ).toBeNull();
+  });
+
+  it("disables self-signed certificates without cert-manager", () => {
+    render(<ClusterBaseSection {...props()} />);
+    const selfSigned = screen.getByRole("checkbox", {
+      name: t("base.selfSigned"),
+    }) as HTMLInputElement;
+    expect(selfSigned.disabled).toBe(false);
+    fireEvent.click(screen.getByRole("checkbox", { name: /^cert-manager/ }));
+    expect(selfSigned.disabled).toBe(true);
+  });
+
+  it("shows the requested domain and where the admin access lives", () => {
+    render(
+      <ClusterBaseSection
+        {...props({
+          cluster: cluster({
+            base: {
+              allowed: true,
+              phase: "done",
+              modules: [{ name: "nexus", sync: "Synced", health: "Healthy" }],
+            },
+          }),
+          bootstrap: {
+            status: "ready",
+            bootstrap: {
+              ...BOOTSTRAP,
+              request: {
+                modules: ["traefik", "nexus"],
+                domain: "lab.example.org",
+                actor: "alice",
+                requestedAt: "2026-12-20T12:00:00Z",
+                answered: true,
+                accepted: true,
+              },
+            },
+          },
+        })}
+      />,
+    );
+    expect(
+      screen.getByText(t("base.requestDomain", { domain: "lab.example.org" })),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("kubectl -n nexus get secret nexus-root -o yaml"),
+    ).toBeTruthy();
   });
 });

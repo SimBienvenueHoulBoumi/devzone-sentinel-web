@@ -39,12 +39,12 @@ test("the base is prepared and followed module by module", async ({
   const card = await openCard(page);
 
   // 3 GiB allocatable: Argo CD (1 GiB) + traefik + cert-manager fit, harbor (2 GiB) no longer does.
-  await expect(card.getByRole("checkbox", { name: /traefik/ })).toBeChecked();
+  await expect(card.getByRole("checkbox", { name: /^traefik/ })).toBeChecked();
   await expect(
-    card.getByRole("checkbox", { name: /cert-manager/ }),
+    card.getByRole("checkbox", { name: /^cert-manager/ }),
   ).toBeChecked();
-  await expect(card.getByRole("checkbox", { name: /harbor/ })).toBeDisabled();
-  await card.getByRole("checkbox", { name: /kyverno/ }).check();
+  await expect(card.getByRole("checkbox", { name: /^harbor/ })).toBeDisabled();
+  await card.getByRole("checkbox", { name: /^kyverno/ }).check();
 
   await card.getByRole("button", { name: t("base.prepare") }).click();
   await expect
@@ -81,6 +81,69 @@ test("the base is prepared and followed module by module", async ({
   ).toContainText(t("base.progress.degraded"));
 });
 
+test("a module brings its dependencies and asks for a domain", async ({
+  page,
+  mock,
+}) => {
+  await mock.setBase({ allowed: true });
+  const card = await openCard(page);
+  const prepare = card.getByRole("button", { name: t("base.prepare") });
+
+  // 3 GiB: Argo CD (1) + traefik + cloudnative-pg + zitadel (1.5) fit once cert-manager is left out.
+  await card.getByRole("checkbox", { name: /^cert-manager/ }).uncheck();
+  await expect(
+    card.getByRole("checkbox", { name: t("base.selfSigned") }),
+  ).toBeDisabled();
+  await card.getByRole("checkbox", { name: /^zitadel/ }).check();
+  await expect(card.getByRole("checkbox", { name: /^traefik/ })).toBeChecked();
+  await expect(
+    card.getByRole("checkbox", { name: /^cloudnative-pg/ }),
+  ).toBeChecked();
+
+  const domain = card.getByRole("textbox", { name: t("base.domain") });
+  await expect(prepare).toBeDisabled();
+  await domain.fill("Not A Domain");
+  await expect(card.getByText(t("base.domainInvalid"))).toBeVisible();
+  await expect(prepare).toBeDisabled();
+  await domain.fill("lab.example.org");
+  await prepare.click();
+  await expect
+    .poll(
+      async () =>
+        (await mock.calls()).find(
+          (call) =>
+            call.method === "POST" &&
+            call.path === "/api/clusters/c1/bootstrap",
+        )?.body,
+    )
+    .toEqual({
+      modules: ["traefik", "cloudnative-pg", "zitadel"],
+      domain: "lab.example.org",
+    });
+
+  await mock.setBase({ phase: "done", modules: [] });
+  await expect(card.getByText(t("base.done"))).toBeVisible();
+  await expect(
+    card.getByText(t("base.requestDomain", { domain: "lab.example.org" })),
+  ).toBeVisible();
+});
+
+test("the admin access of generated modules stays in the cluster", async ({
+  page,
+  mock,
+}) => {
+  await mock.setBase({
+    allowed: true,
+    phase: "done",
+    modules: [{ name: "zitadel", sync: "Synced", health: "Healthy" }],
+  });
+  const card = await openCard(page);
+  await expect(card.getByText(t("base.adminSecretsTitle"))).toBeVisible();
+  await expect(
+    card.getByText("kubectl -n zitadel get secret zitadel-admin -o yaml"),
+  ).toBeVisible();
+});
+
 test("a failed install shows its cause and can be retried", async ({
   page,
   mock,
@@ -96,6 +159,43 @@ test("a failed install shows its cause and can be retried", async ({
   await expect(card.getByText("wait for Argo CD CRDs: timeout")).toBeVisible();
   await card.getByRole("button", { name: t("base.retry") }).click();
   await expect(card.getByText(t("base.applying"))).toBeVisible();
+});
+
+test("a module is removed after confirmation", async ({ page, mock }) => {
+  await mock.setBase({
+    allowed: true,
+    phase: "done",
+    modules: [
+      { name: "traefik", sync: "Synced", health: "Healthy" },
+      { name: "kyverno", sync: "Synced", health: "Healthy" },
+    ],
+  });
+  const card = await openCard(page);
+  const progress = card.getByRole("list", { name: t("base.modulesProgress") });
+
+  await card
+    .getByRole("button", { name: t("base.removeLabel", { module: "kyverno" }) })
+    .click();
+  const confirm = page.getByRole("dialog", {
+    name: t("base.removeConfirmTitle", { module: "kyverno" }),
+  });
+  await confirm.getByRole("button", { name: t("base.remove") }).click();
+
+  await expect
+    .poll(async () =>
+      (await mock.calls()).some(
+        (call) =>
+          call.method === "DELETE" &&
+          call.path === "/api/clusters/c1/bootstrap/modules/kyverno",
+      ),
+    )
+    .toBe(true);
+  await expect(
+    progress.getByRole("listitem").filter({ hasText: "kyverno" }),
+  ).toHaveCount(0);
+  await expect(
+    progress.getByRole("listitem").filter({ hasText: "traefik" }),
+  ).toHaveCount(1);
 });
 
 test.describe("refusals", () => {

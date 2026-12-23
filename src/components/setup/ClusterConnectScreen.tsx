@@ -17,6 +17,8 @@ import { RegistrationForm } from "./RegistrationForm";
 import { SystemPicker } from "./SystemPicker";
 import {
   CURRENT_CONTEXT_COMMAND,
+  DEVZONECTL_INSTALL_COMMANDS,
+  PLATFORM_DEVZONECTL_PATH,
   useDetectedSystem,
   type System,
 } from "./system";
@@ -127,6 +129,18 @@ export function ClusterConnectScreen({
           </p>
         </li>
         <li className="flex flex-col gap-3">
+          <h2 className="font-semibold">{t("onboarding.stepInstall")}</h2>
+          <p className="text-muted text-sm">
+            {t("onboarding.stepInstallText")}
+          </p>
+          <CommandBlock command={DEVZONECTL_INSTALL_COMMANDS[system]} />
+          <p className="text-muted text-sm">
+            {t("setup.runHintBefore")}
+            <code>{PLATFORM_DEVZONECTL_PATH}</code>
+            {t("setup.runHintAfter")}
+          </p>
+        </li>
+        <li className="flex flex-col gap-3">
           <h2 className="font-semibold">{t("onboarding.step2")}</h2>
           <p className="text-muted text-sm">{t("onboarding.step2Text")}</p>
           <CommandBlock command={CURRENT_CONTEXT_COMMAND} />
@@ -137,11 +151,6 @@ export function ClusterConnectScreen({
             {t("setup.tokenOnceText")}
           </Alert>
           <CommandBlock command={registration.command} />
-          <p className="text-muted text-sm">
-            {t("setup.runHintBefore")}
-            <code>~/.devzone/bin/devzonectl</code>
-            {t("setup.runHintAfter")}
-          </p>
           {progress.tokenUsed ? null : (
             <p className="text-muted text-sm">
               {t("setup.expiresAt", {

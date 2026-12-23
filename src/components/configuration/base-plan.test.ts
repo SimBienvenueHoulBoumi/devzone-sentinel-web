@@ -7,7 +7,11 @@ import {
   baseStage,
   canSelect,
   formatMemory,
+  isValidDomain,
   moduleProgress,
+  needsDomain,
+  withDependencies,
+  withoutDependents,
 } from "./base-plan";
 
 const MIB = 1024 * 1024;
@@ -120,5 +124,67 @@ describe("baseStage", () => {
         { base: { allowed: true, phase: "applying", modules: [] } },
       ]),
     ).toBe(true);
+  });
+});
+
+const WITH_DEPS: BaseModule[] = [
+  { name: "traefik", memoryBytes: 1, requires: [] },
+  { name: "cloudnative-pg", memoryBytes: 1, requires: [] },
+  {
+    name: "zitadel",
+    memoryBytes: 1,
+    requires: ["traefik", "cloudnative-pg"],
+    needsDomain: true,
+  },
+  { name: "nexus", memoryBytes: 1, requires: ["traefik"], needsDomain: true },
+];
+
+describe("module dependencies", () => {
+  it("checks the dependencies of a module", () => {
+    expect(
+      [...withDependencies("zitadel", WITH_DEPS, new Set())].sort(),
+    ).toEqual(["cloudnative-pg", "traefik", "zitadel"]);
+  });
+
+  it("unchecks the modules that need a dependency", () => {
+    const all = new Set(["traefik", "cloudnative-pg", "zitadel", "nexus"]);
+    expect([...withoutDependents("traefik", WITH_DEPS, all)]).toEqual([
+      "cloudnative-pg",
+    ]);
+    expect(
+      [...withoutDependents("cloudnative-pg", WITH_DEPS, all)].sort(),
+    ).toEqual(["nexus", "traefik"]);
+  });
+
+  it("counts the dependencies in the memory budget", () => {
+    const profile = {
+      allocatable: { cpuMillicores: 1, memoryBytes: 3 },
+    } as ClusterProfile;
+    // Argo CD (1) + zitadel and its two dependencies (3) exceed 3.
+    expect(canSelect(WITH_DEPS[2], WITH_DEPS, 1, new Set(), profile)).toBe(
+      false,
+    );
+    expect(canSelect(WITH_DEPS[3], WITH_DEPS, 1, new Set(), profile)).toBe(
+      true,
+    );
+  });
+
+  it("asks for a domain only for modules that publish an address", () => {
+    expect(needsDomain(WITH_DEPS, new Set(["traefik"]))).toBe(false);
+    expect(needsDomain(WITH_DEPS, new Set(["traefik", "nexus"]))).toBe(true);
+  });
+});
+
+describe("isValidDomain", () => {
+  it.each([
+    ["devzone.example.org", true],
+    ["a.b", true],
+    ["localhost", false],
+    ["Devzone.example.org", false],
+    ["-bad.example.org", false],
+    ["devzone..org", false],
+    ["devzone.example.org.", false],
+  ])("%s → %s", (domain, valid) => {
+    expect(isValidDomain(domain)).toBe(valid);
   });
 });

@@ -47,6 +47,7 @@ interface BaseState {
 }
 let base: BaseState = { allowed: false, modules: [] };
 let bootstrapRequest: Record<string, unknown> | null = null;
+let removalRequest: Record<string, unknown> | null = null;
 
 function clusterList() {
   const known = scenario.clusterConnected
@@ -111,6 +112,7 @@ async function control(
     registered = [];
     base = { allowed: false, modules: [] };
     bootstrapRequest = null;
+    removalRequest = null;
     return send(res, 200, { ok: true });
   }
   if (path === "/__mock/scenario") {
@@ -251,12 +253,44 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     }
     return send(res, 200, data.audit(id));
   }
+  const moduleRemoval = path.match(
+    /^\/api\/clusters\/([^/]+)\/bootstrap\/modules\/([^/]+)$/,
+  );
+  if (moduleRemoval && method === "DELETE") {
+    if (!groups.includes("superadmin")) {
+      return send(res, 403, { error: "forbidden" });
+    }
+    const name = decodeURIComponent(moduleRemoval[2]);
+    if (!data.bootstrapCatalog().catalog.some((m) => m.name === name)) {
+      return send(res, 400, { error: "invalid_modules" });
+    }
+    if (!base.allowed) {
+      return send(res, 409, { error: "bootstrap_not_allowed" });
+    }
+    if (!base.modules.some((m) => m.name === name)) {
+      return send(res, 409, { error: "module_not_installed" });
+    }
+    // L'agent accepte aussitôt et supprime l'Application : le module disparaît du socle.
+    removalRequest = {
+      module: name,
+      actor: "e2e",
+      requestedAt: new Date(data.NOW()).toISOString(),
+      answered: true,
+      accepted: true,
+    };
+    base = { ...base, modules: base.modules.filter((m) => m.name !== name) };
+    return send(res, 202, {
+      instructionId: "0123456789abcdef0123456789abcdef",
+      expiresAt: new Date(data.NOW() + 60_000).toISOString(),
+    });
+  }
   const bootstrap = path.match(/^\/api\/clusters\/([^/]+)\/bootstrap$/);
   if (bootstrap) {
     if (method === "GET") {
       return send(res, 200, {
         ...data.bootstrapCatalog(),
         request: bootstrapRequest,
+        removal: removalRequest,
       });
     }
     if (!groups.includes("superadmin")) {
@@ -272,6 +306,24 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     ) {
       return send(res, 400, { error: "invalid_modules" });
     }
+    const chosen = catalog.filter((m) => modules.includes(m.name));
+    if (chosen.some((m) => m.requires.some((dep) => !modules.includes(dep)))) {
+      return send(res, 400, { error: "invalid_modules" });
+    }
+    const { domain, issuer } = (body ?? {}) as {
+      domain?: string;
+      issuer?: string;
+    };
+    const domainRe =
+      /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
+    if (
+      (chosen.some((m) => m.needsDomain) && !domain) ||
+      (domain !== undefined && !domainRe.test(domain)) ||
+      (issuer !== undefined &&
+        (issuer !== "selfsigned" || !modules.includes("cert-manager")))
+    ) {
+      return send(res, 400, { error: "invalid_domain" });
+    }
     if (!base.allowed) {
       return send(res, 409, { error: "bootstrap_not_allowed" });
     }
@@ -284,6 +336,8 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     // L'agent répond aussitôt et commence : Argo CD puis une Application par module, encore sans état.
     bootstrapRequest = {
       modules,
+      ...(domain ? { domain } : {}),
+      ...(issuer ? { issuer } : {}),
       actor: "e2e",
       requestedAt: new Date(data.NOW()).toISOString(),
       answered: true,

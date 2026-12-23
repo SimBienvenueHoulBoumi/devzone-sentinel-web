@@ -1,4 +1,4 @@
-import type { Translator } from "@/i18n";
+import type { MessageKey, Translator } from "@/i18n";
 import type {
   BaseModule,
   BaseModuleStatus,
@@ -8,6 +8,90 @@ import type {
 
 // Commande d'accord, lancée par le propriétaire du cluster depuis une machine qui y a accès.
 export const ALLOW_BOOTSTRAP_COMMAND = "devzonectl agent allow-bootstrap";
+
+// Description de chaque module connu ; un module inconnu de la console s'affiche sans description.
+export const MODULE_DESCRIPTIONS: Readonly<Record<string, MessageKey>> = {
+  traefik: "base.modules.traefik",
+  "cert-manager": "base.modules.cert-manager",
+  "cloudnative-pg": "base.modules.cloudnative-pg",
+  kyverno: "base.modules.kyverno",
+  harbor: "base.modules.harbor",
+  zitadel: "base.modules.zitadel",
+  nexus: "base.modules.nexus",
+};
+
+// Commandes qui lisent les accès d'administration générés dans le cluster ; la plateforme ne les voit jamais.
+export const ADMIN_SECRET_COMMANDS: Readonly<Record<string, string>> = {
+  zitadel: "kubectl -n zitadel get secret zitadel-admin -o yaml",
+  nexus: "kubectl -n nexus get secret nexus-root -o yaml",
+};
+
+// Domaine d'exemple de l'aide du champ, tant que rien n'est saisi (nom réservé à la documentation).
+export const DOMAIN_EXAMPLE = "devzone.example.org";
+
+// Module dont dépend le certificat autosigné.
+export const ISSUER_MODULE = "cert-manager";
+
+// Nom DNS en minuscules, deux étiquettes au moins, comme le vérifie la plateforme.
+const DOMAIN_RE =
+  /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+
+// Vrai si le domaine est un nom DNS accepté par la plateforme.
+export function isValidDomain(domain: string): boolean {
+  return DOMAIN_RE.test(domain);
+}
+
+// Ajoute le module et, récursivement, ses dépendances.
+export function withDependencies(
+  name: string,
+  catalog: BaseModule[],
+  selected: ReadonlySet<string>,
+): Set<string> {
+  const next = new Set(selected);
+  const pending = [name];
+  while (pending.length > 0) {
+    const current = pending.pop() as string;
+    if (next.has(current) && current !== name) {
+      continue;
+    }
+    next.add(current);
+    const entry = catalog.find((item) => item.name === current);
+    for (const dep of entry?.requires ?? []) {
+      if (!next.has(dep)) {
+        pending.push(dep);
+      }
+    }
+  }
+  return next;
+}
+
+// Retire le module et, récursivement, les modules qui en dépendent.
+export function withoutDependents(
+  name: string,
+  catalog: BaseModule[],
+  selected: ReadonlySet<string>,
+): Set<string> {
+  const next = new Set(selected);
+  const pending = [name];
+  while (pending.length > 0) {
+    const current = pending.pop() as string;
+    next.delete(current);
+    for (const entry of catalog) {
+      if (next.has(entry.name) && entry.requires?.includes(current)) {
+        pending.push(entry.name);
+      }
+    }
+  }
+  return next;
+}
+
+// Vrai si l'un des modules choisis publie une adresse sous un domaine.
+export function needsDomain(
+  catalog: BaseModule[],
+  selected: ReadonlySet<string>,
+): boolean {
+  return catalog.some((entry) => selected.has(entry.name) && entry.needsDomain);
+}
 
 const MIB = 1024 * 1024;
 const GIB = 1024 * MIB;
@@ -33,7 +117,8 @@ export function baseBudget(
   return { neededBytes, availableBytes, fits: neededBytes <= availableBytes };
 }
 
-// Vrai si le module peut être coché sans dépasser la mémoire allouable ; un module coché reste décochable.
+// Vrai si le module, avec ses dépendances, peut être coché sans dépasser la mémoire allouable ;
+// un module coché reste décochable.
 export function canSelect(
   entry: BaseModule,
   catalog: BaseModule[],
@@ -44,7 +129,7 @@ export function canSelect(
   if (selected.has(entry.name)) {
     return true;
   }
-  const next = new Set(selected).add(entry.name);
+  const next = withDependencies(entry.name, catalog, selected);
   return baseBudget(catalog, argocdMemoryBytes, next, profile).fits;
 }
 

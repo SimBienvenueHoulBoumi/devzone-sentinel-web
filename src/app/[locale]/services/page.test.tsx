@@ -2,6 +2,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppShell } from "@/components/layout";
 import { ForbiddenError } from "@/services/http";
+import { getBaseServices } from "@/services/base-services.service";
 import { getLinkGroups } from "@/services/links.service";
 import ServicesPage from "./page";
 import { t } from "@/i18n/testing";
@@ -14,6 +15,12 @@ vi.mock("@/services/links.service", async (importOriginal) => {
     ...actual,
     getLinkGroups: vi.fn(),
   };
+});
+
+vi.mock("@/services/base-services.service", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/services/base-services.service")>();
+  return { ...actual, getBaseServices: vi.fn() };
 });
 
 // Liens de test partagés par les scénarios de la page Services.
@@ -64,6 +71,42 @@ describe("ServicesPage", () => {
 
   beforeEach(() => {
     vi.mocked(getLinkGroups).mockReset();
+    vi.mocked(getBaseServices).mockReset().mockResolvedValue([]);
+  });
+
+  it("lists the base services of connected clusters before the links", async () => {
+    vi.mocked(getLinkGroups).mockResolvedValue(groups);
+    vi.mocked(getBaseServices).mockResolvedValue([
+      {
+        clusterId: "c1",
+        clusterName: "lab-1",
+        module: "harbor",
+        entry: "http://harbor.harbor.svc",
+      },
+      { clusterId: "c1", clusterName: "lab-1", module: "kyverno" },
+    ]);
+
+    await renderServices();
+
+    const panel = screen.getByRole("heading", {
+      name: t("services.base.title"),
+    });
+    expect(panel).toBeDefined();
+    expect(screen.getByText("http://harbor.harbor.svc")).toBeDefined();
+    expect(screen.getByText(t("services.base.noEntry"))).toBeDefined();
+    expect(
+      screen.getAllByText(t("services.base.cluster", { name: "lab-1" })),
+    ).toHaveLength(2);
+  });
+
+  it("keeps the links when the base services fail", async () => {
+    vi.mocked(getLinkGroups).mockResolvedValue(groups);
+    vi.mocked(getBaseServices).mockRejectedValue(new Error("down"));
+
+    await renderServices();
+
+    expect(screen.queryByText(t("services.base.title"))).toBeNull();
+    expect(screen.getByText("Grafana")).toBeDefined();
   });
 
   it("shows the services in the shell with one panel per group", async () => {

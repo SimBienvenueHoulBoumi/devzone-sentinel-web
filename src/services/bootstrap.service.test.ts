@@ -4,10 +4,17 @@ import type { ApiClient } from "@/services/http";
 import {
   getClusterBootstrap,
   requestClusterBootstrap,
+  requestModuleRemoval,
 } from "./bootstrap.service";
 
 function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
-  return { get: vi.fn(), post: vi.fn(), put: vi.fn(), ...overrides };
+  return {
+    get: vi.fn(),
+    post: vi.fn(),
+    put: vi.fn(),
+    delete: vi.fn(),
+    ...overrides,
+  };
 }
 
 describe("bootstrap.service", () => {
@@ -31,11 +38,47 @@ describe("bootstrap.service", () => {
       }),
     });
 
-    const request = await requestClusterBootstrap("c1", ["traefik"], api);
+    const request = await requestClusterBootstrap("c1", ["traefik"], {}, api);
 
     expect(api.post).toHaveBeenCalledWith("/api/clusters/c1/bootstrap", {
       modules: ["traefik"],
     });
     expect(request.expiresAt).toEqual(new Date("2026-12-20T12:01:00Z"));
+  });
+
+  it("sends the domain and the issuer when chosen", async () => {
+    const api = fakeApi({
+      post: vi.fn().mockResolvedValue({
+        instructionId: "i1",
+        expiresAt: "2026-12-20T12:01:00Z",
+      }),
+    });
+    await requestClusterBootstrap(
+      "c1",
+      ["cert-manager", "zitadel"],
+      { domain: "lab.example.org", issuer: "selfsigned" },
+      api,
+    );
+    expect(api.post).toHaveBeenCalledWith("/api/clusters/c1/bootstrap", {
+      modules: ["cert-manager", "zitadel"],
+      domain: "lab.example.org",
+      issuer: "selfsigned",
+    });
+  });
+
+  it("deletes an encoded module of an encoded cluster", async () => {
+    const api = fakeApi({
+      delete: vi.fn().mockResolvedValue({
+        instructionId: "r1",
+        expiresAt: "2026-12-20T12:01:00Z",
+      }),
+    });
+
+    const request = await requestModuleRemoval("a/b", "cert-manager", api);
+
+    expect(api.delete).toHaveBeenCalledWith(
+      "/api/clusters/a%2Fb/bootstrap/modules/cert-manager",
+    );
+    expect(request.instructionId).toBe("r1");
   });
 });

@@ -3,12 +3,19 @@
 import { useId, useState, type SubmitEvent } from "react";
 import { Loading } from "@/components/common";
 import { CommandBlock } from "@/components/setup";
-import { Alert, Button, EmptyState, StatusBadge } from "@/components/ui";
+import {
+  Alert,
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  StatusBadge,
+} from "@/components/ui";
 import type { StatusLevel } from "@/components/ui/tones";
 import type { MessageKey } from "@/i18n";
 import { useI18n } from "@/i18n/provider";
 import type {
   BaseModule,
+  BootstrapOptions,
   BootstrapRefusal,
   Cluster,
   ClusterBase,
@@ -16,26 +23,25 @@ import type {
   ClusterProfile,
 } from "@/models";
 import {
+  ADMIN_SECRET_COMMANDS,
   ALLOW_BOOTSTRAP_COMMAND,
+  DOMAIN_EXAMPLE,
+  ISSUER_MODULE,
+  MODULE_DESCRIPTIONS,
   baseBudget,
   baseStage,
   canSelect,
   formatMemory,
+  isValidDomain,
   moduleProgress,
+  needsDomain,
+  withDependencies,
+  withoutDependents,
   type ModuleProgress,
 } from "./base-plan";
 
 // Modules proposés par défaut sur un cluster neuf : l'entrée HTTP et les certificats, socle de tout le reste.
 const DEFAULT_MODULES = ["traefik", "cert-manager"];
-
-// Description de chaque module connu ; un module inconnu de la console s'affiche sans description.
-const MODULE_DESCRIPTIONS: Record<string, MessageKey> = {
-  traefik: "base.modules.traefik",
-  "cert-manager": "base.modules.cert-manager",
-  "cloudnative-pg": "base.modules.cloudnative-pg",
-  kyverno: "base.modules.kyverno",
-  harbor: "base.modules.harbor",
-};
 
 // Avancement d'un module : pastille et libellé.
 const PROGRESS_VIEW: Record<
@@ -61,7 +67,11 @@ export interface ClusterBaseViewProps {
   launching: boolean;
   waiting: boolean;
   launchError: MessageKey | null;
-  onLaunch: (modules: string[]) => void;
+  onLaunch: (modules: string[], options?: BootstrapOptions) => void;
+  // Module removal (#111); without onRemove the modules cannot be removed from here.
+  removing?: string | null;
+  removeError?: MessageKey | null;
+  onRemove?: (module: string) => void;
 }
 
 // Props of the base section: view state plus the selected cluster (status, profile, base).
@@ -109,8 +119,20 @@ function ProfileFacts({ profile }: { profile: ClusterProfile }) {
   );
 }
 
-// Live state of each module deployed by Argo CD.
-function ModuleProgressList({ base }: { base: ClusterBase }) {
+// Props of the module list: live state, and removal when it is possible.
+interface ModuleProgressListProps {
+  base: ClusterBase;
+  removing: string | null;
+  // Absent when removal is impossible (agent offline, no consent, install running).
+  onAskRemove?: (module: string) => void;
+}
+
+// Live state of each module deployed by Argo CD, with its removal action.
+function ModuleProgressList({
+  base,
+  removing,
+  onAskRemove,
+}: ModuleProgressListProps) {
   const { t } = useI18n();
   if (base.modules.length === 0) {
     return null;
@@ -128,7 +150,21 @@ function ModuleProgressList({ base }: { base: ClusterBase }) {
             className="flex items-center justify-between gap-3 py-2"
           >
             <span className="font-medium">{entry.name}</span>
-            <StatusBadge level={view.level} label={t(view.key)} />
+            <span className="flex items-center gap-3">
+              <StatusBadge level={view.level} label={t(view.key)} />
+              {onAskRemove ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  aria-label={t("base.removeLabel", { module: entry.name })}
+                  loading={removing === entry.name}
+                  disabled={removing !== null}
+                  onClick={() => onAskRemove(entry.name)}
+                >
+                  {t("base.remove")}
+                </Button>
+              ) : null}
+            </span>
           </li>
         );
       })}
@@ -142,9 +178,10 @@ interface ModulePickerProps {
   argocdMemoryBytes: number;
   profile: ClusterProfile;
   initial: string[];
+  initialOptions: BootstrapOptions;
   actionKey: MessageKey;
   busy: boolean;
-  onLaunch: (modules: string[]) => void;
+  onLaunch: (modules: string[], options: BootstrapOptions) => void;
 }
 
 // Module choice with the memory budget: a module that no longer fits cannot be checked.
@@ -153,12 +190,17 @@ function ModulePicker({
   argocdMemoryBytes,
   profile,
   initial,
+  initialOptions,
   actionKey,
   busy,
   onLaunch,
 }: ModulePickerProps) {
   const { t, tag } = useI18n();
   const baseId = useId();
+  const [domain, setDomain] = useState(initialOptions.domain ?? "");
+  const [selfSigned, setSelfSigned] = useState(
+    initialOptions.issuer === "selfsigned",
+  );
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => {
     const start = new Set<string>();
     for (const name of initial) {
@@ -173,23 +215,33 @@ function ModulePicker({
     return start;
   });
   const budget = baseBudget(catalog, argocdMemoryBytes, selected, profile);
+  const domainNeeded = needsDomain(catalog, selected);
+  const cleanDomain = domain.trim();
+  const domainValid = cleanDomain === "" || isValidDomain(cleanDomain);
+  const domainReady = domainNeeded ? isValidDomain(cleanDomain) : domainValid;
+  const issuerAvailable = selected.has(ISSUER_MODULE);
 
+  // Cocher un module coche ses dépendances ; décocher une dépendance décoche les modules qui en ont besoin.
   function toggle(name: string, checked: boolean) {
-    setSelected((previous) => {
-      const next = new Set(previous);
-      if (checked) {
-        next.add(name);
-      } else {
-        next.delete(name);
-      }
-      return next;
-    });
+    setSelected((previous) =>
+      checked
+        ? withDependencies(name, catalog, previous)
+        : withoutDependents(name, catalog, previous),
+    );
   }
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    const options: BootstrapOptions = {};
+    if (domainNeeded && cleanDomain) {
+      options.domain = cleanDomain;
+    }
+    if (selfSigned && issuerAvailable) {
+      options.issuer = "selfsigned";
+    }
     onLaunch(
       catalog.filter((m) => selected.has(m.name)).map((item) => item.name),
+      options,
     );
   }
 
@@ -234,6 +286,11 @@ function ModulePicker({
                 {description ? (
                   <span className="text-muted">{t(description)}</span>
                 ) : null}
+                {entry.requires?.length ? (
+                  <span className="text-muted">
+                    {t("base.requires", { modules: entry.requires.join(", ") })}
+                  </span>
+                ) : null}
                 {!fits ? (
                   <span className="text-critical">{t("base.doesNotFit")}</span>
                 ) : null}
@@ -242,6 +299,56 @@ function ModulePicker({
           );
         })}
       </fieldset>
+      {domainNeeded ? (
+        <div className="flex flex-col gap-1 text-sm">
+          <label htmlFor={`${baseId}-domain`} className="font-semibold">
+            {t("base.domain")}
+          </label>
+          <input
+            id={`${baseId}-domain`}
+            type="text"
+            inputMode="url"
+            autoComplete="off"
+            spellCheck={false}
+            required
+            className="border-line rounded-md border px-2 py-1"
+            value={domain}
+            disabled={busy}
+            aria-invalid={!domainValid}
+            aria-describedby={`${baseId}-domain-hint`}
+            onChange={(e) => setDomain(e.target.value)}
+          />
+          <span id={`${baseId}-domain-hint`} className="text-muted">
+            {domainValid
+              ? t("base.domainHint", {
+                  example: cleanDomain || DOMAIN_EXAMPLE,
+                })
+              : null}
+          </span>
+          {!domainValid ? (
+            <span className="text-critical">{t("base.domainInvalid")}</span>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="flex items-start gap-2 text-sm">
+        <input
+          id={`${baseId}-selfsigned`}
+          type="checkbox"
+          className="mt-1"
+          checked={selfSigned && issuerAvailable}
+          disabled={busy || !issuerAvailable}
+          aria-describedby={`${baseId}-selfsigned-hint`}
+          onChange={(e) => setSelfSigned(e.target.checked)}
+        />
+        <span className="flex flex-col">
+          <label htmlFor={`${baseId}-selfsigned`} className="font-medium">
+            {t("base.selfSigned")}
+          </label>
+          <span id={`${baseId}-selfsigned-hint`} className="text-muted">
+            {t("base.selfSignedHint")}
+          </span>
+        </span>
+      </div>
       <p className={`text-sm ${budget.fits ? "text-muted" : "text-critical"}`}>
         {t("base.budget", {
           needed: formatMemory(budget.neededBytes, tag, t),
@@ -253,7 +360,7 @@ function ModulePicker({
           type="submit"
           size="sm"
           loading={busy}
-          disabled={busy || selected.size === 0 || !budget.fits}
+          disabled={busy || selected.size === 0 || !budget.fits || !domainReady}
         >
           {t(actionKey)}
         </Button>
@@ -270,9 +377,14 @@ export function ClusterBaseSection({
   waiting,
   launchError,
   onLaunch,
+  removing = null,
+  removeError = null,
+  onRemove,
 }: ClusterBaseSectionProps) {
   const { t } = useI18n();
   const titleId = useId();
+  // Module awaiting the user's confirmation before its removal is sent.
+  const [confirming, setConfirming] = useState<string | null>(null);
   const connected = cluster.status === "connected";
   const profile = cluster.profile ?? null;
   const base = cluster.base ?? null;
@@ -283,6 +395,19 @@ export function ClusterBaseSection({
     request?.answered && !request.accepted && request.error
       ? REFUSALS[request.error]
       : null;
+  const removal =
+    bootstrap.status === "ready" ? (bootstrap.bootstrap.removal ?? null) : null;
+  const removalRefusal =
+    removal?.answered && !removal.accepted && removal.error
+      ? REFUSALS[removal.error]
+      : null;
+  const canRemove =
+    onRemove !== undefined &&
+    connected &&
+    base?.allowed === true &&
+    stage !== "running" &&
+    !launching &&
+    !waiting;
   const installed = base?.modules.map((item) => item.name) ?? [];
   const initial =
     installed.length > 0
@@ -290,6 +415,13 @@ export function ClusterBaseSection({
       : request?.modules.length
         ? request.modules
         : DEFAULT_MODULES;
+  const initialOptions: BootstrapOptions = {
+    domain: request?.domain,
+    issuer: request?.issuer,
+  };
+  const adminModules = installed.filter(
+    (name) => ADMIN_SECRET_COMMANDS[name] !== undefined,
+  );
   const actionKey: MessageKey =
     stage === "failed"
       ? "base.retry"
@@ -342,7 +474,57 @@ export function ClusterBaseSection({
           {base?.error || t("base.failedText")}
         </Alert>
       ) : null}
-      {base ? <ModuleProgressList base={base} /> : null}
+      {request?.domain && stage !== "notAllowed" ? (
+        <p className="text-muted text-sm">
+          {t("base.requestDomain", { domain: request.domain })}
+        </p>
+      ) : null}
+      {adminModules.length > 0 ? (
+        <Alert level="info" title={t("base.adminSecretsTitle")}>
+          <span className="flex flex-col gap-2">
+            <span>{t("base.adminSecretsText")}</span>
+            {adminModules.map((name) => (
+              <CommandBlock key={name} command={ADMIN_SECRET_COMMANDS[name]} />
+            ))}
+          </span>
+        </Alert>
+      ) : null}
+      {base ? (
+        <ModuleProgressList
+          base={base}
+          removing={removing}
+          onAskRemove={canRemove ? setConfirming : undefined}
+        />
+      ) : null}
+      {removing ? (
+        <p role="status" className="text-muted text-sm">
+          {t("base.removing", { module: removing })}
+        </p>
+      ) : null}
+      {removeError ? (
+        <Alert level="warning" title={t("base.notRemoved")}>
+          {t(removeError)}
+        </Alert>
+      ) : null}
+      {removalRefusal && !removing ? (
+        <Alert level="warning" title={t("base.removalRefused")}>
+          {t(removalRefusal)}
+        </Alert>
+      ) : null}
+      <ConfirmDialog
+        open={confirming !== null}
+        tone="danger"
+        title={t("base.removeConfirmTitle", { module: confirming ?? "" })}
+        description={t("base.removeConfirmText", { module: confirming ?? "" })}
+        confirmLabel={t("base.remove")}
+        onCancel={() => setConfirming(null)}
+        onConfirm={() => {
+          if (confirming !== null) {
+            onRemove?.(confirming);
+          }
+          setConfirming(null);
+        }}
+      />
 
       {waiting ? (
         <p role="status" className="text-muted text-sm">
@@ -374,6 +556,7 @@ export function ClusterBaseSection({
             argocdMemoryBytes={bootstrap.bootstrap.argocdMemoryBytes}
             profile={profile}
             initial={initial}
+            initialOptions={initialOptions}
             actionKey={actionKey}
             busy={launching || waiting}
             onLaunch={onLaunch}

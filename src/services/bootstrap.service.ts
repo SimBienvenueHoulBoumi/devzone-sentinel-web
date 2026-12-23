@@ -1,4 +1,8 @@
-import type { AuditRequest, ClusterBootstrap } from "@/models";
+import type {
+  AuditRequest,
+  BootstrapOptions,
+  ClusterBootstrap,
+} from "@/models";
 import { createBrowserApiClient, type ApiClient } from "@/services/http";
 import { toAuditRequest } from "./audit.service";
 
@@ -15,17 +19,38 @@ export async function getClusterBootstrap(
   return api.get<ClusterBootstrap>(bootstrapPath(clusterId));
 }
 
-// Asks the connected agent to install Argo CD and the chosen modules (POST, superadmin).
-// The answer has the same shape as an audit request: instruction identifier and expiration.
+// Asks the connected agent to install Argo CD and the chosen modules (POST, superadmin), with the domain and
+// certificate issuer when chosen. The answer has the same shape as an audit request.
 export async function requestClusterBootstrap(
   clusterId: string,
   modules: string[],
+  options: BootstrapOptions = {},
   api: ApiClient = createBrowserApiClient(),
 ): Promise<AuditRequest> {
+  const body: { modules: string[] } & BootstrapOptions = { modules };
+  if (options.domain) {
+    body.domain = options.domain;
+  }
+  if (options.issuer) {
+    body.issuer = options.issuer;
+  }
   return toAuditRequest(
     await api.post<{ instructionId: string; expiresAt: string }>(
       bootstrapPath(clusterId),
-      { modules },
+      body,
+    ),
+  );
+}
+
+// Asks the connected agent to remove one base module (DELETE, superadmin): its Argo CD Application is deleted.
+export async function requestModuleRemoval(
+  clusterId: string,
+  module: string,
+  api: ApiClient = createBrowserApiClient(),
+): Promise<AuditRequest> {
+  return toAuditRequest(
+    await api.delete<{ instructionId: string; expiresAt: string }>(
+      `${bootstrapPath(clusterId)}/modules/${encodeURIComponent(module)}`,
     ),
   );
 }

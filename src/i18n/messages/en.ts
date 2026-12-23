@@ -177,7 +177,22 @@ export const en: Messages = {
       "cloudnative-pg": "PostgreSQL databases managed in the cluster.",
       kyverno: "Security rules enforced on deployments.",
       harbor: "Private image registry.",
+      zitadel: "Single sign-on (SSO) for the services.",
+      nexus: "Artifact repository (Maven, npm, PyPI…).",
     },
+    requires: "Also installs: {modules}",
+    domain: "Domain",
+    domainHint:
+      "Modules publish their address under this domain (e.g. zitadel.{example}).",
+    domainInvalid:
+      "Lowercase DNS name with at least two parts (e.g. devzone.example.org).",
+    selfSigned: "Self-signed certificates",
+    selfSignedHint:
+      "cert-manager issues self-signed certificates for the published addresses. Requires cert-manager.",
+    requestDomain: "Requested domain: {domain}",
+    adminSecretsTitle: "Administration access",
+    adminSecretsText:
+      "Passwords are generated in the cluster and never go through the platform. Read them from a machine with access to it:",
     doesNotFit: "Not enough allocatable memory for this module.",
     budget:
       "{needed} requested out of {available} allocatable (Argo CD included).",
@@ -207,6 +222,20 @@ export const en: Messages = {
         "The agent does not know one of the requested modules: update it.",
       busy: "An installation is already running on this cluster.",
     },
+    remove: "Remove",
+    removeLabel: "Remove {module}",
+    removeConfirmTitle: "Remove {module}?",
+    removeConfirmText:
+      "Argo CD deletes {module} and all its resources from the cluster, data included. You can install it again from this base.",
+    removing: "Removal of {module} sent to the agent. Waiting for its answer…",
+    notRemoved: "Module not removed",
+    removalRefused: "Removal refused by the agent",
+    removeErrors: {
+      forbidden: "Only the superadmin can remove a module.",
+      invalidModule: "This module is not part of the catalog.",
+      notInstalled: "This module is no longer installed on the cluster.",
+      failed: "The module could not be removed. Try again later.",
+    },
     loading: "Loading the catalog",
     unavailable: "Catalog unavailable",
     errors: {
@@ -224,6 +253,7 @@ export const en: Messages = {
       notAllowed: "The cluster owner has not given consent.",
       insufficientMemory:
         "The cluster's allocatable memory is not enough for this choice.",
+      invalidDomain: "The domain is missing or invalid for the chosen modules.",
       timeout:
         "The agent did not answer before the request expired. Check that it is connected, then try again.",
     },
@@ -263,6 +293,12 @@ export const en: Messages = {
     noMatchText: "No service contains “{query}”.",
     clearSearch: "Clear the search",
     ungrouped: "Other",
+    base: {
+      title: "Base services",
+      text: "Operational base modules of the connected clusters. Addresses are reachable from inside the cluster.",
+      cluster: "Cluster {name}",
+      noEntry: "Internal controller, no entry point",
+    },
   },
   apps: {
     columns: {
@@ -492,8 +528,8 @@ export const en: Messages = {
     tokenOnceText:
       "Copy the command before leaving this screen. It will not be shown again.",
     runHintBefore:
-      "Run it on the machine where devzone is installed (ansible-playbook site.yml provides devzonectl). If the command is not found, use ",
-    runHintAfter: " instead of devzonectl.",
+      "On the platform machine, devzonectl is already installed by ansible-playbook site.yml; if it is not in the PATH, use ",
+    runHintAfter: ".",
     expiresAt: "The command expires at {time}.",
     intro:
       "The platform connects to your cluster through an agent installed on it. No credential is sent to the platform.",
@@ -597,22 +633,24 @@ export const en: Messages = {
   onboarding: {
     systemLabel: "Your system",
     detected: "detected",
-    step1: "1. Open a terminal on the cluster machine",
-    step2: "2. Check the target cluster",
+    step1: "1. Open a terminal on a machine with access to the cluster",
+    stepInstall: "2. Install devzonectl",
+    stepInstallText:
+      "This line downloads devzonectl for your system from its latest release and checks its SHA-256 fingerprint before installing it. Only the cluster's kubeconfig is needed, not kubectl.",
+    step2: "3. Check the target cluster",
     step2Text:
       "The agent installs on the current kubectl context. It must point to the cluster to connect:",
-    step3: "3. Run the install command",
-    step4: "4. Follow the install",
+    step3: "4. Run the install command",
+    step4: "5. Follow the install",
     systems: {
       macos: "macOS",
       linux: "Linux",
       windows: "Windows",
     },
     terminal: {
-      macos: "Open the Terminal app on the Mac where devzone is installed.",
-      linux: "Open a terminal on the machine where devzone is installed.",
-      windows:
-        "Open a WSL (Ubuntu) terminal: devzonectl runs on Linux and macOS.",
+      macos: "Open the Terminal app.",
+      linux: "Open a terminal.",
+      windows: "Open PowerShell (Windows Terminal or the Start menu).",
     },
     steps: {
       tokenUsed: "Token used by the agent",
