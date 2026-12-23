@@ -58,6 +58,8 @@ test("an event pushed by the API appears without reloading", async ({
   await expect
     .poll(() => mock.openStreams(), { timeout: 10_000 })
     .toBeGreaterThan(0);
+  // Un événement sans date valide est ignoré sans casser la page (#100).
+  await mock.pushEvent({ id: "probe" });
   await mock.pushEvent({
     id: "e9",
     time: new Date().toISOString(),
