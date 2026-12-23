@@ -286,6 +286,18 @@ export const fr = {
     noError: "Aucune erreur",
     noErrorText: "Toutes les applications supervisées répondent correctement.",
   },
+  criticality: {
+    title: "Criticité par service",
+    totals: "Événements récents par gravité",
+    service: "Service",
+    spread: "Répartition",
+    open: "Alertes ouvertes",
+    openCount: "{count} ouverte(s)",
+    barTitle: "{critical} critique(s), {warning} avertissement(s)",
+    none: "Aucun service en difficulté",
+    noneText:
+      "Aucun événement critique ni avertissement dans la période récente.",
+  },
   services: {
     title: "Services",
     subtitle: "Les outils de la plateforme, déjà connectés à votre session.",

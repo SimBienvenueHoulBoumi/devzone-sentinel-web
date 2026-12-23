@@ -9,6 +9,7 @@ import {
   HOME_ANOMALY_ROWS,
   MetricBlock,
   PANEL_LINK_CLASS,
+  ServiceCriticality,
   StaleAlert,
   appKey,
   formatExactDate,
@@ -110,6 +111,8 @@ export function HomeSupervision() {
           />
         </div>
       ) : null}
+
+      <ServiceCriticality events={stream.events} />
 
       <Panel
         title={t("home.latestAlerts")}
