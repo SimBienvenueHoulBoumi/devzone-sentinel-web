@@ -64,10 +64,10 @@ const DEV_1: Cluster = {
   ],
 };
 
-// Un second cluster, qui apparaît après la connexion de l'agent.
+// Un second cluster, qui apparaît après la connexion de l'agent, sous le nom prérempli de la modale (#95).
 const DEV_2: Cluster = {
   id: "c2",
-  name: "dev-2",
+  name: "devzone",
   environment: "dev",
   status: "connected",
   lastSeen: "2026-12-16T11:59:59Z",
@@ -307,7 +307,9 @@ describe("ConfigurationPage", () => {
       screen.queryByRole("dialog", { name: "Connecter un cluster" }),
     ).toBeNull();
     const table = screen.getByRole("table", { name: "Clusters connectés" });
-    expect(within(table).getByRole("button", { name: "dev-2" })).toBeDefined();
+    expect(
+      within(table).getByRole("button", { name: "devzone" }),
+    ).toBeDefined();
     expect(screen.queryByText("Aucun cluster connecté")).toBeNull();
   });
 

@@ -8,33 +8,31 @@ import type {
 } from "@/models";
 import { createRegistration, getClusters } from "@/services/clusters.service";
 import { ForbiddenError } from "@/services/http";
-import { getSetupStatus } from "@/services/setup.service";
 import { usePolling } from "./use-polling";
 
 // Période d'actualisation pendant l'attente de l'agent : assez courte pour un retour rapide à l'écran.
 export const REGISTRATION_POLL_INTERVAL_MS = 3_000;
 
-// Ce que l'écran d'attente lit : la plateforme a-t-elle un cluster connecté, et lequel.
+// Ce que l'écran d'attente lit : le cluster enregistré est-il connecté, et sous quel nom.
 interface WatchStatus {
   connected: boolean;
   clusterName: string | null;
 }
 
-// Interroge les deux points d'entrée de l'état, en parallèle.
-// Pourquoi les deux : /api/setup fait foi pour la garde, /api/clusters donne le nom affiché au succès.
-async function loadWatchStatus(): Promise<WatchStatus> {
-  const [setup, clusters] = await Promise.all([
-    getSetupStatus(),
-    getClusters(),
-  ]);
-  const connected = clusters.find((cluster) => cluster.status === "connected");
+// Suit le cluster qui vient d'être enregistré, par son nom dans GET /api/clusters (#95).
+// Pourquoi pas /api/setup : il dit si un cluster quelconque est connecté ; depuis la configuration, un cluster
+// déjà connecté ferait annoncer le nouveau comme connecté avant même l'installation de son agent.
+async function loadWatchStatus(name: string): Promise<WatchStatus> {
+  const clusters = await getClusters();
+  const registered = clusters.find(
+    (cluster) => cluster.name === name && cluster.status === "connected",
+  );
   return {
-    connected: setup.clusterConnected,
-    clusterName: connected?.name ?? null,
+    connected: registered !== undefined,
+    clusterName: registered?.name ?? null,
   };
 }
 
-// État exposé à l'écran de connexion : phase, commande courante, nom du cluster et erreur de création.
 export interface RegistrationState {
   phase: RegistrationPhase;
   registration: ClusterRegistration | null;
@@ -62,7 +60,8 @@ export function useRegistration(): RegistrationState {
   const expired =
     registration !== null && now >= registration.expiresAt.getTime();
 
-  const watch = usePolling(loadWatchStatus, {
+  const watchedName = request?.name.trim() ?? "";
+  const watch = usePolling(() => loadWatchStatus(watchedName), {
     intervalMs: REGISTRATION_POLL_INTERVAL_MS,
     key: registration?.registrationId ?? "",
     // Pourquoi couper à l'expiration : un jeton périmé ne peut plus aboutir, interroger l'API ne sert à rien.

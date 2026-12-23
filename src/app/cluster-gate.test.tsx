@@ -53,7 +53,8 @@ function setConnected(connected: boolean): void {
       ? [
           {
             id: "c1",
-            name: "dev-1",
+            // Nom prérempli du formulaire : seul le cluster enregistré compte (#95).
+            name: "devzone",
             environment: "dev",
             status: "connected",
             lastSeen: null,
