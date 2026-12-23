@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ClusterRegistrationRequest } from "@/models";
 import { createRegistration, getClusters } from "@/services/clusters.service";
 import { ForbiddenError } from "@/services/http";
-import { getSetupStatus } from "@/services/setup.service";
 import {
   REGISTRATION_POLL_INTERVAL_MS,
   useRegistration,
@@ -13,9 +12,6 @@ import {
 vi.mock("@/services/clusters.service", () => ({
   createRegistration: vi.fn(),
   getClusters: vi.fn(),
-}));
-vi.mock("@/services/setup.service", () => ({
-  getSetupStatus: vi.fn(),
 }));
 
 const REQUEST: ClusterRegistrationRequest = {
@@ -48,23 +44,18 @@ async function advance(ms: number): Promise<void> {
   });
 }
 
-// Réponse de l'état du cluster : connecté ou non, avec un cluster nommé.
-function setWatch(connected: boolean): void {
-  vi.mocked(getSetupStatus).mockResolvedValue({ clusterConnected: connected });
+// Clusters connus de la plateforme : chaque nom donné est un cluster connecté.
+function setWatch(...connectedNames: string[]): void {
   vi.mocked(getClusters).mockResolvedValue(
-    connected
-      ? [
-          {
-            id: "c1",
-            name: "dev-1",
-            environment: "dev",
-            status: "connected",
-            lastSeen: null,
-            kubeVersion: "1.31",
-            nodes: [],
-          },
-        ]
-      : [],
+    connectedNames.map((name, i) => ({
+      id: `c${i + 1}`,
+      name,
+      environment: "dev" as const,
+      status: "connected" as const,
+      lastSeen: null,
+      kubeVersion: "1.31",
+      nodes: [],
+    })),
   );
 }
 
@@ -73,9 +64,8 @@ describe("useRegistration", () => {
     vi.useFakeTimers();
     setVisible();
     vi.mocked(createRegistration).mockReset();
-    vi.mocked(getSetupStatus).mockReset();
     vi.mocked(getClusters).mockReset();
-    setWatch(false);
+    setWatch();
   });
 
   afterEach(() => {
@@ -115,14 +105,35 @@ describe("useRegistration", () => {
       await result.current.submit(REQUEST);
     });
     await advance(0);
-    expect(getSetupStatus).toHaveBeenCalledTimes(1);
+    expect(getClusters).toHaveBeenCalledTimes(1);
     expect(result.current.phase).toBe("waiting");
 
-    setWatch(true);
+    setWatch("devzone");
     await advance(REGISTRATION_POLL_INTERVAL_MS);
 
     expect(result.current.phase).toBe("connected");
-    expect(result.current.clusterName).toBe("dev-1");
+    expect(result.current.clusterName).toBe("devzone");
+  });
+
+  it("ignores another cluster already connected (#95)", async () => {
+    vi.mocked(createRegistration).mockResolvedValue(
+      registrationExpiringIn(60_000),
+    );
+    setWatch("lab-1");
+    const { result } = renderHook(() => useRegistration());
+    await act(async () => {
+      await result.current.submit(REQUEST);
+    });
+    await advance(REGISTRATION_POLL_INTERVAL_MS);
+
+    expect(result.current.phase).toBe("waiting");
+    expect(result.current.clusterName).toBeNull();
+
+    setWatch("lab-1", "devzone");
+    await advance(REGISTRATION_POLL_INTERVAL_MS);
+
+    expect(result.current.phase).toBe("connected");
+    expect(result.current.clusterName).toBe("devzone");
   });
 
   it("passe en expiré à l'échéance du jeton et arrête l'actualisation", async () => {
@@ -137,9 +148,9 @@ describe("useRegistration", () => {
     await advance(10_000);
 
     expect(result.current.phase).toBe("expired");
-    const callsAtExpiry = vi.mocked(getSetupStatus).mock.calls.length;
+    const callsAtExpiry = vi.mocked(getClusters).mock.calls.length;
     await advance(REGISTRATION_POLL_INTERVAL_MS * 3);
-    expect(vi.mocked(getSetupStatus).mock.calls.length).toBe(callsAtExpiry);
+    expect(vi.mocked(getClusters).mock.calls.length).toBe(callsAtExpiry);
   });
 
   it("renouvelle la commande avec la même demande après expiration", async () => {
