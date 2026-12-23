@@ -135,12 +135,18 @@ test("the admin access of generated modules stays in the cluster", async ({
   await mock.setBase({
     allowed: true,
     phase: "done",
-    modules: [{ name: "zitadel", sync: "Synced", health: "Healthy" }],
+    modules: [
+      { name: "zitadel", sync: "Synced", health: "Healthy" },
+      { name: "monitoring", sync: "Synced", health: "Healthy" },
+    ],
   });
   const card = await openCard(page);
   await expect(card.getByText(t("base.adminSecretsTitle"))).toBeVisible();
   await expect(
     card.getByText("kubectl -n zitadel get secret zitadel-admin -o yaml"),
+  ).toBeVisible();
+  await expect(
+    card.getByText("kubectl -n monitoring get secret grafana-admin -o yaml"),
   ).toBeVisible();
 });
 

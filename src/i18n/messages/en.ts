@@ -179,6 +179,8 @@ export const en: Messages = {
       harbor: "Private image registry.",
       zitadel: "Single sign-on (SSO) for the services.",
       nexus: "Artifact repository (Maven, npm, PyPI…).",
+      monitoring:
+        "Metrics and dashboards (Prometheus, Grafana under grafana.<domain>).",
     },
     requires: "Also installs: {modules}",
     domain: "Domain",
