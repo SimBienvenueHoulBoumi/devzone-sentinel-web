@@ -45,6 +45,20 @@ export function filterEventsForApp(
   return events.filter((event) => event.subject === subject);
 }
 
+// Vrai si le message du flux a la forme d'un événement exploitable : identifiant et date lisible (#100).
+// Pourquoi vérifier la date : une date invalide fait planter le formatage à l'affichage de toute la page.
+export function isValidStreamEvent(value: unknown): value is PlatformEvent {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const { id, time } = value as Partial<PlatformEvent>;
+  return (
+    typeof id === "string" &&
+    typeof time === "string" &&
+    !Number.isNaN(Date.parse(time))
+  );
+}
+
 // Ouvre le flux SSE et renvoie la fonction qui le ferme.
 // Pourquoi onStatus séparé de onEvent : l'interface affiche l'état de la connexion sans deviner à partir des messages.
 // Pourquoi ignorer un message mal formé : un seul événement illisible ne doit pas couper le fil.
@@ -56,13 +70,15 @@ export function openEventStream(
     onOpen: () => onStatus("connected"),
     onError: () => onStatus("disconnected"),
     onMessage: (data) => {
-      let event: PlatformEvent;
+      let event: unknown;
       try {
-        event = JSON.parse(data) as PlatformEvent;
+        event = JSON.parse(data);
       } catch {
         return;
       }
-      onEvent(toPlatformEventRecord(event));
+      if (isValidStreamEvent(event)) {
+        onEvent(toPlatformEventRecord(event));
+      }
     },
   });
 }

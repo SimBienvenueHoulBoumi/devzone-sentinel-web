@@ -148,6 +148,29 @@ describe("openEventStream", () => {
     expect(onEvent.mock.calls[0][0].id).toBe("8");
   });
 
+  it("ignores an event without a valid time (#100)", () => {
+    vi.stubGlobal("EventSource", FakeEventSource);
+    const onEvent = vi.fn();
+    openEventStream(onEvent, () => undefined);
+    const source = FakeEventSource.instances[0];
+
+    for (const data of [
+      { id: "probe" },
+      { ...event("9"), time: "not a date" },
+      null,
+    ]) {
+      source.onmessage?.({
+        data: JSON.stringify(data),
+      } as MessageEvent<string>);
+    }
+    source.onmessage?.({
+      data: JSON.stringify(event("10")),
+    } as MessageEvent<string>);
+
+    expect(onEvent).toHaveBeenCalledTimes(1);
+    expect(onEvent.mock.calls[0][0].id).toBe("10");
+  });
+
   it("renvoie une fonction qui ferme le flux", () => {
     vi.stubGlobal("EventSource", FakeEventSource);
 
