@@ -24,6 +24,7 @@ describe("getNavEntries", () => {
       t("nav.applications"),
       t("appDetail.tabResources"),
       t("nav.activity"),
+      t("nav.members"),
       t("nav.configuration"),
     ]);
   });

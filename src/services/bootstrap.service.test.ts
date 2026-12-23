@@ -12,6 +12,7 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     get: vi.fn(),
     post: vi.fn(),
     put: vi.fn(),
+    patch: vi.fn(),
     delete: vi.fn(),
     ...overrides,
   };
@@ -68,6 +69,7 @@ describe("bootstrap.service", () => {
 
   it("deletes an encoded module of an encoded cluster", async () => {
     const api = fakeApi({
+      patch: vi.fn(),
       delete: vi.fn().mockResolvedValue({
         instructionId: "r1",
         expiresAt: "2026-12-20T12:01:00Z",

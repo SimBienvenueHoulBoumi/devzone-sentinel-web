@@ -21,6 +21,7 @@ export interface ApiClient {
   get<T>(path: string): Promise<T>;
   post<T>(path: string, body: unknown): Promise<T>;
   put<T>(path: string, body: unknown): Promise<T>;
+  patch<T>(path: string, body: unknown): Promise<T>;
   delete<T>(path: string): Promise<T>;
 }
 
@@ -35,7 +36,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
 
   // Envoie une requête et applique les mêmes règles d'erreur à toutes les méthodes.
   async function send<T>(
-    method: "GET" | "POST" | "PUT" | "DELETE",
+    method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
     path: string,
     body?: unknown,
   ): Promise<T> {
@@ -79,6 +80,10 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         typeof body.error === "string" ? body.error : undefined,
       );
     }
+    // 204 (suppression) : aucun corps à lire.
+    if (response.status === 204) {
+      return undefined as T;
+    }
     return (await response.json()) as T;
   }
 
@@ -91,6 +96,9 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     },
     put<T>(path: string, body: unknown): Promise<T> {
       return send<T>("PUT", path, body);
+    },
+    patch<T>(path: string, body: unknown): Promise<T> {
+      return send<T>("PATCH", path, body);
     },
     delete<T>(path: string): Promise<T> {
       return send<T>("DELETE", path);

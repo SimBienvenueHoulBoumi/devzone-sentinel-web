@@ -15,6 +15,7 @@ const PAGES = [
     heading: t("appDetail.tabResources"),
   },
   { link: t("nav.activity"), path: "/activite", heading: t("nav.activity") },
+  { link: t("nav.members"), path: "/membres", heading: t("nav.members") },
   {
     link: t("nav.configuration"),
     path: "/configuration",

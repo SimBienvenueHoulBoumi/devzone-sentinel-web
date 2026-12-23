@@ -5,6 +5,7 @@ import {
   Home,
   LayoutGrid,
   Settings,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 import type { MessageKey, Translator } from "@/i18n";
@@ -65,6 +66,13 @@ export const NAV_ENTRIES: NavEntry[] = [
     icon: History,
     right: "supervise",
     href: "/activite",
+  },
+  {
+    id: "members",
+    labelKey: "nav.members",
+    icon: Users,
+    right: "supervise",
+    href: "/membres",
   },
   {
     // Dernière entrée : la configuration est un réglage, pas une tâche courante.

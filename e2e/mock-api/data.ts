@@ -262,3 +262,43 @@ export function audit(clusterId: string) {
     ],
   };
 }
+
+// Membres de la plateforme (GET /api/members) : m1 est l'utilisateur connecté des tests (superadmin).
+export const SELF_MEMBER_ID = "m1";
+
+export function memberRoles() {
+  return [
+    { key: "argocd-lecture", displayName: "Argo CD read-only" },
+    { key: "portail", displayName: "Service portal" },
+    { key: "superadmin", displayName: "Platform superadmin" },
+  ];
+}
+
+export function members() {
+  return [
+    {
+      id: "m2",
+      userName: "ada@devzone.internal",
+      email: "ada@devzone.internal",
+      displayName: "Ada Lovelace",
+      roles: ["portail"],
+      state: "active",
+    },
+    {
+      id: "m3",
+      userName: "bob@devzone.internal",
+      email: "bob@devzone.internal",
+      displayName: "Bob Martin",
+      roles: ["portail"],
+      state: "invited",
+    },
+    {
+      id: SELF_MEMBER_ID,
+      userName: "admin",
+      email: "admin@devzone.internal",
+      displayName: "Platform Admin",
+      roles: ["portail", "superadmin"],
+      state: "active",
+    },
+  ];
+}
