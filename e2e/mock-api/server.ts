@@ -48,6 +48,8 @@ interface BaseState {
 let base: BaseState = { allowed: false, modules: [] };
 let bootstrapRequest: Record<string, unknown> | null = null;
 let removalRequest: Record<string, unknown> | null = null;
+// Membres de la plateforme, modifiés par les écritures de la page Membres.
+let memberList = data.members();
 
 function clusterList() {
   const known = scenario.clusterConnected
@@ -68,6 +70,8 @@ function clusterList() {
           lastSeen: seen ? new Date().toISOString() : null,
           kubeVersion: inventory ? "v1.34.1" : "",
           nodes: inventory ? [{ name: `${r.name}-node`, ready: true }] : [],
+          // Premier inventaire reçu : profil détecté et socle rapporté, comme lab-1 (parcours complet).
+          ...(inventory ? { profile: data.clusters()[0].profile, base } : {}),
         };
       }),
   ];
@@ -113,6 +117,7 @@ async function control(
     base = { allowed: false, modules: [] };
     bootstrapRequest = null;
     removalRequest = null;
+    memberList = data.members();
     return send(res, 200, { ok: true });
   }
   if (path === "/__mock/scenario") {
@@ -283,6 +288,78 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       instructionId: "0123456789abcdef0123456789abcdef",
       expiresAt: new Date(data.NOW() + 60_000).toISOString(),
     });
+  }
+  // Membres : mêmes règles que l'API (rôles connus, au moins un, pas d'auto-verrouillage pour m1).
+  if (path === "/api/members") {
+    if (!groups.includes("superadmin")) {
+      return send(res, 403, { error: "forbidden" });
+    }
+    if (method === "GET") {
+      return send(res, 200, { roles: data.memberRoles(), members: memberList });
+    }
+    const inv = (body ?? {}) as {
+      email?: string;
+      givenName?: string;
+      familyName?: string;
+      roles?: string[];
+    };
+    const known = data.memberRoles().map((role) => role.key);
+    const fields = [
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inv.email ?? "") && "email",
+      !inv.givenName && "givenName",
+      !inv.familyName && "familyName",
+      (!inv.roles?.length || inv.roles.some((r) => !known.includes(r))) &&
+        "roles",
+    ].filter((field): field is string => Boolean(field));
+    if (fields.length > 0) {
+      return send(res, 422, {
+        error: "validation",
+        fields: fields.map((field) => ({ field, message: "invalid" })),
+      });
+    }
+    if (memberList.some((m) => m.email === inv.email)) {
+      return send(res, 409, { error: "member_exists" });
+    }
+    const created = {
+      id: `m${memberList.length + 10}`,
+      userName: inv.email!,
+      email: inv.email!,
+      displayName: `${inv.givenName} ${inv.familyName}`,
+      roles: [...inv.roles!].sort(),
+      state: "invited",
+    };
+    memberList = [...memberList, created];
+    return send(res, 201, created);
+  }
+  const memberItem = path.match(/^\/api\/members\/([^/]+)$/);
+  if (memberItem) {
+    if (!groups.includes("superadmin")) {
+      return send(res, 403, { error: "forbidden" });
+    }
+    const id = decodeURIComponent(memberItem[1]);
+    const member = memberList.find((m) => m.id === id);
+    if (!member) return send(res, 404, { error: "not_found" });
+    const self = id === data.SELF_MEMBER_ID;
+    if (method === "DELETE") {
+      if (self) return send(res, 409, { error: "self_lockout" });
+      memberList = memberList.filter((m) => m.id !== id);
+      res.writeHead(204);
+      return res.end();
+    }
+    const change = (body ?? {}) as { roles?: string[]; active?: boolean };
+    if (change.roles) {
+      if (self && !change.roles.includes("superadmin")) {
+        return send(res, 409, { error: "self_lockout" });
+      }
+      member.roles = [...change.roles].sort();
+    }
+    if (change.active !== undefined) {
+      if (self && !change.active) {
+        return send(res, 409, { error: "self_lockout" });
+      }
+      member.state = change.active ? "active" : "inactive";
+    }
+    return send(res, 200, member);
   }
   const bootstrap = path.match(/^\/api\/clusters\/([^/]+)\/bootstrap$/);
   if (bootstrap) {

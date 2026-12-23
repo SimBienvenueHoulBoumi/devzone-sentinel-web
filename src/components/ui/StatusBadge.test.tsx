@@ -41,9 +41,9 @@ describe("StatusBadge compact", () => {
   // Petits écrans : l'icône seule à l'écran, mais le mot reste accessible.
   it("keeps the word for screen readers", () => {
     render(
-      <StatusBadge level="warning" label="Attention : 1 application" compact />,
+      <StatusBadge level="warning" label="Warning: 1 application" compact />,
     );
-    expect(screen.getByText("Attention : 1 application").className).toContain(
+    expect(screen.getByText("Warning: 1 application").className).toContain(
       "sr-only",
     );
   });

@@ -66,7 +66,7 @@ test("an event pushed by the API appears without reloading", async ({
     source: "watch",
     kind: "app_recovered",
     severity: "info",
-    subject: "boutique/panier",
+    subject: "checkout/cart",
     message: t("events.kinds.app_recovered"),
   });
   await expect(timeline(page)).toContainText(t("events.kinds.app_recovered"));

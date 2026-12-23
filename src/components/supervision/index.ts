@@ -61,3 +61,14 @@ export {
   type HealthCounts,
 } from "./app-health";
 export { PANEL_LINK_CLASS } from "./link-class";
+export {
+  ServiceCriticality,
+  type ServiceCriticalityProps,
+} from "./ServiceCriticality";
+export {
+  CRITICALITY_ROWS,
+  criticalityByService,
+  severityTotals,
+  type ServiceCriticalityRow,
+  type SeverityCounts,
+} from "./service-criticality";

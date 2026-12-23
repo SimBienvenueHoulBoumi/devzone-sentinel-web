@@ -40,7 +40,7 @@ test.describe("clusters", () => {
       .first();
     await expect(root).toContainText(t("audit.alert"));
     await expect(root).toContainText(
-      `Deployment boutique/panier${t("audit.container", { name: "app" })}`,
+      `Deployment checkout/cart${t("audit.container", { name: "app" })}`,
     );
   });
 

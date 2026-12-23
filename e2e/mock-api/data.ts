@@ -7,7 +7,7 @@ const ago = (minutes: number) =>
 
 export function apps() {
   const healthy = Array.from({ length: 12 }, (_, i) => ({
-    namespace: i < 6 ? "boutique" : "paiement",
+    namespace: i < 6 ? "checkout" : "payment",
     name: `service-${String(i + 1).padStart(2, "0")}`,
     kind: "Deployment",
     healthy: true,
@@ -17,8 +17,8 @@ export function apps() {
   }));
   return [
     {
-      namespace: "boutique",
-      name: "panier",
+      namespace: "checkout",
+      name: "cart",
       kind: "Deployment",
       healthy: false,
       reason: "CrashLoopBackOff",
@@ -63,8 +63,8 @@ export function history() {
   return [
     {
       time: ago(20),
-      namespace: "boutique",
-      name: "panier",
+      namespace: "checkout",
+      name: "cart",
       kind: "Deployment",
       action: "restart",
       reason: "CrashLoopBackOff",
@@ -73,7 +73,7 @@ export function history() {
     },
     {
       time: ago(90),
-      namespace: "paiement",
+      namespace: "payment",
       name: "service-08",
       kind: "Deployment",
       action: "restart",
@@ -92,7 +92,7 @@ export function events() {
       source: "watch",
       kind: "app_unhealthy",
       severity: "critical",
-      subject: "boutique/panier",
+      subject: "checkout/cart",
       message: "Deployment failing: CrashLoopBackOff",
     },
     {
@@ -141,8 +141,8 @@ export function metrics(
     scope === "node"
       ? ["docker-desktop"]
       : scope === "namespace"
-        ? ["boutique", "paiement"]
-        : [name ?? "boutique/panier"];
+        ? ["checkout", "payment"]
+        : [name ?? "checkout/cart"];
   const labelsFor = names.map((n) => ({ scope, name: n }));
   const end = Math.floor(NOW() / 1000);
   const series = labelsFor.map((labels, k) => ({
@@ -227,6 +227,12 @@ export function bootstrapCatalog() {
         requires: ["traefik"],
         needsDomain: true,
       },
+      {
+        name: "monitoring",
+        memoryBytes: 2 * GIB,
+        requires: ["traefik"],
+        needsDomain: true,
+      },
     ],
     argocdMemoryBytes: GIB,
   };
@@ -243,9 +249,9 @@ export function audit(clusterId: string) {
         ok: false,
         findings: [
           {
-            namespace: "boutique",
+            namespace: "checkout",
             kind: "Deployment",
-            name: "panier",
+            name: "cart",
             container: "app",
             message: "The container runs as root",
           },
@@ -255,4 +261,44 @@ export function audit(clusterId: string) {
       { id: "ingress-without-tls", ok: true, findings: [] },
     ],
   };
+}
+
+// Membres de la plateforme (GET /api/members) : m1 est l'utilisateur connecté des tests (superadmin).
+export const SELF_MEMBER_ID = "m1";
+
+export function memberRoles() {
+  return [
+    { key: "argocd-lecture", displayName: "Argo CD read-only" },
+    { key: "portail", displayName: "Service portal" },
+    { key: "superadmin", displayName: "Platform superadmin" },
+  ];
+}
+
+export function members() {
+  return [
+    {
+      id: "m2",
+      userName: "ada@devzone.internal",
+      email: "ada@devzone.internal",
+      displayName: "Ada Lovelace",
+      roles: ["portail"],
+      state: "active",
+    },
+    {
+      id: "m3",
+      userName: "bob@devzone.internal",
+      email: "bob@devzone.internal",
+      displayName: "Bob Martin",
+      roles: ["portail"],
+      state: "invited",
+    },
+    {
+      id: SELF_MEMBER_ID,
+      userName: "admin",
+      email: "admin@devzone.internal",
+      displayName: "Platform Admin",
+      roles: ["portail", "superadmin"],
+      state: "active",
+    },
+  ];
 }

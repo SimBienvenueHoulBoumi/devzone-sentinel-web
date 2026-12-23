@@ -42,20 +42,43 @@ test("latest alerts come from the live feed and link to the application", async 
   await expect(alerts.getByText(t("events.live"))).toBeVisible();
   const feed = alerts.getByRole("log", { name: t("events.feed") });
   await expect(feed).toContainText("Deployment failing: CrashLoopBackOff");
-  await feed.getByRole("link", { name: "boutique/panier" }).click();
-  await expect(page).toHaveURL(/\/applications\/boutique\/panier$/);
+  await feed.getByRole("link", { name: "checkout/cart" }).click();
+  await expect(page).toHaveURL(/\/applications\/checkout\/cart$/);
   await expect(
-    page.getByRole("heading", { level: 1, name: "panier" }),
+    page.getByRole("heading", { level: 1, name: "cart" }),
   ).toBeVisible();
 });
 
 test("errors table lists the failing application", async ({ page }) => {
   const errors = page.getByRole("table", { name: t("apps.failingTitle") });
   await expect(errors.getByRole("row")).toHaveCount(2);
-  await expect(errors.getByRole("row").nth(1)).toContainText("boutique");
+  await expect(errors.getByRole("row").nth(1)).toContainText("checkout");
   await expect(errors.getByRole("row").nth(1)).toContainText(
     "CrashLoopBackOff",
   );
   await page.getByRole("link", { name: t("home.allApps") }).click();
   await expect(page).toHaveURL(/\/applications$/);
+});
+
+test("criticality by service ranks the failing application first", async ({
+  page,
+}) => {
+  const panel = page.getByRole("region", { name: t("criticality.title") });
+  const totals = panel.getByRole("list", { name: t("criticality.totals") });
+  await expect(totals.getByRole("listitem")).toHaveText([
+    new RegExp(`${t("tone.critical")}\\s*1`),
+    new RegExp(`${t("tone.warning")}\\s*1`),
+    new RegExp(`${t("tone.info")}\\s*1`),
+  ]);
+  const rows = panel
+    .getByRole("table", { name: t("criticality.title") })
+    .getByRole("row");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(1)).toContainText("checkout/cart");
+  await expect(rows.nth(1)).toContainText(
+    t("criticality.openCount", { count: 1 }),
+  );
+  await expect(rows.nth(2)).toContainText("docker-desktop");
+  await rows.nth(1).getByRole("link", { name: "checkout/cart" }).click();
+  await expect(page).toHaveURL(/\/applications\/checkout\/cart$/);
 });
