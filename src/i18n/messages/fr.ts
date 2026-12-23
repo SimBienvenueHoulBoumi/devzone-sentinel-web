@@ -145,6 +145,91 @@ export const fr = {
       "Aucun rapport d’audit n’a encore été produit pour ce cluster.",
     unavailable: "Audit indisponible",
   },
+  base: {
+    title: "Socle",
+    detected: "Détecté sur le cluster",
+    distribution: "Distribution",
+    unknownDistribution: "Non reconnue",
+    architectures: "Architectures",
+    allocatable: "Ressources allouables",
+    allocatableValue: "{cores} processeurs · {memory}",
+    storage: "Stockage par défaut",
+    noDefaultStorage: "Aucune classe par défaut",
+    ingress: "Classes d'Ingress",
+    tools: "Déjà installé",
+    none: "Aucun",
+    units: {
+      gib: "{value} Gio",
+      mib: "{value} Mio",
+    },
+    notConnected: "Agent non connecté",
+    notConnectedText:
+      "Le socle se prépare quand l'agent est connecté. Son état réapparaîtra à la reconnexion.",
+    noProfile: "Cluster pas encore détecté",
+    noProfileText:
+      "L'agent n'a pas encore envoyé le profil du cluster. Mettez-le à jour s'il est ancien.",
+    optInTitle: "Accord du propriétaire du cluster requis",
+    optInText:
+      "La console ne peut rien installer sans votre accord. Lancez cette commande depuis une machine qui a accès au cluster ; elle se révoque avec devzonectl agent revoke-bootstrap.",
+    chooseModules: "Modules du socle",
+    argocdIncluded:
+      "Argo CD ({memory}) est toujours installé : il déploie et maintient les modules choisis.",
+    modules: {
+      traefik: "Entrée HTTP et HTTPS des services.",
+      "cert-manager": "Certificats TLS délivrés et renouvelés automatiquement.",
+      "cloudnative-pg": "Bases PostgreSQL gérées dans le cluster.",
+      kyverno: "Règles de sécurité appliquées aux déploiements.",
+      harbor: "Registre d'images privé.",
+    },
+    doesNotFit: "Mémoire allouable insuffisante pour ce module.",
+    budget: "{needed} demandés sur {available} allouables (Argo CD compris).",
+    prepare: "Préparer le socle",
+    retry: "Réessayer",
+    update: "Mettre à jour le socle",
+    installing: "Installation d'Argo CD en cours…",
+    applying: "Argo CD déploie les modules…",
+    done: "Socle en place",
+    doneText: "Argo CD maintient les modules dans l'état voulu.",
+    failed: "Installation échouée",
+    failedText:
+      "L'agent n'a pas pu installer le socle. Corrigez la cause puis réessayez.",
+    modulesProgress: "Avancement des modules",
+    progress: {
+      waiting: "En attente",
+      syncing: "En cours",
+      healthy: "Opérationnel",
+      degraded: "En échec",
+    },
+    waiting: "Demande envoyée à l'agent. En attente de sa réponse…",
+    notLaunched: "Socle non lancé",
+    refused: "Demande refusée par l'agent",
+    refusals: {
+      not_allowed: "L'accord au bootstrap a été retiré de ce cluster.",
+      invalid_modules:
+        "L'agent ne connaît pas l'un des modules demandés : mettez-le à jour.",
+      busy: "Une installation est déjà en cours sur ce cluster.",
+    },
+    loading: "Chargement du catalogue",
+    unavailable: "Catalogue indisponible",
+    errors: {
+      loadForbidden:
+        "Accès refusé : le socle de ce cluster ne vous est pas accessible.",
+      loadUnavailable: "Le catalogue est indisponible pour l'instant.",
+      loadFailed: "Le catalogue n'a pas pu être chargé. Réessayez plus tard.",
+      launchForbidden: "Seul le superadmin peut préparer le socle.",
+      launchUnknown: "Ce cluster est inconnu.",
+      launchUnavailable:
+        "Le cluster est injoignable : aucun agent connecté ou plateforme indisponible.",
+      launchFailed: "Le socle n'a pas pu être lancé. Réessayez plus tard.",
+      invalidModules: "Choisissez au moins un module du catalogue.",
+      profileUnknown: "Le profil du cluster n'est pas encore connu.",
+      notAllowed: "Le propriétaire du cluster n'a pas donné son accord.",
+      insufficientMemory:
+        "La mémoire allouable du cluster ne suffit pas pour ce choix.",
+      timeout:
+        "L'agent n'a pas répondu avant l'expiration de la demande. Vérifiez qu'il est connecté, puis réessayez.",
+    },
+  },
   meta: {
     description: "La console de votre plateforme devzone.",
   },

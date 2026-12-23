@@ -1,0 +1,62 @@
+import type { MessageKey } from "@/i18n";
+
+// Profil du cluster détecté par l'agent à sa connexion (GET /api/clusters, champ profile).
+export interface ClusterProfile {
+  distribution: string;
+  architectures: string[];
+  allocatable: { cpuMillicores: number; memoryBytes: number };
+  storageClasses: { name: string; provisioner: string; default: boolean }[];
+  ingressClasses: { name: string; controller: string }[];
+  tools: { argocd: boolean; certManager: boolean; traefik: boolean };
+}
+
+// Phases du bootstrap rapportées par l'agent ; absente avant toute installation.
+export type BasePhase = "installing" | "applying" | "done" | "failed";
+
+// Synchronisation et santé de l'Application Argo CD d'un module (valeurs Argo CD, ex. Synced, Healthy).
+export interface BaseModuleStatus {
+  name: string;
+  sync?: string;
+  health?: string;
+}
+
+// État du socle rapporté dans chaque battement de l'agent (GET /api/clusters, champ base).
+export interface ClusterBase {
+  allowed: boolean;
+  phase?: BasePhase;
+  error?: string;
+  modules: BaseModuleStatus[];
+}
+
+// Module du catalogue fermé de la plateforme, avec la mémoire qu'il demande.
+export interface BaseModule {
+  name: string;
+  memoryBytes: number;
+}
+
+// Refus possibles de l'agent à une demande de bootstrap.
+export type BootstrapRefusal = "not_allowed" | "invalid_modules" | "busy";
+
+// Dernière demande de bootstrap et réponse de l'agent (answered faux tant qu'il n'a pas répondu).
+export interface BootstrapRequestInfo {
+  modules: string[];
+  actor: string;
+  requestedAt: string;
+  answered: boolean;
+  accepted: boolean;
+  error?: BootstrapRefusal;
+}
+
+// Réponse de GET /api/clusters/{id}/bootstrap.
+export interface ClusterBootstrap {
+  catalog: BaseModule[];
+  argocdMemoryBytes: number;
+  request: BootstrapRequestInfo | null;
+}
+
+// État d'affichage du catalogue chargé pour le tiroir ouvert.
+export type ClusterBootstrapState =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "ready"; bootstrap: ClusterBootstrap }
+  | { status: "error"; message: MessageKey };

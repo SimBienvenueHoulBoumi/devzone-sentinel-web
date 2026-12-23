@@ -1,0 +1,39 @@
+import type { MessageKey } from "@/i18n";
+import { ApiError, ForbiddenError, NotFoundError } from "@/services/http";
+
+// Maps a GET failure to the message shown in place of the catalog.
+export function bootstrapLoadMessage(error: unknown): MessageKey {
+  if (error instanceof ForbiddenError) {
+    return "base.errors.loadForbidden";
+  }
+  if (error instanceof ApiError && error.status === 503) {
+    return "base.errors.loadUnavailable";
+  }
+  return "base.errors.loadFailed";
+}
+
+// Maps a POST or polling failure to the message shown under the action, using the API code of a 400 or 409.
+export function bootstrapLaunchMessage(error: unknown): MessageKey {
+  if (error instanceof ForbiddenError) {
+    return "base.errors.launchForbidden";
+  }
+  if (error instanceof NotFoundError) {
+    return "base.errors.launchUnknown";
+  }
+  if (error instanceof ApiError) {
+    switch (error.code) {
+      case "invalid_modules":
+        return "base.errors.invalidModules";
+      case "profile_unknown":
+        return "base.errors.profileUnknown";
+      case "bootstrap_not_allowed":
+        return "base.errors.notAllowed";
+      case "insufficient_memory":
+        return "base.errors.insufficientMemory";
+    }
+    if (error.status === 503) {
+      return "base.errors.launchUnavailable";
+    }
+  }
+  return "base.errors.launchFailed";
+}

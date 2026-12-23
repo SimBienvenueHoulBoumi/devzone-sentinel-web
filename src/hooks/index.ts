@@ -14,6 +14,11 @@ export {
   useClusterAudit,
   type ClusterAuditController,
 } from "./use-cluster-audit";
+export {
+  BOOTSTRAP_POLL_INTERVAL_MS,
+  useClusterBootstrap,
+  type ClusterBootstrapController,
+} from "./use-cluster-bootstrap";
 export { METRICS_REFRESH_INTERVAL_MS, useMetrics } from "./use-metrics";
 export {
   EVENT_BUFFER_SIZE,

@@ -142,6 +142,92 @@ export const en: Messages = {
     noneReadOnly: "No audit report has been produced for this cluster yet.",
     unavailable: "Audit unavailable",
   },
+  base: {
+    title: "Base",
+    detected: "Detected on the cluster",
+    distribution: "Distribution",
+    unknownDistribution: "Not recognized",
+    architectures: "Architectures",
+    allocatable: "Allocatable resources",
+    allocatableValue: "{cores} CPUs · {memory}",
+    storage: "Default storage",
+    noDefaultStorage: "No default class",
+    ingress: "Ingress classes",
+    tools: "Already installed",
+    none: "None",
+    units: {
+      gib: "{value} GiB",
+      mib: "{value} MiB",
+    },
+    notConnected: "Agent not connected",
+    notConnectedText:
+      "The base is prepared while the agent is connected. Its state comes back when it reconnects.",
+    noProfile: "Cluster not detected yet",
+    noProfileText:
+      "The agent has not sent the cluster profile yet. Update it if it is an old version.",
+    optInTitle: "Cluster owner's consent required",
+    optInText:
+      "The console cannot install anything without your consent. Run this command from a machine with access to the cluster; revoke it with devzonectl agent revoke-bootstrap.",
+    chooseModules: "Base modules",
+    argocdIncluded:
+      "Argo CD ({memory}) is always installed: it deploys and keeps the chosen modules in place.",
+    modules: {
+      traefik: "HTTP and HTTPS entry point of the services.",
+      "cert-manager": "TLS certificates issued and renewed automatically.",
+      "cloudnative-pg": "PostgreSQL databases managed in the cluster.",
+      kyverno: "Security rules enforced on deployments.",
+      harbor: "Private image registry.",
+    },
+    doesNotFit: "Not enough allocatable memory for this module.",
+    budget:
+      "{needed} requested out of {available} allocatable (Argo CD included).",
+    prepare: "Prepare the base",
+    retry: "Try again",
+    update: "Update the base",
+    installing: "Installing Argo CD…",
+    applying: "Argo CD is deploying the modules…",
+    done: "Base in place",
+    doneText: "Argo CD keeps the modules in their desired state.",
+    failed: "Installation failed",
+    failedText:
+      "The agent could not install the base. Fix the cause, then try again.",
+    modulesProgress: "Module progress",
+    progress: {
+      waiting: "Waiting",
+      syncing: "In progress",
+      healthy: "Operational",
+      degraded: "Failing",
+    },
+    waiting: "Request sent to the agent. Waiting for its answer…",
+    notLaunched: "Base not started",
+    refused: "Request refused by the agent",
+    refusals: {
+      not_allowed: "Consent to the bootstrap was withdrawn from this cluster.",
+      invalid_modules:
+        "The agent does not know one of the requested modules: update it.",
+      busy: "An installation is already running on this cluster.",
+    },
+    loading: "Loading the catalog",
+    unavailable: "Catalog unavailable",
+    errors: {
+      loadForbidden:
+        "Access denied: the base of this cluster is not available to you.",
+      loadUnavailable: "The catalog is unavailable for now.",
+      loadFailed: "The catalog could not be loaded. Try again later.",
+      launchForbidden: "Only the superadmin can prepare the base.",
+      launchUnknown: "This cluster is unknown.",
+      launchUnavailable:
+        "The cluster cannot be reached: no agent connected or platform unavailable.",
+      launchFailed: "The base could not be started. Try again later.",
+      invalidModules: "Choose at least one module from the catalog.",
+      profileUnknown: "The cluster profile is not known yet.",
+      notAllowed: "The cluster owner has not given consent.",
+      insufficientMemory:
+        "The cluster's allocatable memory is not enough for this choice.",
+      timeout:
+        "The agent did not answer before the request expired. Check that it is connected, then try again.",
+    },
+  },
   meta: {
     description: "The console of your devzone platform.",
   },

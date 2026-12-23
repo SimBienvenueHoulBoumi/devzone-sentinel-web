@@ -165,8 +165,39 @@ export function clusters() {
       lastSeen: ago(1),
       kubeVersion: "v1.34.1",
       nodes: [{ name: "docker-desktop", ready: true }],
+      profile: {
+        distribution: "docker-desktop",
+        architectures: ["arm64"],
+        allocatable: { cpuMillicores: 8000, memoryBytes: 3 * GIB },
+        storageClasses: [
+          {
+            name: "hostpath",
+            provisioner: "docker.io/hostpath",
+            default: true,
+          },
+        ],
+        ingressClasses: [],
+        tools: { argocd: false, certManager: false, traefik: false },
+      },
     },
   ];
+}
+
+const MIB = 1024 * 1024;
+const GIB = 1024 * MIB;
+
+// Catalogue du socle, comme celui de la plateforme (devzone-sentinel, internal/audit/bootstrap.go).
+export function bootstrapCatalog() {
+  return {
+    catalog: [
+      { name: "traefik", memoryBytes: 256 * MIB },
+      { name: "cert-manager", memoryBytes: 512 * MIB },
+      { name: "cloudnative-pg", memoryBytes: 256 * MIB },
+      { name: "kyverno", memoryBytes: GIB },
+      { name: "harbor", memoryBytes: 2 * GIB },
+    ],
+    argocdMemoryBytes: GIB,
+  };
 }
 
 export function audit(clusterId: string) {

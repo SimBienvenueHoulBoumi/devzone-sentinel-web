@@ -1,0 +1,385 @@
+"use client";
+
+import { useId, useState, type SubmitEvent } from "react";
+import { Loading } from "@/components/common";
+import { CommandBlock } from "@/components/setup";
+import { Alert, Button, EmptyState, StatusBadge } from "@/components/ui";
+import type { StatusLevel } from "@/components/ui/tones";
+import type { MessageKey } from "@/i18n";
+import { useI18n } from "@/i18n/provider";
+import type {
+  BaseModule,
+  BootstrapRefusal,
+  Cluster,
+  ClusterBase,
+  ClusterBootstrapState,
+  ClusterProfile,
+} from "@/models";
+import {
+  ALLOW_BOOTSTRAP_COMMAND,
+  baseBudget,
+  baseStage,
+  canSelect,
+  formatMemory,
+  moduleProgress,
+  type ModuleProgress,
+} from "./base-plan";
+
+// Modules proposés par défaut sur un cluster neuf : l'entrée HTTP et les certificats, socle de tout le reste.
+const DEFAULT_MODULES = ["traefik", "cert-manager"];
+
+// Description de chaque module connu ; un module inconnu de la console s'affiche sans description.
+const MODULE_DESCRIPTIONS: Record<string, MessageKey> = {
+  traefik: "base.modules.traefik",
+  "cert-manager": "base.modules.cert-manager",
+  "cloudnative-pg": "base.modules.cloudnative-pg",
+  kyverno: "base.modules.kyverno",
+  harbor: "base.modules.harbor",
+};
+
+// Avancement d'un module : pastille et libellé.
+const PROGRESS_VIEW: Record<
+  ModuleProgress,
+  { level: StatusLevel; key: MessageKey }
+> = {
+  waiting: { level: "unknown", key: "base.progress.waiting" },
+  syncing: { level: "info", key: "base.progress.syncing" },
+  healthy: { level: "ok", key: "base.progress.healthy" },
+  degraded: { level: "critical", key: "base.progress.degraded" },
+};
+
+// Refus de l'agent, expliqués à l'utilisateur.
+const REFUSALS: Record<BootstrapRefusal, MessageKey> = {
+  not_allowed: "base.refusals.not_allowed",
+  invalid_modules: "base.refusals.invalid_modules",
+  busy: "base.refusals.busy",
+};
+
+// View props supplied by the configuration container.
+export interface ClusterBaseViewProps {
+  bootstrap: ClusterBootstrapState;
+  launching: boolean;
+  waiting: boolean;
+  launchError: MessageKey | null;
+  onLaunch: (modules: string[]) => void;
+}
+
+// Props of the base section: view state plus the selected cluster (status, profile, base).
+export interface ClusterBaseSectionProps extends ClusterBaseViewProps {
+  cluster: Cluster;
+}
+
+// What the agent detected on the cluster: distribution, resources, storage, ingress and tools already there.
+function ProfileFacts({ profile }: { profile: ClusterProfile }) {
+  const { t, tag } = useI18n();
+  const cores = new Intl.NumberFormat(tag, { maximumFractionDigits: 1 }).format(
+    profile.allocatable.cpuMillicores / 1000,
+  );
+  const defaultStorage = profile.storageClasses.find((s) => s.default);
+  const tools = [
+    profile.tools.argocd ? "Argo CD" : null,
+    profile.tools.certManager ? "cert-manager" : null,
+    profile.tools.traefik ? "Traefik" : null,
+  ].filter((tool): tool is string => tool !== null);
+  return (
+    <dl
+      aria-label={t("base.detected")}
+      className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm"
+    >
+      <dt className="text-muted">{t("base.distribution")}</dt>
+      <dd>{profile.distribution || t("base.unknownDistribution")}</dd>
+      <dt className="text-muted">{t("base.architectures")}</dt>
+      <dd>{profile.architectures.join(", ") || t("base.none")}</dd>
+      <dt className="text-muted">{t("base.allocatable")}</dt>
+      <dd>
+        {t("base.allocatableValue", {
+          cores,
+          memory: formatMemory(profile.allocatable.memoryBytes, tag, t),
+        })}
+      </dd>
+      <dt className="text-muted">{t("base.storage")}</dt>
+      <dd>{defaultStorage?.name ?? t("base.noDefaultStorage")}</dd>
+      <dt className="text-muted">{t("base.ingress")}</dt>
+      <dd>
+        {profile.ingressClasses.map((c) => c.name).join(", ") || t("base.none")}
+      </dd>
+      <dt className="text-muted">{t("base.tools")}</dt>
+      <dd>{tools.join(", ") || t("base.none")}</dd>
+    </dl>
+  );
+}
+
+// Live state of each module deployed by Argo CD.
+function ModuleProgressList({ base }: { base: ClusterBase }) {
+  const { t } = useI18n();
+  if (base.modules.length === 0) {
+    return null;
+  }
+  return (
+    <ul
+      aria-label={t("base.modulesProgress")}
+      className="divide-line flex flex-col divide-y text-sm"
+    >
+      {base.modules.map((entry) => {
+        const view = PROGRESS_VIEW[moduleProgress(entry)];
+        return (
+          <li
+            key={entry.name}
+            className="flex items-center justify-between gap-3 py-2"
+          >
+            <span className="font-medium">{entry.name}</span>
+            <StatusBadge level={view.level} label={t(view.key)} />
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+// Props of the module picker.
+interface ModulePickerProps {
+  catalog: BaseModule[];
+  argocdMemoryBytes: number;
+  profile: ClusterProfile;
+  initial: string[];
+  actionKey: MessageKey;
+  busy: boolean;
+  onLaunch: (modules: string[]) => void;
+}
+
+// Module choice with the memory budget: a module that no longer fits cannot be checked.
+function ModulePicker({
+  catalog,
+  argocdMemoryBytes,
+  profile,
+  initial,
+  actionKey,
+  busy,
+  onLaunch,
+}: ModulePickerProps) {
+  const { t, tag } = useI18n();
+  const baseId = useId();
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() => {
+    const start = new Set<string>();
+    for (const name of initial) {
+      const entry = catalog.find((item) => item.name === name);
+      if (
+        entry &&
+        canSelect(entry, catalog, argocdMemoryBytes, start, profile)
+      ) {
+        start.add(name);
+      }
+    }
+    return start;
+  });
+  const budget = baseBudget(catalog, argocdMemoryBytes, selected, profile);
+
+  function toggle(name: string, checked: boolean) {
+    setSelected((previous) => {
+      const next = new Set(previous);
+      if (checked) {
+        next.add(name);
+      } else {
+        next.delete(name);
+      }
+      return next;
+    });
+  }
+
+  function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    onLaunch(
+      catalog.filter((m) => selected.has(m.name)).map((item) => item.name),
+    );
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-3">
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 text-sm font-semibold">
+          {t("base.chooseModules")}
+        </legend>
+        <p className="text-muted text-sm">
+          {t("base.argocdIncluded", {
+            memory: formatMemory(argocdMemoryBytes, tag, t),
+          })}
+        </p>
+        {catalog.map((entry) => {
+          const id = `${baseId}-${entry.name}`;
+          const fits = canSelect(
+            entry,
+            catalog,
+            argocdMemoryBytes,
+            selected,
+            profile,
+          );
+          const description = MODULE_DESCRIPTIONS[entry.name];
+          return (
+            <div key={entry.name} className="flex items-start gap-2 text-sm">
+              <input
+                id={id}
+                type="checkbox"
+                className="mt-1"
+                checked={selected.has(entry.name)}
+                disabled={busy || !fits}
+                onChange={(e) => toggle(entry.name, e.target.checked)}
+              />
+              <label htmlFor={id} className="flex flex-col">
+                <span className="font-medium">
+                  {entry.name}{" "}
+                  <span className="text-muted font-normal">
+                    {formatMemory(entry.memoryBytes, tag, t)}
+                  </span>
+                </span>
+                {description ? (
+                  <span className="text-muted">{t(description)}</span>
+                ) : null}
+                {!fits ? (
+                  <span className="text-critical">{t("base.doesNotFit")}</span>
+                ) : null}
+              </label>
+            </div>
+          );
+        })}
+      </fieldset>
+      <p className={`text-sm ${budget.fits ? "text-muted" : "text-critical"}`}>
+        {t("base.budget", {
+          needed: formatMemory(budget.neededBytes, tag, t),
+          available: formatMemory(budget.availableBytes, tag, t),
+        })}
+      </p>
+      <div>
+        <Button
+          type="submit"
+          size="sm"
+          loading={busy}
+          disabled={busy || selected.size === 0 || !budget.fits}
+        >
+          {t(actionKey)}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+// Base block of the cluster detail drawer: detection, opt-in, module choice and live deployment.
+export function ClusterBaseSection({
+  cluster,
+  bootstrap,
+  launching,
+  waiting,
+  launchError,
+  onLaunch,
+}: ClusterBaseSectionProps) {
+  const { t } = useI18n();
+  const titleId = useId();
+  const connected = cluster.status === "connected";
+  const profile = cluster.profile ?? null;
+  const base = cluster.base ?? null;
+  const stage = baseStage(base);
+  const request =
+    bootstrap.status === "ready" ? bootstrap.bootstrap.request : null;
+  const refusal =
+    request?.answered && !request.accepted && request.error
+      ? REFUSALS[request.error]
+      : null;
+  const installed = base?.modules.map((item) => item.name) ?? [];
+  const initial =
+    installed.length > 0
+      ? installed
+      : request?.modules.length
+        ? request.modules
+        : DEFAULT_MODULES;
+  const actionKey: MessageKey =
+    stage === "failed"
+      ? "base.retry"
+      : stage === "done"
+        ? "base.update"
+        : "base.prepare";
+
+  return (
+    <section aria-labelledby={titleId} className="flex flex-col gap-3">
+      <h3 id={titleId} className="text-base font-semibold">
+        {t("base.title")}
+      </h3>
+
+      {!connected ? (
+        <Alert level="warning" title={t("base.notConnected")}>
+          {t("base.notConnectedText")}
+        </Alert>
+      ) : null}
+
+      {profile ? (
+        <ProfileFacts profile={profile} />
+      ) : (
+        <EmptyState
+          title={t("base.noProfile")}
+          description={t("base.noProfileText")}
+        />
+      )}
+
+      {stage === "notAllowed" ? (
+        <Alert level="info" title={t("base.optInTitle")}>
+          <span className="flex flex-col gap-2">
+            <span>{t("base.optInText")}</span>
+            <CommandBlock command={ALLOW_BOOTSTRAP_COMMAND} />
+          </span>
+        </Alert>
+      ) : null}
+
+      {stage === "running" ? (
+        <p role="status" className="text-sm">
+          {t(base?.phase === "applying" ? "base.applying" : "base.installing")}
+        </p>
+      ) : null}
+      {stage === "done" ? (
+        <Alert level="ok" title={t("base.done")}>
+          {t("base.doneText")}
+        </Alert>
+      ) : null}
+      {stage === "failed" ? (
+        <Alert level="critical" title={t("base.failed")}>
+          {base?.error || t("base.failedText")}
+        </Alert>
+      ) : null}
+      {base ? <ModuleProgressList base={base} /> : null}
+
+      {waiting ? (
+        <p role="status" className="text-muted text-sm">
+          {t("base.waiting")}
+        </p>
+      ) : null}
+      {launchError ? (
+        <Alert level="warning" title={t("base.notLaunched")}>
+          {t(launchError)}
+        </Alert>
+      ) : null}
+      {refusal && !waiting ? (
+        <Alert level="warning" title={t("base.refused")}>
+          {t(refusal)}
+        </Alert>
+      ) : null}
+
+      {connected && profile && stage !== "notAllowed" && stage !== "running" ? (
+        bootstrap.status === "idle" || bootstrap.status === "loading" ? (
+          <Loading label={t("base.loading")} />
+        ) : bootstrap.status === "error" ? (
+          <Alert level="warning" title={t("base.unavailable")}>
+            {t(bootstrap.message)}
+          </Alert>
+        ) : (
+          <ModulePicker
+            key={cluster.id}
+            catalog={bootstrap.bootstrap.catalog}
+            argocdMemoryBytes={bootstrap.bootstrap.argocdMemoryBytes}
+            profile={profile}
+            initial={initial}
+            actionKey={actionKey}
+            busy={launching || waiting}
+            onLaunch={onLaunch}
+          />
+        )
+      ) : null}
+    </section>
+  );
+}

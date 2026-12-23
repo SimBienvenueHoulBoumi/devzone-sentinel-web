@@ -1,0 +1,41 @@
+import { describe, expect, it, vi } from "vitest";
+import type { ClusterBootstrap } from "@/models";
+import type { ApiClient } from "@/services/http";
+import {
+  getClusterBootstrap,
+  requestClusterBootstrap,
+} from "./bootstrap.service";
+
+function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
+  return { get: vi.fn(), post: vi.fn(), put: vi.fn(), ...overrides };
+}
+
+describe("bootstrap.service", () => {
+  it("reads the catalog of an encoded cluster identifier", async () => {
+    const body: ClusterBootstrap = {
+      catalog: [{ name: "traefik", memoryBytes: 1 }],
+      argocdMemoryBytes: 2,
+      request: null,
+    };
+    const api = fakeApi({ get: vi.fn().mockResolvedValue(body) });
+
+    await expect(getClusterBootstrap("a/b", api)).resolves.toEqual(body);
+    expect(api.get).toHaveBeenCalledWith("/api/clusters/a%2Fb/bootstrap");
+  });
+
+  it("posts the chosen modules and converts the expiration", async () => {
+    const api = fakeApi({
+      post: vi.fn().mockResolvedValue({
+        instructionId: "i1",
+        expiresAt: "2026-12-20T12:01:00Z",
+      }),
+    });
+
+    const request = await requestClusterBootstrap("c1", ["traefik"], api);
+
+    expect(api.post).toHaveBeenCalledWith("/api/clusters/c1/bootstrap", {
+      modules: ["traefik"],
+    });
+    expect(request.expiresAt).toEqual(new Date("2026-12-20T12:01:00Z"));
+  });
+});

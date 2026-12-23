@@ -42,6 +42,16 @@ export class MockApi {
     });
   }
 
+  // État du socle que l'agent de lab-1 rapporte dans ses battements (accord, phase, modules).
+  async setBase(change: {
+    allowed?: boolean;
+    phase?: string;
+    error?: string;
+    modules?: { name: string; sync?: string; health?: string }[];
+  }) {
+    await this.request.post(`${MOCK_URL}/__mock/base`, { data: change });
+  }
+
   // Nombre de flux d'événements en direct ouverts par l'interface.
   async openStreams(): Promise<number> {
     return (await (await this.request.get(`${MOCK_URL}/__mock/streams`)).json())
