@@ -1,0 +1,191 @@
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ClusterBootstrap } from "@/models";
+import {
+  getClusterBootstrap,
+  requestClusterBootstrap,
+} from "@/services/bootstrap.service";
+import { ApiError, ForbiddenError, NotFoundError } from "@/services/http";
+import {
+  bootstrapLaunchMessage,
+  bootstrapLoadMessage,
+} from "./cluster-bootstrap-errors";
+import {
+  BOOTSTRAP_POLL_INTERVAL_MS,
+  useClusterBootstrap,
+} from "./use-cluster-bootstrap";
+
+vi.mock("@/services/bootstrap.service", () => ({
+  getClusterBootstrap: vi.fn(),
+  requestClusterBootstrap: vi.fn(),
+}));
+
+const NOW = new Date("2026-12-20T12:00:00Z");
+
+const CATALOG: ClusterBootstrap = {
+  catalog: [{ name: "traefik", memoryBytes: 256 }],
+  argocdMemoryBytes: 1024,
+  request: null,
+};
+
+function answered(accepted: boolean): ClusterBootstrap {
+  return {
+    ...CATALOG,
+    request: {
+      modules: ["traefik"],
+      actor: "alice",
+      requestedAt: NOW.toISOString(),
+      answered: true,
+      accepted,
+      ...(accepted ? {} : { error: "busy" as const }),
+    },
+  };
+}
+
+const PENDING: ClusterBootstrap = {
+  ...CATALOG,
+  request: { ...answered(true).request!, answered: false, accepted: false },
+};
+
+async function advance(ms: number): Promise<void> {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+}
+
+describe("useClusterBootstrap", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    vi.mocked(getClusterBootstrap).mockReset().mockResolvedValue(CATALOG);
+    vi.mocked(requestClusterBootstrap)
+      .mockReset()
+      .mockResolvedValue({
+        instructionId: "i1",
+        expiresAt: new Date(NOW.getTime() + 60_000),
+      });
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it("stays idle without a selected cluster", () => {
+    const { result } = renderHook(() => useClusterBootstrap(null));
+    expect(result.current.bootstrap.status).toBe("idle");
+    expect(getClusterBootstrap).not.toHaveBeenCalled();
+  });
+
+  it("loads the catalog of the selected cluster", async () => {
+    const { result } = renderHook(() => useClusterBootstrap("c1"));
+    expect(result.current.bootstrap.status).toBe("loading");
+    await advance(0);
+    expect(result.current.bootstrap).toEqual({
+      status: "ready",
+      bootstrap: CATALOG,
+    });
+  });
+
+  it("maps a load failure to a message", async () => {
+    vi.mocked(getClusterBootstrap).mockRejectedValue(new ForbiddenError());
+    const { result } = renderHook(() => useClusterBootstrap("c1"));
+    await advance(0);
+    expect(result.current.bootstrap).toEqual({
+      status: "error",
+      message: "base.errors.loadForbidden",
+    });
+  });
+
+  it("sends the request then polls until the agent answers", async () => {
+    const onAnswered = vi.fn();
+    const { result } = renderHook(() =>
+      useClusterBootstrap("c1", "c1", onAnswered),
+    );
+    await advance(0);
+    vi.mocked(getClusterBootstrap)
+      .mockResolvedValueOnce(PENDING)
+      .mockResolvedValueOnce(answered(true));
+
+    act(() => result.current.launch(["traefik"]));
+    expect(result.current.launching).toBe(true);
+    await advance(0);
+    expect(requestClusterBootstrap).toHaveBeenCalledWith("c1", ["traefik"]);
+    expect(result.current.waiting).toBe(true);
+
+    await advance(BOOTSTRAP_POLL_INTERVAL_MS);
+    expect(result.current.waiting).toBe(true);
+    await advance(BOOTSTRAP_POLL_INTERVAL_MS);
+    expect(result.current.waiting).toBe(false);
+    expect(result.current.bootstrap).toEqual({
+      status: "ready",
+      bootstrap: answered(true),
+    });
+    expect(result.current.launchError).toBeNull();
+    expect(onAnswered).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a refused request with the API code", async () => {
+    vi.mocked(requestClusterBootstrap).mockRejectedValue(
+      new ApiError(409, "conflict", "insufficient_memory"),
+    );
+    const { result } = renderHook(() => useClusterBootstrap("c1"));
+    await advance(0);
+    act(() => result.current.launch(["traefik"]));
+    await advance(0);
+    expect(result.current.waiting).toBe(false);
+    expect(result.current.launchError).toBe("base.errors.insufficientMemory");
+  });
+
+  it("gives up when the instruction expires without an answer", async () => {
+    vi.mocked(requestClusterBootstrap).mockResolvedValue({
+      instructionId: "i1",
+      expiresAt: new Date(NOW.getTime() + BOOTSTRAP_POLL_INTERVAL_MS),
+    });
+    const { result } = renderHook(() => useClusterBootstrap("c1"));
+    await advance(0);
+    vi.mocked(getClusterBootstrap).mockResolvedValue(PENDING);
+    act(() => result.current.launch(["traefik"]));
+    await advance(0);
+    await advance(BOOTSTRAP_POLL_INTERVAL_MS);
+    expect(result.current.waiting).toBe(false);
+    expect(result.current.launchError).toBe("base.errors.timeout");
+  });
+
+  it("starts over for a new selection", async () => {
+    const { result, rerender } = renderHook(
+      ({ key }) => useClusterBootstrap("c1", key),
+      { initialProps: { key: 1 } },
+    );
+    await advance(0);
+    vi.mocked(requestClusterBootstrap).mockRejectedValue(new Error("x"));
+    act(() => result.current.launch(["traefik"]));
+    await advance(0);
+    expect(result.current.launchError).toBe("base.errors.launchFailed");
+
+    rerender({ key: 2 });
+    expect(result.current.launchError).toBeNull();
+    expect(result.current.bootstrap.status).toBe("loading");
+  });
+});
+
+describe("bootstrap error messages", () => {
+  it.each([
+    [new ForbiddenError(), "base.errors.launchForbidden"],
+    [new NotFoundError(), "base.errors.launchUnknown"],
+    [new ApiError(400, "", "invalid_modules"), "base.errors.invalidModules"],
+    [new ApiError(409, "", "profile_unknown"), "base.errors.profileUnknown"],
+    [new ApiError(409, "", "bootstrap_not_allowed"), "base.errors.notAllowed"],
+    [new ApiError(503, ""), "base.errors.launchUnavailable"],
+    [new Error("x"), "base.errors.launchFailed"],
+  ])("maps a launch failure %#", (error, key) => {
+    expect(bootstrapLaunchMessage(error)).toBe(key);
+  });
+
+  it("maps load failures", () => {
+    expect(bootstrapLoadMessage(new ApiError(503, ""))).toBe(
+      "base.errors.loadUnavailable",
+    );
+    expect(bootstrapLoadMessage(new Error("x"))).toBe("base.errors.loadFailed");
+  });
+});

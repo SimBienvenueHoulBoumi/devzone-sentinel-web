@@ -38,9 +38,20 @@ interface Registered {
   stage: AgentStage;
 }
 let registered: Registered[] = [];
+// État du socle de lab-1 rapporté par son agent (/__mock/base) et dernière demande de bootstrap.
+interface BaseState {
+  allowed: boolean;
+  phase?: string;
+  error?: string;
+  modules: { name: string; sync?: string; health?: string }[];
+}
+let base: BaseState = { allowed: false, modules: [] };
+let bootstrapRequest: Record<string, unknown> | null = null;
 
 function clusterList() {
-  const known = scenario.clusterConnected ? data.clusters() : [];
+  const known = scenario.clusterConnected
+    ? data.clusters().map((c) => ({ ...c, base }))
+    : [];
   return [
     ...known,
     ...registered
@@ -98,6 +109,8 @@ async function control(
     calls = [];
     retentionDays = 7;
     registered = [];
+    base = { allowed: false, modules: [] };
+    bootstrapRequest = null;
     return send(res, 200, { ok: true });
   }
   if (path === "/__mock/scenario") {
@@ -115,6 +128,10 @@ async function control(
     if (!cluster) return send(res, 404, { error: "not_found" });
     cluster.stage = stage;
     return send(res, 200, cluster);
+  }
+  if (path === "/__mock/base") {
+    base = { ...base, ...((await readBody(req)) as Partial<BaseState>) };
+    return send(res, 200, base);
   }
   if (path === "/__mock/event") {
     const event = (await readBody(req)) as { id: string };
@@ -233,6 +250,54 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       });
     }
     return send(res, 200, data.audit(id));
+  }
+  const bootstrap = path.match(/^\/api\/clusters\/([^/]+)\/bootstrap$/);
+  if (bootstrap) {
+    if (method === "GET") {
+      return send(res, 200, {
+        ...data.bootstrapCatalog(),
+        request: bootstrapRequest,
+      });
+    }
+    if (!groups.includes("superadmin")) {
+      return send(res, 403, { error: "forbidden" });
+    }
+    const { catalog, argocdMemoryBytes } = data.bootstrapCatalog();
+    const modules = ((body as { modules?: string[] })?.modules ?? []).filter(
+      (name) => typeof name === "string",
+    );
+    if (
+      modules.length === 0 ||
+      modules.some((name) => !catalog.some((m) => m.name === name))
+    ) {
+      return send(res, 400, { error: "invalid_modules" });
+    }
+    if (!base.allowed) {
+      return send(res, 409, { error: "bootstrap_not_allowed" });
+    }
+    const needed = catalog
+      .filter((m) => modules.includes(m.name))
+      .reduce((total, m) => total + m.memoryBytes, argocdMemoryBytes);
+    if (needed > data.clusters()[0].profile.allocatable.memoryBytes) {
+      return send(res, 409, { error: "insufficient_memory" });
+    }
+    // L'agent répond aussitôt et commence : Argo CD puis une Application par module, encore sans état.
+    bootstrapRequest = {
+      modules,
+      actor: "e2e",
+      requestedAt: new Date(data.NOW()).toISOString(),
+      answered: true,
+      accepted: true,
+    };
+    base = {
+      allowed: true,
+      phase: "applying",
+      modules: modules.map((name) => ({ name })),
+    };
+    return send(res, 202, {
+      instructionId: "fedcba9876543210fedcba9876543210",
+      expiresAt: new Date(data.NOW() + 60_000).toISOString(),
+    });
   }
   return send(res, 404, { error: "not_found" });
 }

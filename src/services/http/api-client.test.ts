@@ -36,6 +36,26 @@ describe("createApiClient", () => {
     );
   });
 
+  it("keeps the error code of a refused request", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          jsonResponse(409, { error: "insufficient_memory" }),
+        )
+        .mockResolvedValueOnce(new Response("oops", { status: 500 })),
+    );
+    const client = createApiClient({ baseUrl: "" });
+
+    const refused = await client.post("/api/x", {}).catch((e: unknown) => e);
+    expect(refused).toBeInstanceOf(ApiError);
+    expect(refused).toMatchObject({ status: 409, code: "insufficient_memory" });
+
+    const broken = await client.get("/api/x").catch((e: unknown) => e);
+    expect(broken).toMatchObject({ status: 500, code: undefined });
+  });
+
   it("uses an empty base for a path relative to the same origin", async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, []));
     vi.stubGlobal("fetch", fetchMock);

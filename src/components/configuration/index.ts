@@ -8,6 +8,18 @@ export {
   type ClusterAuditSectionProps,
   type ClusterAuditViewProps,
 } from "./ClusterAuditSection";
+export {
+  ClusterBaseSection,
+  type ClusterBaseSectionProps,
+  type ClusterBaseViewProps,
+} from "./ClusterBaseSection";
+export {
+  anyBaseRunning,
+  baseBudget,
+  baseStage,
+  canSelect,
+  moduleProgress,
+} from "./base-plan";
 export { ClustersSection, type ClustersSectionProps } from "./ClustersSection";
 export { ClustersTable, type ClustersTableProps } from "./ClustersTable";
 export {

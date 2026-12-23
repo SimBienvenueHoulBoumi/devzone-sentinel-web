@@ -68,9 +68,14 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       throw new ValidationError(body.fields ?? []);
     }
     if (!response.ok) {
+      // Pourquoi lire le corps : son code distingue les refus d'un même statut (409 du bootstrap, par exemple).
+      const body = (await response.json().catch(() => ({}))) as {
+        error?: unknown;
+      };
       throw new ApiError(
         response.status,
         `API error (HTTP ${response.status})`,
+        typeof body.error === "string" ? body.error : undefined,
       );
     }
     return (await response.json()) as T;

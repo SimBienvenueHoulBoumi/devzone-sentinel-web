@@ -1,0 +1,31 @@
+import type { AuditRequest, ClusterBootstrap } from "@/models";
+import { createBrowserApiClient, type ApiClient } from "@/services/http";
+import { toAuditRequest } from "./audit.service";
+
+// Path of the bootstrap resource for one cluster, with the identifier encoded once.
+function bootstrapPath(clusterId: string): string {
+  return `/api/clusters/${encodeURIComponent(clusterId)}/bootstrap`;
+}
+
+// Reads the module catalog and the latest bootstrap request (GET /api/clusters/{id}/bootstrap).
+export async function getClusterBootstrap(
+  clusterId: string,
+  api: ApiClient = createBrowserApiClient(),
+): Promise<ClusterBootstrap> {
+  return api.get<ClusterBootstrap>(bootstrapPath(clusterId));
+}
+
+// Asks the connected agent to install Argo CD and the chosen modules (POST, superadmin).
+// The answer has the same shape as an audit request: instruction identifier and expiration.
+export async function requestClusterBootstrap(
+  clusterId: string,
+  modules: string[],
+  api: ApiClient = createBrowserApiClient(),
+): Promise<AuditRequest> {
+  return toAuditRequest(
+    await api.post<{ instructionId: string; expiresAt: string }>(
+      bootstrapPath(clusterId),
+      { modules },
+    ),
+  );
+}

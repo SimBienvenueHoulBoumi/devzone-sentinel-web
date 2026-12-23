@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivitySettingsSection,
+  anyBaseRunning,
   ClustersSection,
 } from "@/components/configuration";
 import { AccessDenied, Loading } from "@/components/common";
 import { SupervisionHeader, StaleAlert } from "@/components/supervision";
 import { Alert } from "@/components/ui";
-import { useClusterAudit, usePolling } from "@/hooks";
+import { useClusterAudit, useClusterBootstrap, usePolling } from "@/hooks";
 import type { MessageKey } from "@/i18n";
 import { useI18n } from "@/i18n/provider";
 import { getClusters } from "@/services/clusters.service";
@@ -21,6 +22,8 @@ import { ConnectClusterModal } from "./ConnectClusterModal";
 
 // Période d'actualisation de la liste des clusters : assez courte pour voir un agent qui se connecte.
 export const CLUSTERS_REFRESH_INTERVAL_MS = 10_000;
+// Pendant une installation du socle, la liste se rafraîchit plus vite pour suivre les modules en direct.
+export const CLUSTERS_BOOTSTRAP_REFRESH_INTERVAL_MS = 3_000;
 
 // Chargement des clusters : défini hors du composant, il reste stable d'un rendu à l'autre.
 function loadClusters() {
@@ -73,9 +76,16 @@ async function saveActivityRetention(days: number): Promise<MessageKey | null> {
 // Pourquoi pas de logique métier : tri, format et états vivent dans components/configuration.
 export function ConfigurationView() {
   const { t } = useI18n();
+  const [bootstrapRunning, setBootstrapRunning] = useState(false);
   const clusters = usePolling(loadClusters, {
-    intervalMs: CLUSTERS_REFRESH_INTERVAL_MS,
+    intervalMs: bootstrapRunning
+      ? CLUSTERS_BOOTSTRAP_REFRESH_INTERVAL_MS
+      : CLUSTERS_REFRESH_INTERVAL_MS,
   });
+  const running = anyBaseRunning(clusters.data ?? undefined);
+  if (running !== bootstrapRunning) {
+    setBootstrapRunning(running);
+  }
   const [connecting, setConnecting] = useState(false);
   const [selectedClusterId, setSelectedClusterId] = useState<string | null>(
     null,
@@ -87,6 +97,12 @@ export function ConfigurationView() {
   );
   // Load the audit for the open drawer; polling stops when the drawer closes.
   const audit = useClusterAudit(selectedCluster?.id ?? null, selectionRevision);
+  // Load the base catalog for the open drawer; progress itself comes with the cluster list.
+  const bootstrap = useClusterBootstrap(
+    selectedCluster?.id ?? null,
+    selectionRevision,
+    clusters.refresh,
+  );
   const retention = useActivityRetention();
   // Pourquoi stables : la modale les lit dans un effet, qui ne doit pas se relancer à chaque rendu.
   const openConnect = useCallback(() => setConnecting(true), []);
@@ -128,6 +144,13 @@ export function ConfigurationView() {
             waiting: audit.waiting,
             launchError: audit.launchError,
             onLaunch: audit.launch,
+          }}
+          base={{
+            bootstrap: bootstrap.bootstrap,
+            launching: bootstrap.launching,
+            waiting: bootstrap.waiting,
+            launchError: bootstrap.launchError,
+            onLaunch: bootstrap.launch,
           }}
         />
       ) : clusters.error ? (
