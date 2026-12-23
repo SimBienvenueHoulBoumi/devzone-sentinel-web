@@ -42,10 +42,13 @@ describe("groupLinks", () => {
   });
 
   it("puts links without group in the unnamed group, listed last", () => {
-    const groups = groupLinks([link("Sans", ""), link("Avec", "Tools")]);
+    const groups = groupLinks([
+      link("Ungrouped", ""),
+      link("Grouped", "Tools"),
+    ]);
 
     expect(groups.map((g) => g.name)).toEqual(["Tools", UNGROUPED_LABEL]);
-    expect(groups[1].links[0].name).toBe("Sans");
+    expect(groups[1].links[0].name).toBe("Ungrouped");
   });
 
   it("returns an empty list without links", () => {

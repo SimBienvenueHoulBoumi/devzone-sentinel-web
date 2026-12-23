@@ -190,7 +190,9 @@ describe("AppDetailPage", () => {
     expect(
       screen.getByRole("heading", { name: "api", level: 1 }),
     ).toBeDefined();
-    expect(screen.getByText("Espace de noms : shop")).toBeDefined();
+    expect(
+      screen.getByText(t("appDetail.namespace", { value: "shop" })),
+    ).toBeDefined();
     // Pourquoi getAll : l'état apparaît dans la pastille de l'en-tête et dans les faits de la vue Vue.
     expect(screen.getAllByText(t("apps.facts.failing")).length).toBeGreaterThan(
       0,
@@ -250,7 +252,7 @@ describe("AppDetailPage", () => {
     vi.mocked(getApps).mockResolvedValue([APP]);
     vi.mocked(getHistory).mockResolvedValue([]);
     vi.mocked(getEvents).mockResolvedValue([
-      event("2", "shop/api", "Deployment en erreur : CrashLoopBackOff"),
+      event("2", "shop/api", "Deployment failing: CrashLoopBackOff"),
       event("1", "node-1", "Node saturated"),
     ]);
 
@@ -260,7 +262,7 @@ describe("AppDetailPage", () => {
     );
 
     expect(
-      await screen.findByText("Deployment en erreur : CrashLoopBackOff"),
+      await screen.findByText("Deployment failing: CrashLoopBackOff"),
     ).toBeDefined();
     expect(screen.queryByText("Node saturated")).toBeNull();
   });

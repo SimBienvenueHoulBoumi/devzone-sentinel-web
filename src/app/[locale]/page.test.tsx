@@ -77,7 +77,7 @@ const ALERT: PlatformEventRecord = {
   kind: "app_unhealthy",
   severity: "critical",
   subject: "data/base",
-  message: "Deployment en erreur : CrashLoopBackOff",
+  message: "Deployment failing: CrashLoopBackOff",
 };
 
 describe("HomePage", () => {
@@ -151,7 +151,7 @@ describe("HomePage", () => {
       ),
     ).toBeDefined();
     expect(
-      await screen.findByText("Deployment en erreur : CrashLoopBackOff"),
+      await screen.findByText("Deployment failing: CrashLoopBackOff"),
     ).toBeDefined();
     const table = await screen.findByRole("table", {
       name: t("apps.failingTitle"),
@@ -166,7 +166,7 @@ describe("HomePage", () => {
     const errors = screen.getByText(t("apps.failingTitle"), {
       selector: "p",
     }).parentElement;
-    expect(errors?.textContent).toBe("Erreurs1");
+    expect(errors?.textContent).toBe(`${t("apps.failingTitle")}1`);
     expect(within(errors as HTMLElement).getByText("1").className).toContain(
       "text-critical",
     );
@@ -194,7 +194,7 @@ describe("HomePage", () => {
       id: "44",
       subject: "web/front",
       time: new Date("2026-12-16T10:20:00Z"),
-      message: "Deployment en erreur : OOMKilled",
+      message: "Deployment failing: OOMKilled",
     };
     vi.mocked(getAccess).mockResolvedValue({
       canPortal: true,
@@ -212,7 +212,7 @@ describe("HomePage", () => {
     render(await HomePage({ params: Promise.resolve({ locale: "fr" }) }));
 
     expect(
-      await screen.findByText("Deployment en erreur : OOMKilled"),
+      await screen.findByText("Deployment failing: OOMKilled"),
     ).toBeDefined();
     expect(screen.queryByText(ALERT.message)).toBeNull();
   });
@@ -240,7 +240,7 @@ describe("HomePage", () => {
     const errors = screen.getByText(t("apps.failingTitle"), {
       selector: "p",
     }).parentElement;
-    expect(errors?.textContent).toBe("Erreurs0");
+    expect(errors?.textContent).toBe(`${t("apps.failingTitle")}0`);
     expect(
       within(errors as HTMLElement).getByText("0").className,
     ).not.toContain("text-critical");
