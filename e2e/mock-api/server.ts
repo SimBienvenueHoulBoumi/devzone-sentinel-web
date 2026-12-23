@@ -68,6 +68,8 @@ function clusterList() {
           lastSeen: seen ? new Date().toISOString() : null,
           kubeVersion: inventory ? "v1.34.1" : "",
           nodes: inventory ? [{ name: `${r.name}-node`, ready: true }] : [],
+          // Premier inventaire reçu : profil détecté et socle rapporté, comme lab-1 (parcours complet).
+          ...(inventory ? { profile: data.clusters()[0].profile, base } : {}),
         };
       }),
   ];
