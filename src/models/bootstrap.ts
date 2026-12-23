@@ -32,6 +32,19 @@ export interface ClusterBase {
 export interface BaseModule {
   name: string;
   memoryBytes: number;
+  // Modules à installer avec lui ; absent d'une plateforme antérieure aux dépendances.
+  requires?: string[];
+  // Vrai si le module publie une adresse sous le domaine choisi (<module>.<domaine>).
+  needsDomain?: boolean;
+}
+
+// Émetteur de certificats proposé : ClusterIssuer autosigné de cert-manager.
+export type BaseIssuer = "selfsigned";
+
+// Options d'une demande de bootstrap, signées avec la liste des modules.
+export interface BootstrapOptions {
+  domain?: string;
+  issuer?: BaseIssuer;
 }
 
 // Refus possibles de l'agent à une demande de bootstrap.
@@ -40,6 +53,8 @@ export type BootstrapRefusal = "not_allowed" | "invalid_modules" | "busy";
 // Dernière demande de bootstrap et réponse de l'agent (answered faux tant qu'il n'a pas répondu).
 export interface BootstrapRequestInfo {
   modules: string[];
+  domain?: string;
+  issuer?: BaseIssuer;
   actor: string;
   requestedAt: string;
   answered: boolean;

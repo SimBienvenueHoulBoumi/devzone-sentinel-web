@@ -180,7 +180,22 @@ export const fr = {
       "cloudnative-pg": "Bases PostgreSQL gérées dans le cluster.",
       kyverno: "Règles de sécurité appliquées aux déploiements.",
       harbor: "Registre d'images privé.",
+      zitadel: "Authentification unique (SSO) des services.",
+      nexus: "Dépôt d'artefacts (Maven, npm, PyPI…).",
     },
+    requires: "Installe aussi : {modules}",
+    domain: "Domaine",
+    domainHint:
+      "Les modules publient leur adresse sous ce domaine (ex. zitadel.{example}).",
+    domainInvalid:
+      "Nom DNS en minuscules, au moins deux parties (ex. devzone.example.org).",
+    selfSigned: "Certificats autosignés",
+    selfSignedHint:
+      "cert-manager délivre des certificats autosignés pour les adresses publiées. Exige cert-manager.",
+    requestDomain: "Domaine demandé : {domain}",
+    adminSecretsTitle: "Accès d'administration",
+    adminSecretsText:
+      "Les mots de passe sont générés dans le cluster et ne passent jamais par la plateforme. Lisez-les depuis une machine qui y a accès :",
     doesNotFit: "Mémoire allouable insuffisante pour ce module.",
     budget: "{needed} demandés sur {available} allouables (Argo CD compris).",
     prepare: "Préparer le socle",
@@ -240,6 +255,8 @@ export const fr = {
       notAllowed: "Le propriétaire du cluster n'a pas donné son accord.",
       insufficientMemory:
         "La mémoire allouable du cluster ne suffit pas pour ce choix.",
+      invalidDomain:
+        "Le domaine est manquant ou invalide pour les modules choisis.",
       timeout:
         "L'agent n'a pas répondu avant l'expiration de la demande. Vérifiez qu'il est connecté, puis réessayez.",
     },

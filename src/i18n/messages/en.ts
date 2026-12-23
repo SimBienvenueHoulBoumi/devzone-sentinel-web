@@ -177,7 +177,22 @@ export const en: Messages = {
       "cloudnative-pg": "PostgreSQL databases managed in the cluster.",
       kyverno: "Security rules enforced on deployments.",
       harbor: "Private image registry.",
+      zitadel: "Single sign-on (SSO) for the services.",
+      nexus: "Artifact repository (Maven, npm, PyPI…).",
     },
+    requires: "Also installs: {modules}",
+    domain: "Domain",
+    domainHint:
+      "Modules publish their address under this domain (e.g. zitadel.{example}).",
+    domainInvalid:
+      "Lowercase DNS name with at least two parts (e.g. devzone.example.org).",
+    selfSigned: "Self-signed certificates",
+    selfSignedHint:
+      "cert-manager issues self-signed certificates for the published addresses. Requires cert-manager.",
+    requestDomain: "Requested domain: {domain}",
+    adminSecretsTitle: "Administration access",
+    adminSecretsText:
+      "Passwords are generated in the cluster and never go through the platform. Read them from a machine with access to it:",
     doesNotFit: "Not enough allocatable memory for this module.",
     budget:
       "{needed} requested out of {available} allocatable (Argo CD included).",
@@ -238,6 +253,7 @@ export const en: Messages = {
       notAllowed: "The cluster owner has not given consent.",
       insufficientMemory:
         "The cluster's allocatable memory is not enough for this choice.",
+      invalidDomain: "The domain is missing or invalid for the chosen modules.",
       timeout:
         "The agent did not answer before the request expired. Check that it is connected, then try again.",
     },
