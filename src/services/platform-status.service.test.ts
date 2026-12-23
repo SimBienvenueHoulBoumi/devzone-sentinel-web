@@ -27,7 +27,7 @@ function app(name: string, healthy: boolean): AppState {
 }
 
 describe("computePlatformStatus", () => {
-  it("est sain quand toutes les applications le sont", () => {
+  it("is healthy when all applications are", () => {
     expect(computePlatformStatus([app("a", true), app("b", true)])).toEqual({
       level: "healthy",
       unhealthyCount: 0,
@@ -35,13 +35,13 @@ describe("computePlatformStatus", () => {
     });
   });
 
-  it("passe en attention dès une application en défaut", () => {
+  it("moves to warning from one failing application", () => {
     expect(computePlatformStatus([app("a", true), app("b", false)]).level).toBe(
       "warning",
     );
   });
 
-  it("passe en critique à partir de trois applications en défaut", () => {
+  it("moves to critical from three failing applications", () => {
     const apps = [
       app("a", false),
       app("b", false),
@@ -56,7 +56,7 @@ describe("computePlatformStatus", () => {
     });
   });
 
-  it("reste en attention avec deux applications en défaut", () => {
+  it("stays in warning with two failing applications", () => {
     expect(
       computePlatformStatus([app("a", false), app("b", false)]).level,
     ).toBe("warning");
@@ -75,7 +75,7 @@ describe("getPlatformStatus", () => {
     });
   });
 
-  it("calcule l'état à partir de GET /api/apps", async () => {
+  it("computes the state from GET /api/apps", async () => {
     get.mockResolvedValue([app("a", true), app("b", false)]);
 
     const status = await getPlatformStatus();
@@ -84,19 +84,19 @@ describe("getPlatformStatus", () => {
     expect(status.level).toBe("warning");
   });
 
-  it("renvoie unknown quand l'API refuse l'accès (403)", async () => {
+  it("returns unknown when the API refuses access (403)", async () => {
     get.mockRejectedValue(new ForbiddenError(403));
 
     expect(await getPlatformStatus()).toEqual(UNKNOWN_PLATFORM_STATUS);
   });
 
-  it("renvoie critical quand l'API est en erreur", async () => {
+  it("returns critical when the API fails", async () => {
     get.mockRejectedValue(new ApiError(500, "Erreur de l'API (HTTP 500)"));
 
     expect((await getPlatformStatus()).level).toBe("critical");
   });
 
-  it("laisse remonter une erreur qui ne vient pas de l'API", async () => {
+  it("lets an error not coming from the API go through", async () => {
     get.mockRejectedValue(new Error("configuration"));
 
     await expect(getPlatformStatus()).rejects.toThrow("configuration");

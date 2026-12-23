@@ -1,3 +1,5 @@
+import type { MessageKey } from "@/i18n";
+
 // Audit contract returned by devzone-sentinel (GET /api/clusters/{id}/audit).
 export type AuditCheckId =
   | "image-without-tag"
@@ -50,4 +52,4 @@ export type ClusterAuditState =
   | { status: "loading" }
   | { status: "empty" }
   | { status: "ready"; report: ClusterAudit }
-  | { status: "error"; message: string };
+  | { status: "error"; message: MessageKey };

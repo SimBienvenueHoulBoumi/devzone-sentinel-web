@@ -1,5 +1,8 @@
+"use client";
+
 import { StatusBadge } from "@/components/ui";
-import { formatNumber, gaugeLevel } from "./metrics-format";
+import { useI18n } from "@/i18n/provider";
+import { formatMetricValue, gaugeLevel } from "./metrics-format";
 
 // Props de la jauge : nom de la ressource et pourcentage courant (null si inconnu).
 export interface ResourceGaugeProps {
@@ -11,6 +14,7 @@ export interface ResourceGaugeProps {
 // Pourquoi role="meter" : un lecteur d'écran annonce la valeur et son échelle, pas seulement une barre décorative.
 // Pourquoi la largeur en style : la longueur de la barre est une donnée, Tailwind ne peut pas la générer à l'exécution.
 export function ResourceGauge({ label, percent }: ResourceGaugeProps) {
+  const { t, locale } = useI18n();
   const clamped = percent === null ? 0 : Math.min(Math.max(percent, 0), 100);
   return (
     <div className="flex flex-col gap-2">
@@ -25,7 +29,9 @@ export function ResourceGauge({ label, percent }: ResourceGaugeProps) {
         aria-valuemax={100}
         aria-valuenow={percent === null ? undefined : Math.round(clamped)}
         aria-valuetext={
-          percent === null ? "Valeur inconnue" : `${formatNumber(clamped)} %`
+          percent === null
+            ? t("supervision.unknownValue")
+            : formatMetricValue(clamped, "percent", locale)
         }
         className="bg-line h-2 w-full overflow-hidden rounded-full"
       >
@@ -35,7 +41,7 @@ export function ResourceGauge({ label, percent }: ResourceGaugeProps) {
         />
       </div>
       <p className="text-2xl font-semibold tabular-nums">
-        {percent === null ? "—" : `${formatNumber(clamped)} %`}
+        {percent === null ? "—" : formatMetricValue(clamped, "percent", locale)}
       </p>
     </div>
   );

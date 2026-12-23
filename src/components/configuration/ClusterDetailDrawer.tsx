@@ -1,6 +1,7 @@
 "use client";
 
 import { Drawer, EmptyState, StatusBadge } from "@/components/ui";
+import { useI18n } from "@/i18n/provider";
 import type { Cluster } from "@/models";
 import {
   ClusterAuditSection,
@@ -34,6 +35,7 @@ export function ClusterDetailDrawer({
   onClose,
   audit = DEFAULT_AUDIT,
 }: ClusterDetailDrawerProps) {
+  const { t } = useI18n();
   return (
     <Drawer
       open={cluster !== undefined}
@@ -43,31 +45,31 @@ export function ClusterDetailDrawer({
       {cluster ? (
         <div className="flex flex-col gap-6">
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm">
-            <dt className="text-muted">Identifiant</dt>
+            <dt className="text-muted">{t("clusters.id")}</dt>
             <dd>
               <code className="break-all">{cluster.id}</code>
             </dd>
-            <dt className="text-muted">Environnement</dt>
+            <dt className="text-muted">{t("clusters.environment")}</dt>
             <dd>{cluster.environment}</dd>
-            <dt className="text-muted">État</dt>
+            <dt className="text-muted">{t("clusters.state")}</dt>
             <dd>
               <StatusBadge
                 level={clusterStatusView(cluster.status).level}
-                label={clusterStatusView(cluster.status).label}
+                label={t(clusterStatusView(cluster.status).labelKey)}
               />
             </dd>
-            <dt className="text-muted">Version Kubernetes</dt>
-            <dd>{cluster.kubeVersion || "Inconnue"}</dd>
-            <dt className="text-muted">Dernier contact</dt>
-            <dd>{formatLastSeen(cluster.lastSeen, now)}</dd>
+            <dt className="text-muted">{t("clusters.kubeVersion")}</dt>
+            <dd>{cluster.kubeVersion || t("clusters.unknownVersion")}</dd>
+            <dt className="text-muted">{t("clusters.lastContact")}</dt>
+            <dd>{formatLastSeen(cluster.lastSeen, now, t)}</dd>
           </dl>
 
           <section className="flex flex-col gap-3">
-            <h3 className="text-base font-semibold">Nœuds</h3>
+            <h3 className="text-base font-semibold">{t("clusters.nodes")}</h3>
             {cluster.nodes.length === 0 ? (
               <EmptyState
-                title="Aucun nœud remonté"
-                description="Les nœuds apparaissent dès que l'agent se connecte."
+                title={t("clusters.noNode")}
+                description={t("clusters.noNodeText")}
               />
             ) : (
               <ul className="divide-line flex flex-col divide-y text-sm">
@@ -78,9 +80,12 @@ export function ClusterDetailDrawer({
                   >
                     <span className="break-all">{node.name}</span>
                     {node.ready ? (
-                      <StatusBadge level="ok" label="Prêt" />
+                      <StatusBadge level="ok" label={t("clusters.ready")} />
                     ) : (
-                      <StatusBadge level="critical" label="Non prêt" />
+                      <StatusBadge
+                        level="critical"
+                        label={t("clusters.notReady")}
+                      />
                     )}
                   </li>
                 ))}

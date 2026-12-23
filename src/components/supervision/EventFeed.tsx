@@ -1,4 +1,8 @@
+"use client";
+
 import { EmptyState, StatusBadge, type StatusLevel } from "@/components/ui";
+import type { MessageKey } from "@/i18n";
+import { useI18n } from "@/i18n/provider";
 import type { PlatformEventRecord, StreamStatus } from "@/models";
 import { EventSubject } from "./EventSubject";
 import { KIND_LABELS, SEVERITY_LEVEL } from "./event-format";
@@ -19,11 +23,11 @@ export interface EventFeedProps {
 // Pourquoi un tableau de correspondances : l'état de connexion se lit sans deviner à partir de la couleur.
 const STATUS_DISPLAY: Record<
   StreamStatus,
-  { level: StatusLevel; label: string }
+  { level: StatusLevel; labelKey: MessageKey }
 > = {
-  connected: { level: "ok", label: "Flux en direct" },
-  connecting: { level: "unknown", label: "Connexion en cours" },
-  disconnected: { level: "critical", label: "Flux coupé, reconnexion" },
+  connected: { level: "ok", labelKey: "events.live" },
+  connecting: { level: "unknown", labelKey: "events.connecting" },
+  disconnected: { level: "critical", labelKey: "events.disconnected" },
 };
 
 // Fil d'événements : état de la connexion, puis chaque événement avec sa gravité (icône et mot), sa date et son message.
@@ -32,22 +36,26 @@ export function EventFeed({
   events,
   status,
   now,
-  emptyTitle = "Aucun événement",
-  emptyDescription = "Les événements apparaissent ici dès que la plateforme en signale un.",
+  emptyTitle,
+  emptyDescription,
 }: EventFeedProps) {
+  const { t, locale } = useI18n();
   const display = STATUS_DISPLAY[status];
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-muted">Connexion :</span>
-        <StatusBadge level={display.level} label={display.label} />
+        <span className="text-muted">{t("events.connection")}</span>
+        <StatusBadge level={display.level} label={t(display.labelKey)} />
       </div>
       {events.length === 0 ? (
-        <EmptyState title={emptyTitle} description={emptyDescription} />
+        <EmptyState
+          title={emptyTitle ?? t("events.none")}
+          description={emptyDescription ?? t("events.noneText")}
+        />
       ) : (
         <ol
           role="log"
-          aria-label="Fil des événements"
+          aria-label={t("events.feed")}
           aria-live="polite"
           className="divide-line flex flex-col divide-y"
         >
@@ -55,16 +63,18 @@ export function EventFeed({
             <li key={event.id} className="flex flex-col gap-1 py-3 text-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge level={SEVERITY_LEVEL[event.severity]} />
-                <span className="font-medium">{KIND_LABELS[event.kind]}</span>
+                <span className="font-medium">
+                  {t(KIND_LABELS[event.kind])}
+                </span>
                 <span className="text-muted">
                   <EventSubject subject={event.subject} />
                 </span>
                 <time
                   dateTime={event.time.toISOString()}
-                  title={formatExactDate(event.time)}
+                  title={formatExactDate(event.time, locale)}
                   className="text-muted ml-auto tabular-nums"
                 >
-                  {formatRelativeTime(event.time, now)}
+                  {formatRelativeTime(event.time, now, locale)}
                 </time>
               </div>
               <p>{event.message}</p>

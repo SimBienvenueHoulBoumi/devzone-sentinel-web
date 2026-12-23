@@ -1,5 +1,6 @@
 // Droits : ce que chaque rôle voit, et ce qui lui est refusé.
 import { expect, openAccountMenu, test } from "../support/fixtures.ts";
+import { t } from "../support/i18n.ts";
 
 const SUPERVISION_PAGES = [
   "/applications",
@@ -13,8 +14,11 @@ test.describe("portal role", () => {
 
   test("navigation offers only the portal pages", async ({ page }) => {
     await page.goto("/");
-    const nav = page.getByRole("navigation", { name: "Navigation principale" });
-    await expect(nav.getByRole("link")).toHaveText(["Accueil", "Services"]);
+    const nav = page.getByRole("navigation", { name: t("nav.main") });
+    await expect(nav.getByRole("link")).toHaveText([
+      t("nav.home"),
+      t("nav.services"),
+    ]);
   });
 
   test("home shows the services without supervision panels", async ({
@@ -22,14 +26,16 @@ test.describe("portal role", () => {
   }) => {
     await page.goto("/");
     await expect(
-      page.getByRole("heading", { level: 1, name: "Accueil" }),
+      page.getByRole("heading", { level: 1, name: t("nav.home") }),
     ).toBeVisible();
-    await expect(page.getByRole("region", { name: "Services" })).toBeVisible();
     await expect(
-      page.getByRole("region", { name: "État de la plateforme" }),
+      page.getByRole("region", { name: t("nav.services") }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: t("home.platformState") }),
     ).toHaveCount(0);
     await expect(
-      page.getByRole("region", { name: "Dernières alertes" }),
+      page.getByRole("region", { name: t("home.latestAlerts") }),
     ).toHaveCount(0);
   });
 
@@ -37,21 +43,25 @@ test.describe("portal role", () => {
     test(`supervision page ${path} is denied`, async ({ page }) => {
       await page.goto(path);
       await expect(
-        page.getByRole("heading", { level: 1, name: "Accès refusé" }),
+        page.getByRole("heading", { level: 1, name: t("common.accessDenied") }),
       ).toBeVisible();
-      await expect(
-        page.getByText(
-          "Vous n'avez pas les droits nécessaires pour consulter cette page.",
-        ),
-      ).toBeVisible();
+      await expect(page.getByText(t("common.accessDeniedText"))).toBeVisible();
     });
   }
 
   test("account menu lists the session rights", async ({ page }) => {
     await page.goto("/");
     await openAccountMenu(page);
-    await expect(page.getByText("Services : accordé")).toBeVisible();
-    await expect(page.getByText("Supervision : refusée")).toBeVisible();
+    await expect(
+      page.getByText(
+        t("topbar.servicesRight", { state: t("topbar.grantedM") }),
+      ),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        t("topbar.supervisionRight", { state: t("topbar.deniedF") }),
+      ),
+    ).toBeVisible();
   });
 });
 
@@ -60,28 +70,36 @@ test.describe("superadmin role", () => {
 
   test("navigation offers every page", async ({ page }) => {
     await page.goto("/");
-    const nav = page.getByRole("navigation", { name: "Navigation principale" });
+    const nav = page.getByRole("navigation", { name: t("nav.main") });
     await expect(nav.getByRole("link")).toHaveText([
-      "Accueil",
-      "Services",
-      "Applications",
-      "Ressources",
-      "Activité",
-      "Configuration",
+      t("nav.home"),
+      t("nav.services"),
+      t("nav.applications"),
+      t("appDetail.tabResources"),
+      t("nav.activity"),
+      t("nav.configuration"),
     ]);
   });
 
   test("account menu grants both rights", async ({ page }) => {
     await page.goto("/");
     await openAccountMenu(page);
-    await expect(page.getByText("Services : accordé")).toBeVisible();
-    await expect(page.getByText("Supervision : accordée")).toBeVisible();
+    await expect(
+      page.getByText(
+        t("topbar.servicesRight", { state: t("topbar.grantedM") }),
+      ),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        t("topbar.supervisionRight", { state: t("topbar.grantedF") }),
+      ),
+    ).toBeVisible();
   });
 
   test("the API receives the groups set by the SSO", async ({ page, mock }) => {
     await page.goto("/applications");
     await expect(
-      page.getByRole("table", { name: "Applications supervisées" }),
+      page.getByRole("table", { name: t("apps.caption") }),
     ).toBeVisible();
     const apps = (await mock.calls()).filter(
       (call) => call.path === "/api/apps",
@@ -100,13 +118,11 @@ test.describe("no role", () => {
   }) => {
     await page.goto("/");
     await expect(
-      page.getByRole("heading", { level: 1, name: "Connecter votre cluster" }),
+      page.getByRole("heading", { level: 1, name: t("setup.title") }),
     ).toBeVisible();
+    await expect(page.getByText(t("setup.configRequiredText"))).toBeVisible();
     await expect(
-      page.getByText("Un administrateur doit la configurer."),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("form", { name: "Connecter un cluster" }),
+      page.getByRole("form", { name: t("clusters.connect") }),
     ).toHaveCount(0);
   });
 });

@@ -24,7 +24,7 @@ function record(id: number): PlatformEventRecord {
     kind: "info",
     severity: "info",
     subject: "node-1",
-    message: `événement ${id}`,
+    message: `event ${id}`,
   };
 }
 
@@ -46,13 +46,13 @@ function captureStream() {
 }
 
 describe("mergeEvents", () => {
-  it("retire les doublons et trie du plus récent au plus ancien", () => {
+  it("removes duplicates and sorts newest first", () => {
     const merged = mergeEvents([record(3), record(1)], [record(2), record(3)]);
 
     expect(merged.map((event) => event.id)).toEqual(["3", "2", "1"]);
   });
 
-  it("ne garde que les EVENT_BUFFER_SIZE derniers événements", () => {
+  it("keeps only the last EVENT_BUFFER_SIZE events", () => {
     const incoming = Array.from({ length: EVENT_BUFFER_SIZE + 5 }, (_, index) =>
       record(index + 1),
     );
@@ -74,7 +74,7 @@ describe("useEventStream", () => {
     cleanup();
   });
 
-  it("amorce le fil avec l'existant puis ajoute les événements du flux", async () => {
+  it("seeds the feed with existing events then adds the stream events", async () => {
     vi.mocked(getEvents).mockResolvedValue([record(2), record(1)]);
     const stream = captureStream();
     const { result } = renderHook(() => useEventStream());
@@ -90,7 +90,7 @@ describe("useEventStream", () => {
     ]);
   });
 
-  it("signale la déconnexion puis la reconnexion", async () => {
+  it("reports the disconnection then the reconnection", async () => {
     vi.mocked(getEvents).mockResolvedValue([]);
     const stream = captureStream();
     const { result } = renderHook(() => useEventStream());
@@ -106,7 +106,7 @@ describe("useEventStream", () => {
     expect(result.current.status).toBe("connected");
   });
 
-  it("ne garde jamais plus de 200 événements", async () => {
+  it("never keeps more than 200 events", async () => {
     vi.mocked(getEvents).mockResolvedValue([]);
     const stream = captureStream();
     const { result } = renderHook(() => useEventStream());
@@ -120,7 +120,7 @@ describe("useEventStream", () => {
     expect(result.current.events[0].id).toBe(String(EVENT_BUFFER_SIZE + 10));
   });
 
-  it("ne duplique pas un événement rejoué après une reconnexion", async () => {
+  it("does not duplicate an event replayed after a reconnection", async () => {
     vi.mocked(getEvents).mockResolvedValue([]);
     const stream = captureStream();
     const { result } = renderHook(() => useEventStream());
@@ -133,7 +133,7 @@ describe("useEventStream", () => {
     expect(result.current.events.map((event) => event.id)).toEqual(["5"]);
   });
 
-  it("passe en accès refusé quand l'API refuse l'amorce", async () => {
+  it("switches to access denied when the API refuses the seed", async () => {
     vi.mocked(getEvents).mockRejectedValue(new ForbiddenError());
     captureStream();
     const { result } = renderHook(() => useEventStream());
@@ -143,7 +143,7 @@ describe("useEventStream", () => {
     expect(result.current.forbidden).toBe(true);
   });
 
-  it("ferme le flux au démontage", () => {
+  it("closes the stream on unmount", () => {
     vi.mocked(getEvents).mockResolvedValue([]);
     const stream = captureStream();
     const { unmount } = renderHook(() => useEventStream());

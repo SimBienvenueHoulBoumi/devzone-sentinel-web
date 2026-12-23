@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Button, Panel } from "@/components/ui";
+import { useI18n } from "@/i18n/provider";
 import type { Cluster } from "@/models";
 import type { ClusterAuditViewProps } from "./ClusterAuditSection";
 import { ClusterDetailDrawer } from "./ClusterDetailDrawer";
@@ -30,6 +31,7 @@ export function ClustersSection({
   onCloseCluster,
   audit,
 }: ClustersSectionProps) {
+  const { t } = useI18n();
   const [internalSelectedId, setInternalSelectedId] = useState<string | null>(
     null,
   );
@@ -43,11 +45,11 @@ export function ClustersSection({
 
   return (
     <Panel
-      title="Clusters"
+      title={t("clusters.title")}
       actions={
         <Button size="sm" onClick={onConnect}>
           <Plus aria-hidden="true" size={16} />
-          Connecter un cluster
+          {t("clusters.connect")}
         </Button>
       }
     >

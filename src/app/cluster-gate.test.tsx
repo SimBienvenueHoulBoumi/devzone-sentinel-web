@@ -11,6 +11,7 @@ import { createRegistration, getClusters } from "@/services/clusters.service";
 import { getSetupStatus } from "@/services/setup.service";
 import { REGISTRATION_POLL_INTERVAL_MS } from "@/hooks";
 import { CONNECTED_HOLD_MS, ClusterGate } from "./cluster-gate";
+import { t } from "@/i18n/testing";
 
 const refresh = vi.fn();
 
@@ -69,9 +70,7 @@ function setConnected(connected: boolean): void {
 // Clique sur « Générer la commande » du formulaire, avec le nom prérempli.
 async function generate(): Promise<void> {
   await act(async () => {
-    fireEvent.click(
-      screen.getByRole("button", { name: "Générer la commande" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: t("setup.generate") }));
   });
 }
 
@@ -95,28 +94,26 @@ describe("ClusterGate", () => {
     vi.restoreAllMocks();
   });
 
-  it("attend l'agent après la commande, puis affiche le succès et ouvre la console", async () => {
+  it("waits for the agent after the command, then shows the success and opens the console", async () => {
     vi.mocked(createRegistration).mockImplementation(async () =>
       issue(60_000, "r1"),
     );
     render(<ClusterGate canRegister={true} />);
 
     await generate();
-    expect(
-      screen.getByText("Ce jeton n'est affiché qu'une fois"),
-    ).toBeDefined();
-    expect(screen.getByText("En attente de l'agent…")).toBeDefined();
+    expect(screen.getByText(t("setup.tokenOnce"))).toBeDefined();
+    expect(screen.getByText(t("setup.waitingAgent"))).toBeDefined();
 
     setConnected(true);
     await advance(REGISTRATION_POLL_INTERVAL_MS);
-    expect(screen.getByText("Cluster connecté")).toBeDefined();
+    expect(screen.getByText(t("setup.connected"))).toBeDefined();
     expect(refresh).not.toHaveBeenCalled();
 
     await advance(CONNECTED_HOLD_MS);
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
-  it("passe à l'expiration, puis génère une nouvelle commande", async () => {
+  it("moves to expired, then generates a new command", async () => {
     vi.mocked(createRegistration)
       .mockResolvedValueOnce(issue(10_000, "r1"))
       .mockResolvedValueOnce(issue(60_000, "r2"));
@@ -124,13 +121,11 @@ describe("ClusterGate", () => {
     await generate();
 
     await advance(10_000);
-    expect(screen.getByText("Commande expirée")).toBeDefined();
+    expect(screen.getByText(t("setup.expired"))).toBeDefined();
     expect(screen.queryByText(/jeton-r1/)).toBeNull();
 
     await act(async () => {
-      fireEvent.click(
-        screen.getByRole("button", { name: "Générer une nouvelle commande" }),
-      );
+      fireEvent.click(screen.getByRole("button", { name: t("setup.renew") }));
     });
 
     expect(createRegistration).toHaveBeenCalledTimes(2);
@@ -138,13 +133,11 @@ describe("ClusterGate", () => {
       name: "devzone",
       environment: "dev",
     });
-    expect(
-      screen.getByText("Ce jeton n'est affiché qu'une fois"),
-    ).toBeDefined();
+    expect(screen.getByText(t("setup.tokenOnce"))).toBeDefined();
     expect(screen.getByText(/--token jeton-r2/)).toBeDefined();
   });
 
-  it("ne garde pas le jeton une fois l'écran quitté", async () => {
+  it("does not keep the token once the screen is left", async () => {
     const setItem = vi.spyOn(Storage.prototype, "setItem");
     vi.mocked(createRegistration).mockResolvedValue(issue(60_000, "r1"));
     const first = render(<ClusterGate canRegister={true} />);
@@ -156,21 +149,17 @@ describe("ClusterGate", () => {
 
     expect(screen.queryByText(/jeton-r1/)).toBeNull();
     expect(
-      screen.getByRole("button", { name: "Générer la commande" }),
+      screen.getByRole("button", { name: t("setup.generate") }),
     ).toBeDefined();
     expect(setItem).not.toHaveBeenCalled();
   });
 
-  it("n'affiche aux autres rôles qu'un message, sans formulaire", () => {
+  it("shows other roles only a message, without a form", () => {
     render(<ClusterGate canRegister={false} />);
 
+    expect(screen.getByText(t("setup.configRequiredText"))).toBeDefined();
     expect(
-      screen.getByText(
-        "La plateforme n'est connectée à aucun cluster. Un administrateur doit la configurer.",
-      ),
-    ).toBeDefined();
-    expect(
-      screen.queryByRole("button", { name: "Générer la commande" }),
+      screen.queryByRole("button", { name: t("setup.generate") }),
     ).toBeNull();
   });
 });

@@ -1,8 +1,9 @@
 // Activité : chronologie des événements et des réparations, filtres, et arrivée d'un événement en direct.
 import { expect, test } from "../support/fixtures.ts";
+import { t } from "../support/i18n.ts";
 
 const timeline = (page: import("@playwright/test").Page) =>
-  page.getByRole("log", { name: "Chronologie de l'activité" });
+  page.getByRole("log", { name: t("activity.timeline") });
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/activite");
@@ -13,29 +14,40 @@ test("events and repairs share one timeline, newest first", async ({
   page,
 }) => {
   const items = timeline(page).getByRole("listitem");
-  await expect(items.first()).toContainText("Réparation");
-  await expect(items.nth(1)).toContainText("Application en erreur");
-  await expect(items.last()).toContainText("restart (essai) : ok — NotReady");
+  await expect(items.first()).toContainText(t("activity.repair"));
+  await expect(items.nth(1)).toContainText(t("events.kinds.app_unhealthy"));
+  await expect(items.last()).toContainText(
+    t("activity.repairLine", {
+      action: "restart",
+      dryRun: t("activity.dryRun"),
+      result: "ok",
+      reason: "NotReady",
+    }),
+  );
 });
 
 test("type filter keeps events or repairs", async ({ page }) => {
-  const type = page.getByRole("tablist", { name: "Filtrer par type" });
-  await type.getByRole("tab", { name: "Réparations" }).click();
+  const type = page.getByRole("tablist", { name: t("activity.filterType") });
+  await type.getByRole("tab", { name: t("activity.typeRepairs") }).click();
   await expect(timeline(page).getByRole("listitem")).toHaveCount(2);
-  await type.getByRole("tab", { name: "Événements" }).click();
+  await type.getByRole("tab", { name: t("activity.typeEvents") }).click();
   await expect(timeline(page).getByRole("listitem")).toHaveCount(3);
-  await type.getByRole("tab", { name: "Tout" }).click();
+  await type.getByRole("tab", { name: t("activity.typeAll") }).click();
   await expect(timeline(page).getByRole("listitem")).toHaveCount(5);
 });
 
 test("severity filter keeps one level", async ({ page }) => {
-  const severity = page.getByRole("tablist", { name: "Filtrer par gravité" });
-  await severity.getByRole("tab", { name: "Critique" }).click();
+  const severity = page.getByRole("tablist", {
+    name: t("activity.filterSeverity"),
+  });
+  await severity.getByRole("tab", { name: t("tone.critical") }).click();
   await expect(timeline(page).getByRole("listitem")).toHaveCount(1);
   await expect(timeline(page)).toContainText("CrashLoopBackOff");
-  await severity.getByRole("tab", { name: "Attention" }).click();
+  await severity.getByRole("tab", { name: t("tone.warning") }).click();
   await expect(timeline(page).getByRole("listitem")).toHaveCount(1);
-  await expect(timeline(page)).toContainText("Saturation");
+  await expect(timeline(page)).toContainText(
+    t("events.kinds.saturation_start"),
+  );
 });
 
 test("an event pushed by the API appears without reloading", async ({
@@ -53,7 +65,7 @@ test("an event pushed by the API appears without reloading", async ({
     kind: "app_recovered",
     severity: "info",
     subject: "boutique/panier",
-    message: "Application rétablie",
+    message: t("events.kinds.app_recovered"),
   });
-  await expect(timeline(page)).toContainText("Application rétablie");
+  await expect(timeline(page)).toContainText(t("events.kinds.app_recovered"));
 });

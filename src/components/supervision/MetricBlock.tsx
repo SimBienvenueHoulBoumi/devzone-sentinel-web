@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Alert } from "@/components/ui";
 import { Loading } from "@/components/common";
+import { useI18n } from "@/i18n/provider";
 
 // État minimal d'une donnée à afficher : valeur reçue (ou null) et erreur de la dernière tentative.
 // Pourquoi une forme structurelle : tout état de rafraîchissement la respecte sans que le composant dépende d'un hook.
@@ -23,16 +24,16 @@ export function MetricBlock<T>({
   label,
   children,
 }: MetricBlockProps<T>) {
+  const { t } = useI18n();
   if (state.data !== null) {
     return <>{children(state.data)}</>;
   }
   if (state.error) {
     return (
-      <Alert level="critical" title={`${label} : indisponible`}>
-        Les données ne peuvent pas être lues pour le moment. Réessayez plus
-        tard.
+      <Alert level="critical" title={t("supervision.unavailable", { label })}>
+        {t("supervision.unavailableText")}
       </Alert>
     );
   }
-  return <Loading label={`Chargement : ${label}`} />;
+  return <Loading label={t("supervision.loadingLabel", { label })} />;
 }

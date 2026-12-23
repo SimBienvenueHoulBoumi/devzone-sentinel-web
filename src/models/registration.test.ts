@@ -2,34 +2,34 @@ import { describe, expect, it } from "vitest";
 import { validateRegistration, type ClusterEnvironment } from "./index";
 
 describe("validateRegistration", () => {
-  it("accepte un nom en minuscules avec tirets, sans erreur", () => {
+  it("accepts a lowercase name with hyphens, without error", () => {
     expect(
       validateRegistration({ name: "devzone-dev", environment: "dev" }),
     ).toEqual({});
   });
 
-  it("ignore les espaces en bordure du nom", () => {
+  it("ignores spaces around the name", () => {
     expect(
       validateRegistration({ name: "  devzone  ", environment: "recette" }),
     ).toEqual({});
   });
 
-  it("refuse un nom vide ou composé d'espaces", () => {
+  it("refuses an empty or blank name", () => {
     expect(
       validateRegistration({ name: "   ", environment: "dev" }).name,
     ).toBeDefined();
   });
 
   it.each(["Dev Zone", "devZone", "-dev", "dev-", "dev_zone", "dév"])(
-    "refuse le nom « %s »",
+    "refuses the name “%s”",
     (name) => {
       expect(validateRegistration({ name, environment: "prod" }).name).toBe(
-        "Utilisez 63 caractères au plus : minuscules, chiffres et tirets, sans tiret au début ni à la fin.",
+        "registration.errors.nameFormat",
       );
     },
   );
 
-  it("accepte exactement 63 caractères et refuse 64", () => {
+  it("accepts exactly 63 characters and refuses 64", () => {
     expect(
       validateRegistration({ name: "a".repeat(63), environment: "dev" }),
     ).toEqual({});
@@ -38,12 +38,12 @@ describe("validateRegistration", () => {
     ).toBeDefined();
   });
 
-  it("refuse un environnement hors des trois valeurs du contrat", () => {
+  it("refuses an environment outside the three contract values", () => {
     const errors = validateRegistration({
       name: "devzone",
       environment: "staging" as ClusterEnvironment,
     });
-    expect(errors.environment).toBe("Choisissez un environnement.");
+    expect(errors.environment).toBe("registration.errors.environmentRequired");
     expect(errors.name).toBeUndefined();
   });
 });

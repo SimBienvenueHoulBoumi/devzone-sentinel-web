@@ -2,6 +2,8 @@
 
 import { useMemo, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { Panel } from "@/components/ui";
+import type { Locale } from "@/i18n";
+import { useI18n } from "@/i18n/provider";
 import type { MetricSeries, MetricUnit } from "@/models";
 import {
   CHART_SIZE,
@@ -65,6 +67,7 @@ function buildEndLabels(
   series: MetricSeries[],
   domain: ChartDomain,
   unit: MetricUnit,
+  locale: Locale,
 ): EndLabel[] {
   const candidates = labeledIndexes(
     series.map(latestValue),
@@ -77,7 +80,7 @@ function buildEndLabels(
     const [lastX, lastY] = projectPoint(last[0], last[1], domain);
     const text = formatSeriesLabel(
       seriesName(series[index]),
-      formatMetricValue(last[1], unit),
+      formatMetricValue(last[1], unit, locale),
     );
     return [{ index, text, width: labelWidth(text), lastX, lastY }];
   });
@@ -107,6 +110,7 @@ export function ResourceChart({
   series,
   periodLabel,
 }: ResourceChartProps) {
+  const { t, locale } = useI18n();
   const domain = computeDomain(series, unit);
   const times = useMemo(() => sampleTimes(series), [series]);
   // Pourquoi un index et non un instant : le clavier avance pas à pas dans les instants existants.
@@ -114,10 +118,10 @@ export function ResourceChart({
   const [hoveredSeries, setHoveredSeries] = useState<number | null>(null);
 
   const summaries = series.flatMap((item): SeriesSummary[] => {
-    const summary = summarizeSeries(item, unit);
+    const summary = summarizeSeries(item, unit, locale);
     return summary ? [summary] : [];
   });
-  const labels = domain ? buildEndLabels(series, domain, unit) : [];
+  const labels = domain ? buildEndLabels(series, domain, unit, locale) : [];
 
   const cursorTime = cursor !== null ? times[cursor] : undefined;
   const tooltip =
@@ -132,7 +136,7 @@ export function ResourceChart({
                   {
                     key: index,
                     name: seriesName(item),
-                    value: formatMetricValue(point[1], unit),
+                    value: formatMetricValue(point[1], unit, locale),
                   },
                 ]
               : [];
@@ -196,10 +200,7 @@ export function ResourceChart({
               {/* Alternative textuelle : dernière valeur, minimum et maximum de chaque série. */}
               <desc>
                 {summaries
-                  .map(
-                    (summary) =>
-                      `${summary.name} : actuelle ${summary.last}, minimum ${summary.min}, maximum ${summary.max}`,
-                  )
+                  .map((summary) => t("charts.summary", { ...summary }))
                   .join(". ")}
               </desc>
               {/* Graduations de l'axe Y : bas, milieu et haut de l'échelle. */}
@@ -222,7 +223,7 @@ export function ResourceChart({
                         dominantBaseline="middle"
                         className="fill-muted text-xs"
                       >
-                        {formatMetricValue(value, unit)}
+                        {formatMetricValue(value, unit, locale)}
                       </text>
                     </g>
                   );
@@ -239,7 +240,7 @@ export function ResourceChart({
                     textAnchor={value === domain.xMin ? "start" : "end"}
                     className="fill-muted text-xs"
                   >
-                    {formatChartTime(value)}
+                    {formatChartTime(value, locale)}
                   </text>
                 );
               })}
@@ -328,7 +329,9 @@ export function ResourceChart({
                       : "translateX(8px)",
                 }}
               >
-                <p className="font-medium">{formatChartTime(tooltip.time)}</p>
+                <p className="font-medium">
+                  {formatChartTime(tooltip.time, locale)}
+                </p>
                 {tooltip.rows.map((row) => (
                   <p key={row.key} className="flex justify-between gap-4">
                     <span>{row.name}</span>
@@ -340,7 +343,7 @@ export function ResourceChart({
           </div>
         ) : (
           <p className="text-muted text-sm">
-            Aucune donnée sur la période ({periodLabel}).
+            {t("charts.noData", { period: periodLabel })}
           </p>
         )}
       </div>

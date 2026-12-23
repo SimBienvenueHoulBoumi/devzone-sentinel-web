@@ -11,6 +11,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useI18n } from "@/i18n/provider";
 import { TONE_META, type StatusLevel } from "./tones";
 
 // Niveaux possibles d'une notification ; les mêmes que pour les alertes, sans « inconnu ».
@@ -49,6 +50,7 @@ export function autoDismisses(tone: ToastTone): boolean {
 // Fournisseur des notifications : gère la pile et rend la zone annoncée aux lecteurs d'écran.
 // Pourquoi une zone aria-live toujours présente : une région ajoutée au même moment que le message n'est pas toujours annoncée.
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const nextId = useRef(0);
 
@@ -71,7 +73,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         role="region"
-        aria-label="Notifications"
+        aria-label={t("common.notifications")}
         aria-live="polite"
         className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-full max-w-sm flex-col gap-2"
       >
@@ -92,6 +94,7 @@ interface ToastCardProps {
 // Carte d'une notification : disparaît seule pour les succès et infos, reste sinon.
 // Pourquoi le minuteur est dans un effet : il est annulé dès que la carte se démonte, pour éviter une fermeture fantôme.
 function ToastCard({ toast, onDismiss }: ToastCardProps) {
+  const { t } = useI18n();
   const { id, tone, title, message } = toast;
 
   useEffect(() => {
@@ -116,7 +119,9 @@ function ToastCard({ toast, onDismiss }: ToastCardProps) {
       />
       <div className="min-w-0 flex-1">
         <p className="font-semibold">
-          <span className="sr-only">{meta.label} : </span>
+          <span className="sr-only">
+            {t("tone.prefix", { tone: t(meta.labelKey) })}
+          </span>
           {title}
         </p>
         {message ? <p className="mt-1 text-sm">{message}</p> : null}
@@ -124,7 +129,7 @@ function ToastCard({ toast, onDismiss }: ToastCardProps) {
       <button
         type="button"
         onClick={() => onDismiss(id)}
-        aria-label="Fermer la notification"
+        aria-label={t("common.closeNotification")}
         className="text-muted hover:bg-mist hover:text-graphite focus-visible:outline-signal rounded-md p-1 focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         <X aria-hidden="true" size={16} />
@@ -138,9 +143,7 @@ function ToastCard({ toast, onDismiss }: ToastCardProps) {
 export function useToast(): ToastContextValue {
   const context = useContext(ToastContext);
   if (!context) {
-    throw new Error(
-      "useToast doit être utilisé à l'intérieur de ToastProvider.",
-    );
+    throw new Error("useToast must be used inside ToastProvider.");
   }
   return context;
 }

@@ -107,7 +107,7 @@ export function usePolling<T>(
         }
         // Pourquoi garder data : l'échec passager ne doit pas effacer ce que l'utilisateur voit déjà.
         const error =
-          cause instanceof Error ? cause : new Error("Erreur inconnue");
+          cause instanceof Error ? cause : new Error("Unknown error");
         setSnapshot((previous) => ({
           ...(previous.key === key ? previous : emptySnapshot<T>(key)),
           error,

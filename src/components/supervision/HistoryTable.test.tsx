@@ -2,13 +2,14 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { HistoryRecord } from "@/models";
 import { HistoryTable } from "./HistoryTable";
+import { t } from "@/i18n/testing";
 
 // Entrée d'historique de test : seul le résultat et le mode essai varient d'un cas à l'autre.
 function record(result: string, dryRun = false): HistoryRecord {
   return {
     time: new Date("2026-12-16T10:00:00Z"),
     namespace: "web",
-    name: result === "échec" ? "base" : "front",
+    name: result === "failed" ? "base" : "front",
     kind: "Deployment",
     action: "restart",
     reason: "crashloop",
@@ -27,25 +28,25 @@ describe("HistoryTable", () => {
     cleanup();
   });
 
-  it("marque les actions d'essai comme telles", () => {
-    render(<HistoryTable entries={[record("réussi", true)]} />);
+  it("marks dry-run actions as such", () => {
+    render(<HistoryTable entries={[record("ok", true)]} />);
 
-    expect(screen.getByText("essai")).toBeDefined();
+    expect(screen.getByText(t("history.dryRun"))).toBeDefined();
   });
 
-  it("filtre par résultat à partir des onglets", () => {
-    render(<HistoryTable entries={[record("réussi"), record("échec")]} />);
+  it("filters by result from the tabs", () => {
+    render(<HistoryTable entries={[record("ok"), record("failed")]} />);
     expect(bodyRows()).toHaveLength(2);
 
-    fireEvent.click(screen.getByRole("tab", { name: "échec" }));
+    fireEvent.click(screen.getByRole("tab", { name: "failed" }));
 
     expect(bodyRows()).toHaveLength(1);
     expect(screen.getByText("web/base")).toBeDefined();
   });
 
-  it("affiche un état vide quand l'historique est vide", () => {
+  it("shows an empty state when the history is empty", () => {
     render(<HistoryTable entries={[]} />);
 
-    expect(screen.getByText("Aucune réparation enregistrée")).toBeDefined();
+    expect(screen.getByText(t("history.none"))).toBeDefined();
   });
 });

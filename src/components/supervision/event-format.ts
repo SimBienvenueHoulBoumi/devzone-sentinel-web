@@ -1,15 +1,16 @@
 import type { StatusLevel } from "@/components/ui";
+import type { MessageKey } from "@/i18n";
 import type { EventKind, EventSeverity, PlatformEventRecord } from "@/models";
 
 // Libellés français des genres d'événements, affichés à côté du message.
 // Pourquoi une table : chaque genre a un seul libellé, et un genre inconnu retombe sur « Information » sans casser l'affichage.
-export const KIND_LABELS: Record<EventKind, string> = {
-  saturation_start: "Saturation",
-  saturation_end: "Fin de saturation",
-  app_unhealthy: "Application en erreur",
-  app_recovered: "Application rétablie",
-  repair: "Réparation",
-  info: "Information",
+export const KIND_LABELS: Record<EventKind, MessageKey> = {
+  saturation_start: "events.kinds.saturation_start",
+  saturation_end: "events.kinds.saturation_end",
+  app_unhealthy: "events.kinds.app_unhealthy",
+  app_recovered: "events.kinds.app_recovered",
+  repair: "events.kinds.repair",
+  info: "events.kinds.info",
 };
 
 // Niveau d'état correspondant à chaque gravité ; la pastille affiche l'icône et le mot de ce niveau.

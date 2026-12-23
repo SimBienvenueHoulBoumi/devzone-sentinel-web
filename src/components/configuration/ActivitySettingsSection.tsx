@@ -1,7 +1,9 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type SubmitEvent } from "react";
 import { Button, Panel } from "@/components/ui";
+import type { MessageKey } from "@/i18n";
+import { useI18n } from "@/i18n/provider";
 
 // Bornes du délai, identiques à celles de la sentinelle : au-delà de dix ans, « Ne jamais supprimer » convient.
 const MIN_DAYS = 1;
@@ -12,7 +14,8 @@ const MAX_DAYS = 3650;
 export interface ActivitySettingsSectionProps {
   retentionDays: number | null;
   canEdit: boolean;
-  onSave: (days: number) => Promise<void>;
+  // Renvoie null si l'enregistrement a réussi, sinon la clé du message d'échec à afficher.
+  onSave: (days: number) => Promise<MessageKey | null>;
 }
 
 // Classe des champs, alignée sur les autres formulaires de l'interface.
@@ -26,6 +29,7 @@ export function ActivitySettingsSection({
   canEdit,
   onSave,
 }: ActivitySettingsSectionProps) {
+  const { t, tp } = useI18n();
   const daysId = useId();
   const neverId = useId();
   const initialNever = retentionDays === 0;
@@ -37,17 +41,17 @@ export function ActivitySettingsSection({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
-  const help = "Une alerte encore ouverte n'est jamais supprimée.";
+  const help = t("settings.help");
 
   if (!canEdit) {
     return (
-      <Panel title="Activité">
+      <Panel title={t("settings.title")}>
         <p className="text-sm">
           {retentionDays === null
-            ? "Réservé aux administrateurs."
+            ? t("settings.adminOnly")
             : retentionDays === 0
-              ? "Les activités résolues ne sont jamais supprimées. Réservé aux administrateurs."
-              : `Les activités résolues sont supprimées après ${retentionDays} jours. Réservé aux administrateurs.`}
+              ? t("settings.neverReadOnly")
+              : tp("settings.daysReadOnly", retentionDays)}
         </p>
         <p className="text-muted mt-1 text-sm">{help}</p>
       </Panel>
@@ -55,7 +59,7 @@ export function ActivitySettingsSection({
   }
 
   // Valide les bornes côté navigateur, puis enregistre ; une 422 de l'API est affichée sous le champ.
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaved(false);
     const value = never ? 0 : Number(days);
@@ -63,31 +67,31 @@ export function ActivitySettingsSection({
       !never &&
       (!Number.isInteger(value) || value < MIN_DAYS || value > MAX_DAYS)
     ) {
-      setError(`Nombre de jours attendu, de ${MIN_DAYS} à ${MAX_DAYS}.`);
+      setError(t("settings.range", { min: MIN_DAYS, max: MAX_DAYS }));
       return;
     }
     setError(null);
     setSaving(true);
     try {
-      await onSave(value);
-      setSaved(true);
-    } catch (e) {
-      setError(
-        e instanceof Error && e.message
-          ? e.message
-          : "Enregistrement impossible pour le moment. Réessayez plus tard.",
-      );
+      const failure = await onSave(value);
+      if (failure) {
+        setError(t(failure));
+      } else {
+        setSaved(true);
+      }
+    } catch {
+      setError(t("settings.failed"));
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <Panel title="Activité">
+    <Panel title={t("settings.title")}>
       <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
         <div className="flex flex-col gap-1">
           <label htmlFor={daysId} className="font-medium">
-            Conserver les activités résolues (jours)
+            {t("settings.days")}
           </label>
           <input
             id={daysId}
@@ -108,7 +112,7 @@ export function ActivitySettingsSection({
             checked={never}
             onChange={(e) => setNever(e.target.checked)}
           />
-          <label htmlFor={neverId}>Ne jamais supprimer</label>
+          <label htmlFor={neverId}>{t("settings.never")}</label>
         </div>
         <p className="text-muted text-sm">{help}</p>
         {error ? (
@@ -118,12 +122,12 @@ export function ActivitySettingsSection({
         ) : null}
         {saved ? (
           <p role="status" className="text-sm">
-            Réglage enregistré.
+            {t("settings.saved")}
           </p>
         ) : null}
         <div>
           <Button type="submit" loading={saving}>
-            Enregistrer
+            {t("settings.save")}
           </Button>
         </div>
       </form>

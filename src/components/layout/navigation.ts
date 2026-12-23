@@ -7,6 +7,7 @@ import {
   Settings,
   type LucideIcon,
 } from "lucide-react";
+import type { MessageKey, Translator } from "@/i18n";
 
 // Droits utiles à la navigation : seuls deux booléens, fournis par l'application (la vérification reste côté API).
 export interface NavRights {
@@ -20,7 +21,8 @@ export type NavRight = "portal" | "supervise";
 // Entrée de navigation : libellé, icône, droit requis et lien.
 export interface NavEntry {
   id: string;
-  label: string;
+  // Clé du libellé dans les dictionnaires : le texte dépend de la langue de la page.
+  labelKey: MessageKey;
   icon: LucideIcon;
   right: NavRight;
   href: string;
@@ -31,35 +33,35 @@ export interface NavEntry {
 export const NAV_ENTRIES: NavEntry[] = [
   {
     id: "home",
-    label: "Accueil",
+    labelKey: "nav.home",
     icon: Home,
     right: "portal",
     href: "/",
   },
   {
     id: "services",
-    label: "Services",
+    labelKey: "nav.services",
     icon: LayoutGrid,
     right: "portal",
     href: "/services",
   },
   {
     id: "applications",
-    label: "Applications",
+    labelKey: "nav.applications",
     icon: Boxes,
     right: "supervise",
     href: "/applications",
   },
   {
     id: "resources",
-    label: "Ressources",
+    labelKey: "nav.resources",
     icon: Activity,
     right: "supervise",
     href: "/ressources",
   },
   {
     id: "activity",
-    label: "Activité",
+    labelKey: "nav.activity",
     icon: History,
     right: "supervise",
     href: "/activite",
@@ -67,7 +69,7 @@ export const NAV_ENTRIES: NavEntry[] = [
   {
     // Dernière entrée : la configuration est un réglage, pas une tâche courante.
     id: "configuration",
-    label: "Configuration",
+    labelKey: "nav.configuration",
     icon: Settings,
     right: "supervise",
     href: "/configuration",
@@ -98,13 +100,14 @@ export function isEntryActive(href: string, pathname: string): boolean {
 // Pourquoi vide par défaut : une page inconnue n'a pas de fil d'Ariane inventé.
 export function getBreadcrumbs(
   pathname: string,
+  t: Translator["t"],
 ): { label: string; href?: string }[] {
   const entry = NAV_ENTRIES.find((item) => item.href === pathname);
   if (!entry) {
     return [];
   }
   if (entry.href === "/") {
-    return [{ label: entry.label }];
+    return [{ label: t(entry.labelKey) }];
   }
-  return [{ label: "Accueil", href: "/" }, { label: entry.label }];
+  return [{ label: t("nav.home"), href: "/" }, { label: t(entry.labelKey) }];
 }

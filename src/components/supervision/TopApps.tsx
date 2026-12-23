@@ -2,6 +2,7 @@
 
 import { EmptyState, Panel, Table, type TableColumn } from "@/components/ui";
 import type { MetricSeries, MetricUnit } from "@/models";
+import { useI18n } from "@/i18n/provider";
 import { formatMetricValue } from "./metrics-format";
 import {
   buildTopAppRows,
@@ -31,14 +32,15 @@ export function TopApps({
   memoryUnit,
   limit = TOP_APPS_LIMIT,
 }: TopAppsProps) {
+  const { t, locale } = useI18n();
   const rows = buildTopAppRows(cpuSeries, memorySeries).slice(0, limit);
 
   if (rows.length === 0) {
     return (
-      <Panel title="Applications les plus gourmandes">
+      <Panel title={t("topApps.title")}>
         <EmptyState
-          title="Aucune application mesurée"
-          description="Les mesures apparaissent dès que metrics-server fournit des données."
+          title={t("topApps.none")}
+          description={t("topApps.noneText")}
         />
       </Panel>
     );
@@ -47,7 +49,7 @@ export function TopApps({
   const columns: TableColumn<TopAppRow>[] = [
     {
       key: "application",
-      header: "Application",
+      header: t("topApps.application"),
       cell: (row) => {
         const path = topAppDetailPath(`${row.namespace}/${row.name}`);
         return path ? (
@@ -62,19 +64,19 @@ export function TopApps({
     },
     {
       key: "namespace",
-      header: "Namespace",
+      header: t("topApps.namespace"),
       cell: (row) => row.namespace,
       sortValue: (row) => row.namespace,
     },
     {
       key: "cpu",
-      header: "CPU",
+      header: t("topApps.cpu"),
       cell: (row) =>
         row.cpuLast === null ? (
           <span className="text-muted">—</span>
         ) : (
           <span className="tabular-nums">
-            {formatMetricValue(row.cpuLast, cpuUnit)}
+            {formatMetricValue(row.cpuLast, cpuUnit, locale)}
           </span>
         ),
       sortValue: (row) => row.cpuLast ?? -Infinity,
@@ -82,13 +84,13 @@ export function TopApps({
     },
     {
       key: "memory",
-      header: "Mémoire",
+      header: t("topApps.memory"),
       cell: (row) =>
         row.memoryLast === null ? (
           <span className="text-muted">—</span>
         ) : (
           <span className="tabular-nums">
-            {formatMetricValue(row.memoryLast, memoryUnit)}
+            {formatMetricValue(row.memoryLast, memoryUnit, locale)}
           </span>
         ),
       sortValue: (row) => row.memoryLast ?? -Infinity,
@@ -97,14 +99,14 @@ export function TopApps({
   ];
 
   return (
-    <Panel title="Applications les plus gourmandes">
+    <Panel title={t("topApps.title")}>
       <Table
-        caption="Classement des applications par consommation CPU"
+        caption={t("topApps.caption")}
         columns={columns}
         rows={rows}
         getRowKey={(row) => `${row.namespace}/${row.name}`}
-        emptyTitle="Aucune application mesurée"
-        emptyDescription="Les mesures apparaissent dès que metrics-server fournit des données."
+        emptyTitle={t("topApps.none")}
+        emptyDescription={t("topApps.noneText")}
       />
     </Panel>
   );

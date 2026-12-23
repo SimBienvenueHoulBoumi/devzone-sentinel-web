@@ -2,6 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { MetricSeries } from "@/models";
 import { TopApps } from "./TopApps";
+import { t } from "@/i18n/testing";
 
 function series(name: string, points: [number, number][]): MetricSeries {
   return { labels: { scope: "app", name }, points };
@@ -12,7 +13,7 @@ describe("TopApps", () => {
     cleanup();
   });
 
-  it("affiche un tableau : application, namespace, CPU, mémoire", () => {
+  it("shows a table: application, namespace, CPU, memory", () => {
     const cpu: MetricSeries[] = [series("shop/front", [[1767229200, 250]])];
     const memory: MetricSeries[] = [
       series("shop/front", [[1767229200, 1024 * 1024 * 512]]),
@@ -33,7 +34,7 @@ describe("TopApps", () => {
     expect(screen.getByText("512 Mio")).toBeDefined();
   });
 
-  it("lie le nom de l'application à sa page de détail", () => {
+  it("links the application name to its detail page", () => {
     const cpu: MetricSeries[] = [series("shop/front", [[1767229200, 250]])];
     const memory: MetricSeries[] = [];
 
@@ -51,7 +52,7 @@ describe("TopApps", () => {
     expect(link.getAttribute("href")).toBe("/applications/shop/front");
   });
 
-  it("trie par CPU décroissant", () => {
+  it("sorts by CPU, highest first", () => {
     const cpu: MetricSeries[] = [
       series("app/a", [[1767229200, 100]]),
       series("app/b", [[1767229200, 300]]),
@@ -72,7 +73,7 @@ describe("TopApps", () => {
     expect(links.map((link) => link.textContent)).toEqual(["b", "c", "a"]);
   });
 
-  it("affiche un état vide quand aucune application n'est mesurée", () => {
+  it("shows an empty state when no application is measured", () => {
     render(
       <TopApps
         cpuSeries={[]}
@@ -82,6 +83,6 @@ describe("TopApps", () => {
       />,
     );
 
-    expect(screen.getByText("Aucune application mesurée")).toBeDefined();
+    expect(screen.getByText(t("topApps.none"))).toBeDefined();
   });
 });

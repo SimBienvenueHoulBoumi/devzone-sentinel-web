@@ -1,4 +1,5 @@
 import type { StatusLevel } from "@/components/ui";
+import type { Translator } from "@/i18n";
 import type { PlatformStatus } from "@/models";
 
 // Correspondance entre l'état de la plateforme et le niveau visuel de la pastille.
@@ -14,16 +15,21 @@ export const PLATFORM_TONE: Record<
 
 // Libellé de la pastille globale, avec le décompte quand il est connu.
 // Pourquoi le décompte : « 2/9 en défaut » donne l'ampleur sans ouvrir la supervision.
-export function platformLabel(platform: PlatformStatus): string {
-  const counts =
-    platform.total > 0
-      ? ` (${platform.unhealthyCount}/${platform.total} en défaut)`
-      : "";
+export function platformLabel(
+  platform: PlatformStatus,
+  t: Translator["t"],
+): string {
   if (platform.level === "healthy") {
-    return "Plateforme saine";
+    return t("platform.healthy");
   }
-  if (platform.level === "warning") {
-    return `Plateforme dégradée${counts}`;
-  }
-  return `Plateforme critique${counts}`;
+  const label = t(
+    platform.level === "warning" ? "platform.warning" : "platform.critical",
+  );
+  return platform.total > 0
+    ? t("platform.counts", {
+        label,
+        unhealthy: platform.unhealthyCount,
+        total: platform.total,
+      })
+    : label;
 }

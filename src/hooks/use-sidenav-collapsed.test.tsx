@@ -35,13 +35,13 @@ describe("useSidenavCollapsed", () => {
     vi.unstubAllGlobals();
   });
 
-  it("démarre déplié sans préférence enregistrée", () => {
+  it("starts expanded without a saved preference", () => {
     const { result } = renderHook(() => useSidenavCollapsed());
 
     expect(result.current[0]).toBe(false);
   });
 
-  it("enregistre le repli et le retrouve au montage suivant", () => {
+  it("saves the collapsed state and finds it again on the next mount", () => {
     const first = renderHook(() => useSidenavCollapsed());
     act(() => {
       first.result.current[1]();

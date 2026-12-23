@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import nextConfig from "../next.config";
 
 describe("redirects", () => {
-  it("déclare les redirections permanentes des anciens chemins", async () => {
+  it("declares the permanent redirects of the old paths", async () => {
     const redirects = await nextConfig.redirects?.();
 
     expect(redirects).toEqual([

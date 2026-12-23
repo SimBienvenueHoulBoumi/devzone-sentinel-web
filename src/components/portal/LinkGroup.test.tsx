@@ -6,7 +6,7 @@ import { LinkGroup } from "./LinkGroup";
 const links: Link[] = [
   {
     name: "Grafana",
-    description: "Métriques",
+    description: "Metrics",
     group: "Outils",
     url: "https://grafana.example.com",
   },
@@ -23,7 +23,7 @@ describe("LinkGroup", () => {
     cleanup();
   });
 
-  it("affiche le titre du groupe et un lien par service", () => {
+  it("shows the group title and one link per service", () => {
     render(<LinkGroup name="Outils" links={links} />);
 
     expect(
@@ -37,7 +37,7 @@ describe("LinkGroup", () => {
     );
   });
 
-  it("annonce que le lien ouvre un nouvel onglet dans son nom accessible", () => {
+  it("announces in its accessible name that the link opens a new tab", () => {
     render(<LinkGroup name="Outils" links={links.slice(0, 1)} />);
 
     expect(

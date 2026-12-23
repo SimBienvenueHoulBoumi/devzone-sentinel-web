@@ -53,7 +53,7 @@ describe("useMetrics", () => {
     vi.useRealTimers();
   });
 
-  it("charge au montage puis rafraîchit toutes les 30 s", async () => {
+  it("loads on mount then refreshes every 30 s", async () => {
     const { result } = renderHook(() => useMetrics(QUERY));
 
     await advance(0);
@@ -65,7 +65,7 @@ describe("useMetrics", () => {
     expect(getMetrics).toHaveBeenLastCalledWith(QUERY);
   });
 
-  it("met en pause quand l'onglet est caché", async () => {
+  it("pauses when the tab is hidden", async () => {
     renderHook(() => useMetrics(QUERY));
     await advance(0);
 
@@ -75,7 +75,7 @@ describe("useMetrics", () => {
     expect(getMetrics).toHaveBeenCalledTimes(1);
   });
 
-  it("recharge tout de suite quand la période change et n'affiche plus l'ancienne", async () => {
+  it("reloads at once when the period changes and no longer shows the old one", async () => {
     const sixHours: MetricsQuery = { ...QUERY, range: "6h", step: "5m" };
     const { result, rerender } = renderHook(
       ({ query }: { query: MetricsQuery }) => useMetrics(query),
@@ -95,7 +95,7 @@ describe("useMetrics", () => {
     expect(result.current.data?.series[0].labels.name).toBe("node-2");
   });
 
-  it("arrête le rafraîchissement au démontage", async () => {
+  it("stops refreshing on unmount", async () => {
     const { unmount } = renderHook(() => useMetrics(QUERY));
     await advance(0);
 

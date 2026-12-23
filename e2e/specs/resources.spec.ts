@@ -1,5 +1,6 @@
 // Ressources : jauges des nœuds, valeurs actuelles, courbes par période et par portée, applications gourmandes.
 import { expect, test } from "../support/fixtures.ts";
+import { t } from "../support/i18n.ts";
 
 const metricCalls = async (mock: import("../support/fixtures.ts").MockApi) =>
   (await mock.calls()).filter((call) => call.path === "/api/metrics");
@@ -7,12 +8,12 @@ const metricCalls = async (mock: import("../support/fixtures.ts").MockApi) =>
 test.beforeEach(async ({ page }) => {
   await page.goto("/ressources");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Ressources" }),
+    page.getByRole("heading", { level: 1, name: t("appDetail.tabResources") }),
   ).toBeVisible();
 });
 
 test("node gauges show the current CPU and memory", async ({ page }) => {
-  for (const name of ["Processeur des nœuds", "Mémoire des nœuds"]) {
+  for (const name of [t("resources.nodesCpu"), t("resources.nodesMemory")]) {
     const region = page.getByRole("region", { name });
     await expect(
       region.getByRole("meter", { name: "docker-desktop" }),
@@ -25,7 +26,7 @@ test("current values table lists each node with its range", async ({
   page,
 }) => {
   const values = page.getByRole("table", {
-    name: /Valeurs actuelles des nœuds/,
+    name: t("resources.values.caption"),
   });
   const row = values.getByRole("rowgroup").nth(1).getByRole("row").first();
   await expect(row.getByRole("cell").first()).toHaveText("docker-desktop");
@@ -37,8 +38,8 @@ test("charts follow the chosen period", async ({ page, mock }) => {
     page.getByRole("img", { name: "Processeur, 1 h" }),
   ).toBeVisible();
   await page
-    .getByRole("tablist", { name: "Période des courbes" })
-    .getByRole("tab", { name: "6 h" })
+    .getByRole("tablist", { name: t("appDetail.period") })
+    .getByRole("tab", { name: t("resources.periods.6h") })
     .click();
   await expect(
     page.getByRole("img", { name: "Processeur, 6 h" }),
@@ -55,12 +56,13 @@ test("charts follow the chosen period", async ({ page, mock }) => {
 });
 
 test("charts follow the chosen scope", async ({ page }) => {
-  const scope = page.getByRole("tablist", { name: "Portée des courbes" });
-  await scope.getByRole("tab", { name: "Namespaces" }).click();
-  await expect(scope.getByRole("tab", { name: "Namespaces" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
+  const scope = page.getByRole("tablist", { name: t("resources.scope") });
+  await scope
+    .getByRole("tab", { name: t("resources.scopeNamespaces") })
+    .click();
+  await expect(
+    scope.getByRole("tab", { name: t("resources.scopeNamespaces") }),
+  ).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("img", { name: /Processeur/ })).toContainText(
     "boutique",
   );
@@ -71,7 +73,7 @@ test("charts follow the chosen scope", async ({ page }) => {
 
 test("top applications link to their page", async ({ page }) => {
   const top = page.getByRole("table", {
-    name: "Classement des applications par consommation CPU",
+    name: t("topApps.caption"),
   });
   await top.getByRole("link", { name: "panier" }).click();
   await expect(page).toHaveURL(/\/applications\/boutique\/panier/);

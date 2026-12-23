@@ -12,7 +12,7 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
 }
 
 describe("createRegistration", () => {
-  it("envoie le nom sans espaces et l'environnement à POST /api/clusters/registrations", async () => {
+  it("sends the trimmed name and the environment to POST /api/clusters/registrations", async () => {
     const post = vi.fn().mockResolvedValue({
       registrationId: "r1",
       token: "jeton",
@@ -31,7 +31,7 @@ describe("createRegistration", () => {
     });
   });
 
-  it("convertit l'échéance en Date et garde la commande et le jeton", async () => {
+  it("converts the expiry to a Date and keeps the command and the token", async () => {
     const post = vi.fn().mockResolvedValue({
       registrationId: "r1",
       token: "jeton",
@@ -54,7 +54,7 @@ describe("createRegistration", () => {
 });
 
 describe("toClusterRegistration", () => {
-  it("ne modifie pas la réponse reçue", () => {
+  it("does not change the received response", () => {
     const response = {
       registrationId: "r1",
       token: "t",
