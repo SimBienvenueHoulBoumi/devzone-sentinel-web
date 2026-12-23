@@ -102,7 +102,7 @@ describe("ClusterGate", () => {
 
     await generate();
     expect(screen.getByText(t("setup.tokenOnce"))).toBeDefined();
-    expect(screen.getByText(t("setup.waitingAgent"))).toBeDefined();
+    expect(screen.getByText(t("onboarding.steps.tokenUsed"))).toBeDefined();
 
     setConnected(true);
     await advance(REGISTRATION_POLL_INTERVAL_MS);

@@ -44,8 +44,11 @@ export function ClusterGate({ canRegister }: ClusterGateProps) {
           registration={registration.registration}
           clusterName={registration.clusterName}
           error={registration.error}
+          progress={registration.progress}
+          watchFailed={registration.watchFailed}
           onSubmit={(request) => void registration.submit(request)}
           onRenew={() => void registration.renew()}
+          onRecheck={registration.recheck}
         />
       </main>
     </div>

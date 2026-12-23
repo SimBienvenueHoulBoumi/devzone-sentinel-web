@@ -32,9 +32,14 @@ export class MockApi {
     return (await this.request.get(`${MOCK_URL}/__mock/calls`)).json();
   }
 
-  // L'agent du cluster enregistré sous ce nom se connecte.
-  async connectAgent(name: string) {
-    await this.request.post(`${MOCK_URL}/__mock/connect`, { data: { name } });
+  // L'agent du cluster enregistré sous ce nom atteint une étape (par défaut : connecté avec son inventaire).
+  async connectAgent(
+    name: string,
+    stage: "tokenUsed" | "connected" | "inventory" = "inventory",
+  ) {
+    await this.request.post(`${MOCK_URL}/__mock/connect`, {
+      data: { name, stage },
+    });
   }
 
   // Nombre de flux d'événements en direct ouverts par l'interface.

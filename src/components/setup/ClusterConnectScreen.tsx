@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Alert, Button } from "@/components/ui";
 import type { MessageKey } from "@/i18n";
 import { useI18n } from "@/i18n/provider";
@@ -9,10 +9,17 @@ import type {
   ClusterRegistration,
   ClusterRegistrationRequest,
   RegistrationPhase,
+  RegistrationProgress,
 } from "@/models";
+import { AgentProgress } from "./AgentProgress";
 import { CommandBlock } from "./CommandBlock";
 import { RegistrationForm } from "./RegistrationForm";
-import { WaitingForAgent } from "./WaitingForAgent";
+import { SystemPicker } from "./SystemPicker";
+import {
+  CURRENT_CONTEXT_COMMAND,
+  useDetectedSystem,
+  type System,
+} from "./system";
 
 // Props de l'écran : droit de générer une commande, étape courante, commande, nom du cluster et actions.
 export interface ClusterConnectScreenProps {
@@ -21,8 +28,12 @@ export interface ClusterConnectScreenProps {
   registration: ClusterRegistration | null;
   clusterName: string | null;
   error: MessageKey | null;
+  // Avancement de l'agent et panne de lecture, pendant l'attente (#102).
+  progress: RegistrationProgress;
+  watchFailed: boolean;
   onSubmit: (request: ClusterRegistrationRequest) => void;
   onRenew: () => void;
+  onRecheck: () => void;
   // Phrase ajoutée au succès : la garde ouvre la console, la modale de la page Configuration rafraîchit sa liste.
   connectedNote?: string;
 }
@@ -43,11 +54,18 @@ export function ClusterConnectScreen({
   registration,
   clusterName,
   error,
+  progress,
+  watchFailed,
   onSubmit,
   onRenew,
+  onRecheck,
   connectedNote,
 }: ClusterConnectScreenProps) {
   const { t, tag } = useI18n();
+  const detected = useDetectedSystem();
+  // Choix explicite de l'utilisateur ; sinon le système détecté, sinon Linux (instructions les plus générales).
+  const [chosen, setChosen] = useState<System | null>(null);
+  const system = chosen ?? detected ?? "linux";
   const note = connectedNote ?? t("setup.consoleOpens");
   const headingId = useId();
 
@@ -96,23 +114,51 @@ export function ClusterConnectScreen({
     );
   } else if (registration !== null && phase === "waiting") {
     content = (
-      <div className="flex flex-col gap-5">
-        <Alert level="warning" title={t("setup.tokenOnce")}>
-          {t("setup.tokenOnceText")}
-        </Alert>
-        <CommandBlock command={registration.command} />
-        <p className="text-muted text-sm">
-          {t("setup.runHintBefore")}
-          <code>~/.devzone/bin/devzonectl</code>
-          {t("setup.runHintAfter")}
-        </p>
-        <p className="text-muted text-sm">
-          {t("setup.expiresAt", {
-            time: formatTime(registration.expiresAt, tag),
-          })}
-        </p>
-        <WaitingForAgent />
-      </div>
+      <ol className="flex flex-col gap-6">
+        <li className="flex flex-col gap-3">
+          <h2 className="font-semibold">{t("onboarding.step1")}</h2>
+          <SystemPicker
+            value={system}
+            detected={detected}
+            onChange={setChosen}
+          />
+          <p className="text-muted text-sm">
+            {t(`onboarding.terminal.${system}`)}
+          </p>
+        </li>
+        <li className="flex flex-col gap-3">
+          <h2 className="font-semibold">{t("onboarding.step2")}</h2>
+          <p className="text-muted text-sm">{t("onboarding.step2Text")}</p>
+          <CommandBlock command={CURRENT_CONTEXT_COMMAND} />
+        </li>
+        <li className="flex flex-col gap-3">
+          <h2 className="font-semibold">{t("onboarding.step3")}</h2>
+          <Alert level="warning" title={t("setup.tokenOnce")}>
+            {t("setup.tokenOnceText")}
+          </Alert>
+          <CommandBlock command={registration.command} />
+          <p className="text-muted text-sm">
+            {t("setup.runHintBefore")}
+            <code>~/.devzone/bin/devzonectl</code>
+            {t("setup.runHintAfter")}
+          </p>
+          {progress.tokenUsed ? null : (
+            <p className="text-muted text-sm">
+              {t("setup.expiresAt", {
+                time: formatTime(registration.expiresAt, tag),
+              })}
+            </p>
+          )}
+        </li>
+        <li className="flex flex-col gap-3">
+          <h2 className="font-semibold">{t("onboarding.step4")}</h2>
+          <AgentProgress
+            progress={progress}
+            watchFailed={watchFailed}
+            onRecheck={onRecheck}
+          />
+        </li>
+      </ol>
     );
   } else {
     content = (
