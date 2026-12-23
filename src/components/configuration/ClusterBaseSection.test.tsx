@@ -211,4 +211,116 @@ describe("ClusterBaseSection", () => {
     expect(screen.getByText(t("base.noProfile"))).toBeTruthy();
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
+
+  it("removes a module after confirmation", () => {
+    const onRemove = vi.fn();
+    render(
+      <ClusterBaseSection
+        {...props({
+          onRemove,
+          cluster: cluster({
+            base: {
+              allowed: true,
+              phase: "done",
+              modules: [{ name: "harbor", sync: "Synced", health: "Healthy" }],
+            },
+          }),
+        })}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: t("base.removeLabel", { module: "harbor" }),
+      }),
+    );
+    const dialog = screen.getByRole("dialog", {
+      name: t("base.removeConfirmTitle", { module: "harbor" }),
+    });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: t("common.cancel") }),
+    );
+    expect(onRemove).not.toHaveBeenCalled();
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: t("base.removeLabel", { module: "harbor" }),
+      }),
+    );
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: t("base.remove"),
+      }),
+    );
+    expect(onRemove).toHaveBeenCalledWith("harbor");
+  });
+
+  it("offers no removal while installing or without consent", () => {
+    const modules = [{ name: "harbor", sync: "Synced", health: "Healthy" }];
+    const { rerender } = render(
+      <ClusterBaseSection
+        {...props({
+          onRemove: vi.fn(),
+          cluster: cluster({
+            base: { allowed: true, phase: "applying", modules },
+          }),
+        })}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /harbor/ })).toBeNull();
+    rerender(
+      <ClusterBaseSection
+        {...props({
+          onRemove: vi.fn(),
+          cluster: cluster({ base: { allowed: false, modules } }),
+        })}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /harbor/ })).toBeNull();
+  });
+
+  it("shows a pending removal, its error and the agent's refusal", () => {
+    const base = {
+      allowed: true,
+      phase: "done" as const,
+      modules: [{ name: "harbor", sync: "Synced", health: "Healthy" }],
+    };
+    const { rerender } = render(
+      <ClusterBaseSection
+        {...props({
+          onRemove: vi.fn(),
+          removing: "harbor",
+          cluster: cluster({ base }),
+        })}
+      />,
+    );
+    expect(
+      screen.getByText(t("base.removing", { module: "harbor" })),
+    ).toBeTruthy();
+    rerender(
+      <ClusterBaseSection
+        {...props({
+          onRemove: vi.fn(),
+          removeError: "base.removeErrors.notInstalled",
+          cluster: cluster({ base }),
+          bootstrap: {
+            status: "ready",
+            bootstrap: {
+              ...BOOTSTRAP,
+              removal: {
+                module: "harbor",
+                actor: "alice",
+                requestedAt: "2026-12-20T12:00:00Z",
+                answered: true,
+                accepted: false,
+                error: "busy",
+              },
+            },
+          },
+        })}
+      />,
+    );
+    expect(screen.getByText(t("base.removeErrors.notInstalled"))).toBeTruthy();
+    expect(screen.getByText(t("base.removalRefused"))).toBeTruthy();
+    expect(screen.getByText(t("base.refusals.busy"))).toBeTruthy();
+  });
 });

@@ -209,6 +209,20 @@ export const fr = {
         "L'agent ne connaît pas l'un des modules demandés : mettez-le à jour.",
       busy: "Une installation est déjà en cours sur ce cluster.",
     },
+    remove: "Retirer",
+    removeLabel: "Retirer {module}",
+    removeConfirmTitle: "Retirer {module} ?",
+    removeConfirmText:
+      "Argo CD supprime {module} et toutes ses ressources du cluster, données comprises. Vous pourrez le réinstaller depuis ce socle.",
+    removing: "Retrait de {module} envoyé à l'agent. En attente de sa réponse…",
+    notRemoved: "Module non retiré",
+    removalRefused: "Retrait refusé par l'agent",
+    removeErrors: {
+      forbidden: "Seul le superadmin peut retirer un module.",
+      invalidModule: "Ce module ne fait pas partie du catalogue.",
+      notInstalled: "Ce module n'est plus installé sur le cluster.",
+      failed: "Le module n'a pas pu être retiré. Réessayez plus tard.",
+    },
     loading: "Chargement du catalogue",
     unavailable: "Catalogue indisponible",
     errors: {
@@ -266,6 +280,12 @@ export const fr = {
     noMatchText: "Aucun service ne contient « {query} ».",
     clearSearch: "Effacer la recherche",
     ungrouped: "Autres",
+    base: {
+      title: "Services du socle",
+      text: "Modules du socle opérationnels sur les clusters connectés. Les adresses sont joignables depuis l'intérieur du cluster.",
+      cluster: "Cluster {name}",
+      noEntry: "Contrôleur interne, sans point d'entrée",
+    },
   },
   apps: {
     columns: {

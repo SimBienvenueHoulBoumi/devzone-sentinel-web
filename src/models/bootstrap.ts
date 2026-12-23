@@ -47,11 +47,23 @@ export interface BootstrapRequestInfo {
   error?: BootstrapRefusal;
 }
 
+// Dernier retrait de module demandé et réponse de l'agent (mêmes refus que le bootstrap).
+export interface RemovalRequestInfo {
+  module: string;
+  actor: string;
+  requestedAt: string;
+  answered: boolean;
+  accepted: boolean;
+  error?: BootstrapRefusal;
+}
+
 // Réponse de GET /api/clusters/{id}/bootstrap.
 export interface ClusterBootstrap {
   catalog: BaseModule[];
   argocdMemoryBytes: number;
   request: BootstrapRequestInfo | null;
+  // Absent d'une plateforme antérieure au retrait de module.
+  removal?: RemovalRequestInfo | null;
 }
 
 // État d'affichage du catalogue chargé pour le tiroir ouvert.

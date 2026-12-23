@@ -45,6 +45,7 @@ describe("RequestConsoleFrame (cluster guard)", () => {
       get: vi.fn(),
       post: vi.fn(),
       put: vi.fn(),
+      delete: vi.fn(),
     });
     vi.mocked(getAccess).mockReset();
     vi.mocked(getPlatformStatus).mockReset();

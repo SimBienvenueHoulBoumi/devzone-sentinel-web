@@ -29,3 +29,16 @@ export async function requestClusterBootstrap(
     ),
   );
 }
+
+// Asks the connected agent to remove one base module (DELETE, superadmin): its Argo CD Application is deleted.
+export async function requestModuleRemoval(
+  clusterId: string,
+  module: string,
+  api: ApiClient = createBrowserApiClient(),
+): Promise<AuditRequest> {
+  return toAuditRequest(
+    await api.delete<{ instructionId: string; expiresAt: string }>(
+      `${bootstrapPath(clusterId)}/modules/${encodeURIComponent(module)}`,
+    ),
+  );
+}

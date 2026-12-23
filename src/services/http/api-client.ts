@@ -21,6 +21,7 @@ export interface ApiClient {
   get<T>(path: string): Promise<T>;
   post<T>(path: string, body: unknown): Promise<T>;
   put<T>(path: string, body: unknown): Promise<T>;
+  delete<T>(path: string): Promise<T>;
 }
 
 // Crée un client HTTP ; le fetch global n'est appelé qu'ici (règle ESLint de la couche http).
@@ -34,7 +35,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
 
   // Envoie une requête et applique les mêmes règles d'erreur à toutes les méthodes.
   async function send<T>(
-    method: "GET" | "POST" | "PUT",
+    method: "GET" | "POST" | "PUT" | "DELETE",
     path: string,
     body?: unknown,
   ): Promise<T> {
@@ -90,6 +91,9 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     },
     put<T>(path: string, body: unknown): Promise<T> {
       return send<T>("PUT", path, body);
+    },
+    delete<T>(path: string): Promise<T> {
+      return send<T>("DELETE", path);
     },
   };
 }

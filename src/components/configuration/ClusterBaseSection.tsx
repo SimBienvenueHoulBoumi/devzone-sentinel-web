@@ -3,7 +3,13 @@
 import { useId, useState, type SubmitEvent } from "react";
 import { Loading } from "@/components/common";
 import { CommandBlock } from "@/components/setup";
-import { Alert, Button, EmptyState, StatusBadge } from "@/components/ui";
+import {
+  Alert,
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  StatusBadge,
+} from "@/components/ui";
 import type { StatusLevel } from "@/components/ui/tones";
 import type { MessageKey } from "@/i18n";
 import { useI18n } from "@/i18n/provider";
@@ -17,6 +23,7 @@ import type {
 } from "@/models";
 import {
   ALLOW_BOOTSTRAP_COMMAND,
+  MODULE_DESCRIPTIONS,
   baseBudget,
   baseStage,
   canSelect,
@@ -27,15 +34,6 @@ import {
 
 // Modules proposés par défaut sur un cluster neuf : l'entrée HTTP et les certificats, socle de tout le reste.
 const DEFAULT_MODULES = ["traefik", "cert-manager"];
-
-// Description de chaque module connu ; un module inconnu de la console s'affiche sans description.
-const MODULE_DESCRIPTIONS: Record<string, MessageKey> = {
-  traefik: "base.modules.traefik",
-  "cert-manager": "base.modules.cert-manager",
-  "cloudnative-pg": "base.modules.cloudnative-pg",
-  kyverno: "base.modules.kyverno",
-  harbor: "base.modules.harbor",
-};
 
 // Avancement d'un module : pastille et libellé.
 const PROGRESS_VIEW: Record<
@@ -62,6 +60,10 @@ export interface ClusterBaseViewProps {
   waiting: boolean;
   launchError: MessageKey | null;
   onLaunch: (modules: string[]) => void;
+  // Module removal (#111); without onRemove the modules cannot be removed from here.
+  removing?: string | null;
+  removeError?: MessageKey | null;
+  onRemove?: (module: string) => void;
 }
 
 // Props of the base section: view state plus the selected cluster (status, profile, base).
@@ -109,8 +111,20 @@ function ProfileFacts({ profile }: { profile: ClusterProfile }) {
   );
 }
 
-// Live state of each module deployed by Argo CD.
-function ModuleProgressList({ base }: { base: ClusterBase }) {
+// Props of the module list: live state, and removal when it is possible.
+interface ModuleProgressListProps {
+  base: ClusterBase;
+  removing: string | null;
+  // Absent when removal is impossible (agent offline, no consent, install running).
+  onAskRemove?: (module: string) => void;
+}
+
+// Live state of each module deployed by Argo CD, with its removal action.
+function ModuleProgressList({
+  base,
+  removing,
+  onAskRemove,
+}: ModuleProgressListProps) {
   const { t } = useI18n();
   if (base.modules.length === 0) {
     return null;
@@ -128,7 +142,21 @@ function ModuleProgressList({ base }: { base: ClusterBase }) {
             className="flex items-center justify-between gap-3 py-2"
           >
             <span className="font-medium">{entry.name}</span>
-            <StatusBadge level={view.level} label={t(view.key)} />
+            <span className="flex items-center gap-3">
+              <StatusBadge level={view.level} label={t(view.key)} />
+              {onAskRemove ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  aria-label={t("base.removeLabel", { module: entry.name })}
+                  loading={removing === entry.name}
+                  disabled={removing !== null}
+                  onClick={() => onAskRemove(entry.name)}
+                >
+                  {t("base.remove")}
+                </Button>
+              ) : null}
+            </span>
           </li>
         );
       })}
@@ -270,9 +298,14 @@ export function ClusterBaseSection({
   waiting,
   launchError,
   onLaunch,
+  removing = null,
+  removeError = null,
+  onRemove,
 }: ClusterBaseSectionProps) {
   const { t } = useI18n();
   const titleId = useId();
+  // Module awaiting the user's confirmation before its removal is sent.
+  const [confirming, setConfirming] = useState<string | null>(null);
   const connected = cluster.status === "connected";
   const profile = cluster.profile ?? null;
   const base = cluster.base ?? null;
@@ -283,6 +316,19 @@ export function ClusterBaseSection({
     request?.answered && !request.accepted && request.error
       ? REFUSALS[request.error]
       : null;
+  const removal =
+    bootstrap.status === "ready" ? (bootstrap.bootstrap.removal ?? null) : null;
+  const removalRefusal =
+    removal?.answered && !removal.accepted && removal.error
+      ? REFUSALS[removal.error]
+      : null;
+  const canRemove =
+    onRemove !== undefined &&
+    connected &&
+    base?.allowed === true &&
+    stage !== "running" &&
+    !launching &&
+    !waiting;
   const installed = base?.modules.map((item) => item.name) ?? [];
   const initial =
     installed.length > 0
@@ -342,7 +388,42 @@ export function ClusterBaseSection({
           {base?.error || t("base.failedText")}
         </Alert>
       ) : null}
-      {base ? <ModuleProgressList base={base} /> : null}
+      {base ? (
+        <ModuleProgressList
+          base={base}
+          removing={removing}
+          onAskRemove={canRemove ? setConfirming : undefined}
+        />
+      ) : null}
+      {removing ? (
+        <p role="status" className="text-muted text-sm">
+          {t("base.removing", { module: removing })}
+        </p>
+      ) : null}
+      {removeError ? (
+        <Alert level="warning" title={t("base.notRemoved")}>
+          {t(removeError)}
+        </Alert>
+      ) : null}
+      {removalRefusal && !removing ? (
+        <Alert level="warning" title={t("base.removalRefused")}>
+          {t(removalRefusal)}
+        </Alert>
+      ) : null}
+      <ConfirmDialog
+        open={confirming !== null}
+        tone="danger"
+        title={t("base.removeConfirmTitle", { module: confirming ?? "" })}
+        description={t("base.removeConfirmText", { module: confirming ?? "" })}
+        confirmLabel={t("base.remove")}
+        onCancel={() => setConfirming(null)}
+        onConfirm={() => {
+          if (confirming !== null) {
+            onRemove?.(confirming);
+          }
+          setConfirming(null);
+        }}
+      />
 
       {waiting ? (
         <p role="status" className="text-muted text-sm">

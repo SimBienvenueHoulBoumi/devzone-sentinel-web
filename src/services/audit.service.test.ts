@@ -10,7 +10,13 @@ import {
 
 // Minimal fake client: each test sets GET or POST response.
 function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
-  return { get: vi.fn(), post: vi.fn(), put: vi.fn(), ...overrides };
+  return {
+    get: vi.fn(),
+    post: vi.fn(),
+    put: vi.fn(),
+    delete: vi.fn(),
+    ...overrides,
+  };
 }
 
 const REPORT: AuditReport = {

@@ -151,6 +151,9 @@ export function ConfigurationView() {
             waiting: bootstrap.waiting,
             launchError: bootstrap.launchError,
             onLaunch: bootstrap.launch,
+            removing: bootstrap.removing,
+            removeError: bootstrap.removeError,
+            onRemove: bootstrap.remove,
           }}
         />
       ) : clusters.error ? (

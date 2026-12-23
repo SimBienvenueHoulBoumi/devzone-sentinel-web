@@ -4,11 +4,13 @@ import type { ClusterBootstrap } from "@/models";
 import {
   getClusterBootstrap,
   requestClusterBootstrap,
+  requestModuleRemoval,
 } from "@/services/bootstrap.service";
 import { ApiError, ForbiddenError, NotFoundError } from "@/services/http";
 import {
   bootstrapLaunchMessage,
   bootstrapLoadMessage,
+  moduleRemovalMessage,
 } from "./cluster-bootstrap-errors";
 import {
   BOOTSTRAP_POLL_INTERVAL_MS,
@@ -18,6 +20,7 @@ import {
 vi.mock("@/services/bootstrap.service", () => ({
   getClusterBootstrap: vi.fn(),
   requestClusterBootstrap: vi.fn(),
+  requestModuleRemoval: vi.fn(),
 }));
 
 const NOW = new Date("2026-12-20T12:00:00Z");
@@ -152,6 +155,59 @@ describe("useClusterBootstrap", () => {
     expect(result.current.launchError).toBe("base.errors.timeout");
   });
 
+  it("removes a module then polls until the agent answers", async () => {
+    vi.mocked(requestModuleRemoval).mockResolvedValue({
+      instructionId: "r1",
+      expiresAt: new Date(NOW.getTime() + 60_000),
+    });
+    const onAnswered = vi.fn();
+    const { result } = renderHook(() =>
+      useClusterBootstrap("c1", "c1", onAnswered),
+    );
+    await advance(0);
+    const removal = {
+      module: "traefik",
+      actor: "alice",
+      requestedAt: NOW.toISOString(),
+      answered: false,
+      accepted: false,
+    };
+    vi.mocked(getClusterBootstrap)
+      .mockResolvedValueOnce({ ...CATALOG, removal })
+      .mockResolvedValueOnce({
+        ...CATALOG,
+        removal: { ...removal, answered: true, accepted: true },
+      });
+
+    act(() => result.current.remove("traefik"));
+    expect(result.current.removing).toBe("traefik");
+    await advance(0);
+    expect(requestModuleRemoval).toHaveBeenCalledWith("c1", "traefik");
+
+    // No bootstrap can start while a removal is pending.
+    act(() => result.current.launch(["traefik"]));
+    expect(requestClusterBootstrap).not.toHaveBeenCalled();
+
+    await advance(BOOTSTRAP_POLL_INTERVAL_MS);
+    expect(result.current.removing).toBe("traefik");
+    await advance(BOOTSTRAP_POLL_INTERVAL_MS);
+    expect(result.current.removing).toBeNull();
+    expect(result.current.removeError).toBeNull();
+    expect(onAnswered).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a refused removal with the API code", async () => {
+    vi.mocked(requestModuleRemoval).mockRejectedValue(
+      new ApiError(409, "conflict", "module_not_installed"),
+    );
+    const { result } = renderHook(() => useClusterBootstrap("c1"));
+    await advance(0);
+    act(() => result.current.remove("harbor"));
+    await advance(0);
+    expect(result.current.removing).toBeNull();
+    expect(result.current.removeError).toBe("base.removeErrors.notInstalled");
+  });
+
   it("starts over for a new selection", async () => {
     const { result, rerender } = renderHook(
       ({ key }) => useClusterBootstrap("c1", key),
@@ -180,6 +236,20 @@ describe("bootstrap error messages", () => {
     [new Error("x"), "base.errors.launchFailed"],
   ])("maps a launch failure %#", (error, key) => {
     expect(bootstrapLaunchMessage(error)).toBe(key);
+  });
+
+  it.each([
+    [new ForbiddenError(), "base.removeErrors.forbidden"],
+    [new NotFoundError(), "base.errors.launchUnknown"],
+    [
+      new ApiError(400, "", "invalid_modules"),
+      "base.removeErrors.invalidModule",
+    ],
+    [new ApiError(409, "", "bootstrap_not_allowed"), "base.errors.notAllowed"],
+    [new ApiError(503, ""), "base.errors.launchUnavailable"],
+    [new Error("x"), "base.removeErrors.failed"],
+  ])("maps a removal failure %#", (error, key) => {
+    expect(moduleRemovalMessage(error)).toBe(key);
   });
 
   it("maps load failures", () => {
