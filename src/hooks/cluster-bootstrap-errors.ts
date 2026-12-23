@@ -30,6 +30,8 @@ export function bootstrapLaunchMessage(error: unknown): MessageKey {
         return "base.errors.notAllowed";
       case "insufficient_memory":
         return "base.errors.insufficientMemory";
+      case "invalid_domain":
+        return "base.errors.invalidDomain";
     }
     if (error.status === 503) {
       return "base.errors.launchUnavailable";

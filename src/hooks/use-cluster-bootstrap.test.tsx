@@ -113,7 +113,7 @@ describe("useClusterBootstrap", () => {
     act(() => result.current.launch(["traefik"]));
     expect(result.current.launching).toBe(true);
     await advance(0);
-    expect(requestClusterBootstrap).toHaveBeenCalledWith("c1", ["traefik"]);
+    expect(requestClusterBootstrap).toHaveBeenCalledWith("c1", ["traefik"], {});
     expect(result.current.waiting).toBe(true);
 
     await advance(BOOTSTRAP_POLL_INTERVAL_MS);
@@ -232,6 +232,7 @@ describe("bootstrap error messages", () => {
     [new ApiError(400, "", "invalid_modules"), "base.errors.invalidModules"],
     [new ApiError(409, "", "profile_unknown"), "base.errors.profileUnknown"],
     [new ApiError(409, "", "bootstrap_not_allowed"), "base.errors.notAllowed"],
+    [new ApiError(400, "", "invalid_domain"), "base.errors.invalidDomain"],
     [new ApiError(503, ""), "base.errors.launchUnavailable"],
     [new Error("x"), "base.errors.launchFailed"],
   ])("maps a launch failure %#", (error, key) => {

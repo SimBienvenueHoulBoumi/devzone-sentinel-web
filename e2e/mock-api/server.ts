@@ -306,6 +306,24 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     ) {
       return send(res, 400, { error: "invalid_modules" });
     }
+    const chosen = catalog.filter((m) => modules.includes(m.name));
+    if (chosen.some((m) => m.requires.some((dep) => !modules.includes(dep)))) {
+      return send(res, 400, { error: "invalid_modules" });
+    }
+    const { domain, issuer } = (body ?? {}) as {
+      domain?: string;
+      issuer?: string;
+    };
+    const domainRe =
+      /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
+    if (
+      (chosen.some((m) => m.needsDomain) && !domain) ||
+      (domain !== undefined && !domainRe.test(domain)) ||
+      (issuer !== undefined &&
+        (issuer !== "selfsigned" || !modules.includes("cert-manager")))
+    ) {
+      return send(res, 400, { error: "invalid_domain" });
+    }
     if (!base.allowed) {
       return send(res, 409, { error: "bootstrap_not_allowed" });
     }
@@ -318,6 +336,8 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     // L'agent répond aussitôt et commence : Argo CD puis une Application par module, encore sans état.
     bootstrapRequest = {
       modules,
+      ...(domain ? { domain } : {}),
+      ...(issuer ? { issuer } : {}),
       actor: "e2e",
       requestedAt: new Date(data.NOW()).toISOString(),
       answered: true,

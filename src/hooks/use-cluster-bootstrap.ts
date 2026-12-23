@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MessageKey } from "@/i18n";
-import type { ClusterBootstrap, ClusterBootstrapState } from "@/models";
+import type {
+  BootstrapOptions,
+  ClusterBootstrap,
+  ClusterBootstrapState,
+} from "@/models";
 import {
   getClusterBootstrap,
   requestClusterBootstrap,
@@ -23,7 +27,7 @@ export interface ClusterBootstrapController {
   launching: boolean;
   waiting: boolean;
   launchError: MessageKey | null;
-  launch: (modules: string[]) => void;
+  launch: (modules: string[], options?: BootstrapOptions) => void;
   // Module whose removal is being sent or awaits the agent's answer.
   removing: string | null;
   removeError: MessageKey | null;
@@ -112,12 +116,12 @@ export function useClusterBootstrap(
 
   const { launching, waiting, removing } = current;
   const launch = useCallback(
-    (modules: string[]) => {
+    (modules: string[], options: BootstrapOptions = {}) => {
       if (clusterId === null || launching || waiting || removing !== null) {
         return;
       }
       update(key, { launching: true, launchError: null });
-      requestClusterBootstrap(clusterId, modules)
+      requestClusterBootstrap(clusterId, modules, options)
         .then((request) => {
           deadline.current = request.expiresAt.getTime();
           update(key, { launching: false, waiting: true });
