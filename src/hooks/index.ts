@@ -31,3 +31,9 @@ export {
   useRegistration,
   type RegistrationState,
 } from "./use-registration";
+export {
+  MEMBERS_REFRESH_INTERVAL_MS,
+  useMembers,
+  type MembersController,
+  type MemberWriteResult,
+} from "./use-members";

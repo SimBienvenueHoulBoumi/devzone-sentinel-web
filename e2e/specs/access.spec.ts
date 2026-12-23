@@ -7,6 +7,7 @@ const SUPERVISION_PAGES = [
   "/ressources",
   "/activite",
   "/configuration",
+  "/membres",
 ];
 
 test.describe("portal role", () => {
@@ -77,6 +78,7 @@ test.describe("superadmin role", () => {
       t("nav.applications"),
       t("appDetail.tabResources"),
       t("nav.activity"),
+      t("nav.members"),
       t("nav.configuration"),
     ]);
   });
