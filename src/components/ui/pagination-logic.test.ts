@@ -18,26 +18,26 @@ describe("pageCount", () => {
     [10, 1],
     [11, 2],
     [47, 5],
-  ])("%i lignes donnent %i page(s), au moins une", (total, expected) => {
+  ])("%i rows give %i page(s), at least one", (total, expected) => {
     expect(pageCount(total, 10)).toBe(expected);
   });
 });
 
 describe("paginate", () => {
-  it("ne renvoie rien pour un tableau vide", () => {
+  it("returns nothing for an empty table", () => {
     expect(paginate([], 1, 10)).toEqual([]);
   });
 
-  it("garde les 10 lignes d'une seule page sans découper", () => {
+  it("keeps the 10 rows of a single page without splitting", () => {
     expect(paginate(lines(10), 1, 10)).toEqual(lines(10));
   });
 
-  it("découpe 11 lignes en 10 puis 1", () => {
+  it("splits 11 rows into 10 then 1", () => {
     expect(paginate(lines(11), 1, 10)).toEqual(lines(10));
     expect(paginate(lines(11), 2, 10)).toEqual([11]);
   });
 
-  it("découpe 47 lignes : première, milieu et dernière page", () => {
+  it("splits 47 rows: first, middle and last page", () => {
     const rows = lines(47);
     expect(paginate(rows, 1, 10)).toEqual(lines(10));
     expect(paginate(rows, 3, 10)).toEqual([
@@ -46,12 +46,12 @@ describe("paginate", () => {
     expect(paginate(rows, 5, 10)).toEqual([41, 42, 43, 44, 45, 46, 47]);
   });
 
-  it("ramène une page hors bornes dans les bornes", () => {
+  it("brings an out-of-bounds page within bounds", () => {
     expect(paginate(lines(47), 9, 10)).toEqual([41, 42, 43, 44, 45, 46, 47]);
     expect(paginate(lines(47), 0, 10)).toEqual(lines(10));
   });
 
-  it("ne modifie pas le tableau reçu", () => {
+  it("does not change the given array", () => {
     const rows = lines(15);
     paginate(rows, 2, 10);
     expect(rows).toEqual(lines(15));
@@ -59,21 +59,21 @@ describe("paginate", () => {
 });
 
 describe("pageBounds", () => {
-  it("donne 0 à 0 pour un total nul", () => {
+  it("gives 0 to 0 for an empty total", () => {
     expect(pageBounds(1, 10, 0)).toEqual({ start: 0, end: 0 });
   });
 
-  it("donne 11 à 20 sur la deuxième page de 47 lignes", () => {
+  it("gives 11 to 20 on the second page of 47 rows", () => {
     expect(pageBounds(2, 10, 47)).toEqual({ start: 11, end: 20 });
   });
 
-  it("finit la dernière page à la dernière ligne", () => {
+  it("ends the last page at the last row", () => {
     expect(pageBounds(5, 10, 47)).toEqual({ start: 41, end: 47 });
   });
 });
 
 describe("clampPage", () => {
-  it("garde une page valide et ramène les autres dans les bornes", () => {
+  it("keeps a valid page and brings the others within bounds", () => {
     expect(clampPage(3, 47, 10)).toBe(3);
     expect(clampPage(9, 47, 10)).toBe(5);
     expect(clampPage(2, 5, 10)).toBe(1);
@@ -82,21 +82,21 @@ describe("clampPage", () => {
 });
 
 describe("pageWindow", () => {
-  it("affiche toutes les pages jusqu'à 7", () => {
+  it("shows every page up to 7", () => {
     expect(pageWindow(1, 1)).toEqual([1]);
     expect(pageWindow(2, 5)).toEqual([1, 2, 3, 4, 5]);
     expect(pageWindow(4, 7)).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 
-  it("affiche une coupure au-delà de 7 pages, à la première page", () => {
+  it("shows a gap beyond 7 pages, on the first page", () => {
     expect(pageWindow(1, 47)).toEqual([1, 2, 3, 4, 5, "…", 47]);
   });
 
-  it("centre la fenêtre sur la page du milieu", () => {
+  it("centers the window on the middle page", () => {
     expect(pageWindow(24, 47)).toEqual([1, "…", 23, 24, 25, "…", 47]);
   });
 
-  it("affiche la fin à la dernière page", () => {
+  it("shows the end on the last page", () => {
     expect(pageWindow(47, 47)).toEqual([1, "…", 43, 44, 45, 46, 47]);
   });
 });

@@ -17,6 +17,7 @@ import {
   groupLinks,
   UNGROUPED_LABEL,
 } from "./links.service";
+import { t } from "@/i18n/testing";
 
 // Lien de test avec un nom, un groupe et une URL dérivés du nom.
 function link(name: string, group: string): Link {
@@ -29,7 +30,7 @@ function link(name: string, group: string): Link {
 }
 
 describe("groupLinks", () => {
-  it("regroupe par group et trie groupes et liens par nom", () => {
+  it("groups by group and sorts groups and links by name", () => {
     const groups = groupLinks([
       link("Zeta", "Tools"),
       link("Alpha", "Tools"),
@@ -40,18 +41,18 @@ describe("groupLinks", () => {
     expect(groups[1].links.map((l) => l.name)).toEqual(["Alpha", "Zeta"]);
   });
 
-  it("place les liens sans group dans « Autres »", () => {
+  it("puts links without group in the unnamed group, listed last", () => {
     const groups = groupLinks([link("Sans", ""), link("Avec", "Tools")]);
 
-    expect(groups.map((g) => g.name)).toEqual([UNGROUPED_LABEL, "Tools"]);
-    expect(groups[0].links[0].name).toBe("Sans");
+    expect(groups.map((g) => g.name)).toEqual(["Tools", UNGROUPED_LABEL]);
+    expect(groups[1].links[0].name).toBe("Sans");
   });
 
-  it("renvoie une liste vide sans lien", () => {
+  it("returns an empty list without links", () => {
     expect(groupLinks([])).toEqual([]);
   });
 
-  it("ne modifie pas le tableau d'entrée", () => {
+  it("does not change the input array", () => {
     const input = [link("Zeta", "A"), link("Alpha", "A")];
     groupLinks(input);
 
@@ -68,7 +69,7 @@ describe("getLinkGroups", () => {
     vi.unstubAllGlobals();
   });
 
-  it("récupère GET /api/links et renvoie les groupes triés", async () => {
+  it("fetches GET /api/links and returns the sorted groups", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify([link("B", "Tools"), link("A", "Apps")]), {
         status: 200,
@@ -82,7 +83,7 @@ describe("getLinkGroups", () => {
     expect(groups.map((g) => g.name)).toEqual(["Apps", "Tools"]);
   });
 
-  it("propage ForbiddenError sur une 403", async () => {
+  it("passes ForbiddenError on a 403", async () => {
     vi.stubGlobal(
       "fetch",
       vi
@@ -103,42 +104,42 @@ describe("filterGroups", () => {
       links: [
         {
           name: "Grafana",
-          description: "Métriques",
+          description: "Metrics",
           group: "Outils",
           url: "https://g",
         },
         {
           name: "Gitea",
-          description: "Dépôts de code",
+          description: "Code repositories",
           group: "Outils",
           url: "https://t",
         },
       ],
     },
     {
-      name: "Données",
+      name: "Data",
       links: [
         {
-          name: "Registre",
+          name: t("kit.registry"),
           description: "Images",
-          group: "Données",
+          group: "Data",
           url: "https://r",
         },
       ],
     },
   ];
 
-  it("renvoie tous les groupes sans recherche", () => {
+  it("returns every group without a search", () => {
     expect(filterGroups(groups, "  ")).toBe(groups);
   });
 
-  it("retient les liens dont le nom ou la description correspond, sans accents ni casse", () => {
+  it("keeps the links whose name or description matches, ignoring accents and case", () => {
     const result = filterGroups(groups, "CODE");
 
     expect(result).toEqual([{ name: "Outils", links: [groups[0].links[1]] }]);
   });
 
-  it("retire les groupes qui ne gardent aucun lien", () => {
+  it("removes the groups left without links", () => {
     expect(filterGroups(groups, "grafana").map((group) => group.name)).toEqual([
       "Outils",
     ]);

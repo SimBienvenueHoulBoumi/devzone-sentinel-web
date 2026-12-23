@@ -1,3 +1,5 @@
+import type { MessageKey } from "@/i18n";
+
 // Types du domaine : miroir exact du contrat JSON de l'API devzone-sentinel (camelCase).
 // Les dates restent des chaînes RFC 3339 (UTC) dans ces contrats ; leur conversion est faite par les services.
 
@@ -92,15 +94,15 @@ export type MetricRange = "1h" | "6h" | "24h";
 // Pourquoi un pas plus large sur 24 h : la courbe reste lisible et la réponse reste légère.
 export interface MetricPeriod {
   range: MetricRange;
-  label: string;
+  labelKey: MessageKey;
   step: string;
 }
 
 // Périodes proposées par la page Ressources, dans l'ordre d'affichage.
 export const METRIC_PERIODS: readonly MetricPeriod[] = [
-  { range: "1h", label: "1 h", step: "30s" },
-  { range: "6h", label: "6 h", step: "5m" },
-  { range: "24h", label: "24 h", step: "15m" },
+  { range: "1h", labelKey: "resources.periods.1h", step: "30s" },
+  { range: "6h", labelKey: "resources.periods.6h", step: "5m" },
+  { range: "24h", labelKey: "resources.periods.24h", step: "15m" },
 ];
 
 // Série de mesures : labels identifient la cible, points sont des couples [unix_secondes, valeur] chronologiques.
@@ -216,8 +218,9 @@ export const CLUSTER_NAME_MAX_LENGTH = 63;
 const CLUSTER_NAME_PATTERN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 
 // Erreurs de saisie par champ ; un champ absent est valide.
+// Valeurs : clés des messages dans les dictionnaires, traduites à l'affichage.
 export type RegistrationErrors = Partial<
-  Record<keyof ClusterRegistrationRequest, string>
+  Record<keyof ClusterRegistrationRequest, MessageKey>
 >;
 
 // Règle de saisie du formulaire d'enregistrement (pure : testable sans rendu).
@@ -228,16 +231,15 @@ export function validateRegistration(
   const errors: RegistrationErrors = {};
   const name = input.name.trim();
   if (name === "") {
-    errors.name = "Indiquez un nom pour le cluster.";
+    errors.name = "registration.errors.nameRequired";
   } else if (
     name.length > CLUSTER_NAME_MAX_LENGTH ||
     !CLUSTER_NAME_PATTERN.test(name)
   ) {
-    errors.name =
-      "Utilisez 63 caractères au plus : minuscules, chiffres et tirets, sans tiret au début ni à la fin.";
+    errors.name = "registration.errors.nameFormat";
   }
   if (!CLUSTER_ENVIRONMENTS.includes(input.environment)) {
-    errors.environment = "Choisissez un environnement.";
+    errors.environment = "registration.errors.environmentRequired";
   }
   return errors;
 }

@@ -1,3 +1,6 @@
+"use client";
+
+import { useI18n } from "@/i18n/provider";
 import { Button } from "./Button";
 import { pageBounds, pageCount, pageWindow } from "./pagination-logic";
 
@@ -17,16 +20,17 @@ export function Pagination({
   total,
   onPageChange,
 }: PaginationProps) {
+  const { t } = useI18n();
   const lastPage = pageCount(total, pageSize);
   const current = Math.min(Math.max(1, page), lastPage);
   const { start, end } = pageBounds(current, pageSize, total);
 
   return (
     <nav
-      aria-label="Pagination du tableau"
+      aria-label={t("table.pagination")}
       className="flex flex-wrap items-center justify-between gap-3 text-sm"
     >
-      <p className="text-muted">{`${start}–${end} sur ${total}`}</p>
+      <p className="text-muted">{t("table.range", { start, end, total })}</p>
       <div className="flex flex-wrap items-center gap-1">
         <Button
           variant="secondary"
@@ -34,7 +38,7 @@ export function Pagination({
           disabled={current <= 1}
           onClick={() => onPageChange(current - 1)}
         >
-          Précédent
+          {t("table.previous")}
         </Button>
         {pageWindow(current, lastPage).map((item, index) =>
           item === "…" ? (
@@ -51,7 +55,7 @@ export function Pagination({
               variant={item === current ? "primary" : "ghost"}
               size="sm"
               aria-current={item === current ? "page" : undefined}
-              aria-label={`Page ${item}`}
+              aria-label={t("table.page", { page: item })}
               onClick={() => onPageChange(item)}
             >
               {item}
@@ -64,7 +68,7 @@ export function Pagination({
           disabled={current >= lastPage}
           onClick={() => onPageChange(current + 1)}
         >
-          Suivant
+          {t("table.next")}
         </Button>
       </div>
     </nav>

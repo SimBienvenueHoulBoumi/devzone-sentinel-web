@@ -3,6 +3,8 @@
 import type { ReactNode } from "react";
 import { useId } from "react";
 import { Alert, Button } from "@/components/ui";
+import type { MessageKey } from "@/i18n";
+import { useI18n } from "@/i18n/provider";
 import type {
   ClusterRegistration,
   ClusterRegistrationRequest,
@@ -18,7 +20,7 @@ export interface ClusterConnectScreenProps {
   phase: RegistrationPhase;
   registration: ClusterRegistration | null;
   clusterName: string | null;
-  error: string | null;
+  error: MessageKey | null;
   onSubmit: (request: ClusterRegistrationRequest) => void;
   onRenew: () => void;
   // Phrase ajoutée au succès : la garde ouvre la console, la modale de la page Configuration rafraîchit sa liste.
@@ -26,8 +28,8 @@ export interface ClusterConnectScreenProps {
 }
 
 // Heure locale d'une échéance, au format court (ex. « 14:32 »).
-function formatTime(date: Date): string {
-  return date.toLocaleTimeString("fr-FR", {
+function formatTime(date: Date, tag: string): string {
+  return date.toLocaleTimeString(tag, {
     hour: "2-digit",
     minute: "2-digit",
   });
@@ -43,19 +45,20 @@ export function ClusterConnectScreen({
   error,
   onSubmit,
   onRenew,
-  connectedNote = "La console s'ouvre.",
+  connectedNote,
 }: ClusterConnectScreenProps) {
+  const { t, tag } = useI18n();
+  const note = connectedNote ?? t("setup.consoleOpens");
   const headingId = useId();
 
   if (!canRegister) {
     return (
       <section aria-labelledby={headingId} className="flex flex-col gap-4">
         <h1 id={headingId} className="text-2xl font-semibold">
-          Connecter votre cluster
+          {t("setup.title")}
         </h1>
-        <Alert level="warning" title="Configuration requise">
-          La plateforme n&apos;est connectée à aucun cluster. Un administrateur
-          doit la configurer.
+        <Alert level="warning" title={t("setup.configRequired")}>
+          {t("setup.configRequiredText")}
         </Alert>
       </section>
     );
@@ -64,10 +67,10 @@ export function ClusterConnectScreen({
   let content: ReactNode;
   if (phase === "connected") {
     content = (
-      <Alert level="ok" title="Cluster connecté">
+      <Alert level="ok" title={t("setup.connected")}>
         {clusterName
-          ? `Le cluster « ${clusterName} » est connecté. ${connectedNote}`
-          : connectedNote}
+          ? t("setup.connectedNamed", { name: clusterName, note })
+          : note}
       </Alert>
     );
   } else if (
@@ -76,18 +79,17 @@ export function ClusterConnectScreen({
   ) {
     content = (
       <div className="flex flex-col gap-4">
-        <Alert level="warning" title="Commande expirée">
-          Le jeton n&apos;a pas été utilisé à temps. Générez une nouvelle
-          commande.
+        <Alert level="warning" title={t("setup.expired")}>
+          {t("setup.expiredText")}
         </Alert>
         {error ? (
           <p role="alert" className="text-critical text-sm">
-            {error}
+            {t(error)}
           </p>
         ) : null}
         <div>
           <Button onClick={onRenew} loading={phase === "creating"}>
-            Générer une nouvelle commande
+            {t("setup.renew")}
           </Button>
         </div>
       </div>
@@ -95,18 +97,19 @@ export function ClusterConnectScreen({
   } else if (registration !== null && phase === "waiting") {
     content = (
       <div className="flex flex-col gap-5">
-        <Alert level="warning" title="Ce jeton n'est affiché qu'une fois">
-          Copiez la commande avant de quitter cet écran. Elle ne sera pas
-          réaffichée.
+        <Alert level="warning" title={t("setup.tokenOnce")}>
+          {t("setup.tokenOnceText")}
         </Alert>
         <CommandBlock command={registration.command} />
         <p className="text-muted text-sm">
-          À lancer sur le poste où devzone est installé (ansible-playbook
-          site.yml fournit devzonectl). Si la commande est introuvable, utilisez{" "}
-          <code>~/.devzone/bin/devzonectl</code> à la place de devzonectl.
+          {t("setup.runHintBefore")}
+          <code>~/.devzone/bin/devzonectl</code>
+          {t("setup.runHintAfter")}
         </p>
         <p className="text-muted text-sm">
-          La commande expire à {formatTime(registration.expiresAt)}.
+          {t("setup.expiresAt", {
+            time: formatTime(registration.expiresAt, tag),
+          })}
         </p>
         <WaitingForAgent />
       </div>
@@ -125,12 +128,9 @@ export function ClusterConnectScreen({
     <section aria-labelledby={headingId} className="flex flex-col gap-6">
       <div>
         <h1 id={headingId} className="text-2xl font-semibold">
-          Connecter votre cluster
+          {t("setup.title")}
         </h1>
-        <p className="text-muted mt-1 text-sm">
-          La plateforme se connecte à votre cluster par un agent installé
-          dessus. Aucun identifiant n&apos;est transmis à la plateforme.
-        </p>
+        <p className="text-muted mt-1 text-sm">{t("setup.intro")}</p>
       </div>
       {content}
     </section>

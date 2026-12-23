@@ -1,20 +1,33 @@
 // Navigation : menu latéral, fil d'Ariane, repli du menu, anciennes adresses redirigées.
 import { expect, test } from "../support/fixtures.ts";
+import { t } from "../support/i18n.ts";
 
 const PAGES = [
-  { link: "Services", path: "/services", heading: "Services" },
-  { link: "Applications", path: "/applications", heading: "Applications" },
-  { link: "Ressources", path: "/ressources", heading: "Ressources" },
-  { link: "Activité", path: "/activite", heading: "Activité" },
-  { link: "Configuration", path: "/configuration", heading: "Configuration" },
-  { link: "Accueil", path: "/", heading: "Accueil" },
+  { link: t("nav.services"), path: "/services", heading: t("nav.services") },
+  {
+    link: t("nav.applications"),
+    path: "/applications",
+    heading: t("nav.applications"),
+  },
+  {
+    link: t("appDetail.tabResources"),
+    path: "/ressources",
+    heading: t("appDetail.tabResources"),
+  },
+  { link: t("nav.activity"), path: "/activite", heading: t("nav.activity") },
+  {
+    link: t("nav.configuration"),
+    path: "/configuration",
+    heading: t("nav.configuration"),
+  },
+  { link: t("nav.home"), path: "/", heading: t("nav.home") },
 ];
 
 test("the side menu reaches every page and marks the current one", async ({
   page,
 }) => {
   await page.goto("/");
-  const nav = page.getByRole("navigation", { name: "Navigation principale" });
+  const nav = page.getByRole("navigation", { name: t("nav.main") });
   for (const { link, path, heading } of PAGES) {
     await nav.getByRole("link", { name: link }).click();
     await expect(page).toHaveURL(new RegExp(`${path === "/" ? "/" : path}$`));
@@ -30,22 +43,24 @@ test("the side menu reaches every page and marks the current one", async ({
 
 test("breadcrumbs lead back to the parent pages", async ({ page }) => {
   await page.goto("/applications/boutique/panier");
-  const crumbs = page.getByRole("navigation", { name: "Fil d'Ariane" });
+  const crumbs = page.getByRole("navigation", {
+    name: t("common.breadcrumbs"),
+  });
   await expect(crumbs.getByRole("listitem")).toHaveText([
-    "Accueil",
-    "Applications",
+    t("nav.home"),
+    t("nav.applications"),
     "panier",
   ]);
-  await crumbs.getByRole("link", { name: "Applications" }).click();
+  await crumbs.getByRole("link", { name: t("nav.applications") }).click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Applications" }),
+    page.getByRole("heading", { level: 1, name: t("nav.applications") }),
   ).toBeVisible();
   await page
-    .getByRole("navigation", { name: "Fil d'Ariane" })
-    .getByRole("link", { name: "Accueil" })
+    .getByRole("navigation", { name: t("common.breadcrumbs") })
+    .getByRole("link", { name: t("nav.home") })
     .click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Accueil" }),
+    page.getByRole("heading", { level: 1, name: t("nav.home") }),
   ).toBeVisible();
 });
 
@@ -53,12 +68,12 @@ test("the side menu folds and stays folded after a reload", async ({
   page,
 }) => {
   await page.goto("/");
-  const nav = page.getByRole("navigation", { name: "Navigation principale" });
-  const unfold = nav.getByRole("button", { name: "Déployer la navigation" });
+  const nav = page.getByRole("navigation", { name: t("nav.main") });
+  const unfold = nav.getByRole("button", { name: t("nav.expand") });
   // Le bouton rendu par le serveur ne réagit qu'une fois l'interface hydratée : on réessaie jusque-là.
   await expect(async () => {
     await nav
-      .getByRole("button", { name: "Replier la navigation" })
+      .getByRole("button", { name: t("nav.collapse") })
       .click({ timeout: 1_000 });
     await expect(unfold).toBeVisible({ timeout: 1_000 });
   }).toPass();
@@ -66,8 +81,8 @@ test("the side menu folds and stays folded after a reload", async ({
   await page.reload();
   await expect(
     page
-      .getByRole("navigation", { name: "Navigation principale" })
-      .getByRole("button", { name: "Déployer la navigation" }),
+      .getByRole("navigation", { name: t("nav.main") })
+      .getByRole("button", { name: t("nav.expand") }),
   ).toBeVisible();
 });
 
@@ -93,7 +108,7 @@ for (const [from, to] of REDIRECTS) {
 test("skip link jumps to the content", async ({ page }) => {
   await page.goto("/");
   await page.keyboard.press("Tab");
-  const skip = page.getByRole("link", { name: "Aller au contenu" });
+  const skip = page.getByRole("link", { name: t("nav.skip") });
   await expect(skip).toBeFocused();
   await skip.press("Enter");
   await expect(page).toHaveURL(/#contenu$/);

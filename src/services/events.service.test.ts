@@ -16,7 +16,7 @@ function event(id: string): PlatformEvent {
     kind: "saturation_start",
     severity: "critical",
     subject: "node-1",
-    message: "Nœud saturé",
+    message: "Node saturated",
   };
 }
 
@@ -40,7 +40,7 @@ class FakeEventSource {
 }
 
 describe("toPlatformEventRecord", () => {
-  it("convertit la date RFC 3339 en Date et garde les autres champs", () => {
+  it("converts the RFC 3339 date to a Date and keeps the other fields", () => {
     const record = toPlatformEventRecord(event("42"));
 
     expect(record.time).toBeInstanceOf(Date);
@@ -55,7 +55,7 @@ describe("getEvents", () => {
     vi.unstubAllGlobals();
   });
 
-  it("interroge GET /api/events avec la limite demandée", async () => {
+  it("calls GET /api/events with the requested limit", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValue(new Response(JSON.stringify([]), { status: 200 }));
@@ -66,7 +66,7 @@ describe("getEvents", () => {
     expect(fetchMock.mock.calls[0][0]).toBe("/api/events?limit=50");
   });
 
-  it("convertit les dates des événements reçus", async () => {
+  it("converts the dates of received events", async () => {
     vi.stubGlobal(
       "fetch",
       vi
@@ -81,7 +81,7 @@ describe("getEvents", () => {
     expect(item.time).toBeInstanceOf(Date);
   });
 
-  it("propage ForbiddenError sur une 403", async () => {
+  it("passes ForbiddenError on a 403", async () => {
     vi.stubGlobal(
       "fetch",
       vi
@@ -101,7 +101,7 @@ describe("openEventStream", () => {
     vi.unstubAllGlobals();
   });
 
-  it("ouvre le flux sur le même origine", () => {
+  it("opens the stream on the same origin", () => {
     vi.stubGlobal("EventSource", FakeEventSource);
 
     openEventStream(
@@ -113,7 +113,7 @@ describe("openEventStream", () => {
     expect(FakeEventSource.instances[0].url).toBe("/api/events/stream");
   });
 
-  it("transmet les événements parsés et les changements d'état", () => {
+  it("passes on parsed events and state changes", () => {
     vi.stubGlobal("EventSource", FakeEventSource);
     const received: string[] = [];
     const statuses: StreamStatus[] = [];
@@ -133,7 +133,7 @@ describe("openEventStream", () => {
     expect(received).toEqual(["7"]);
   });
 
-  it("ignore un message mal formé sans couper le flux", () => {
+  it("ignores a malformed message without cutting the stream", () => {
     vi.stubGlobal("EventSource", FakeEventSource);
     const onEvent = vi.fn();
     openEventStream(onEvent, () => undefined);
@@ -171,7 +171,7 @@ describe("openEventStream", () => {
     expect(onEvent.mock.calls[0][0].id).toBe("10");
   });
 
-  it("renvoie une fonction qui ferme le flux", () => {
+  it("returns a function that closes the stream", () => {
     vi.stubGlobal("EventSource", FakeEventSource);
 
     const close = openEventStream(

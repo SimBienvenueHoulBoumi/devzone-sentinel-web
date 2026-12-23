@@ -20,7 +20,7 @@ describe("getAccess", () => {
     vi.unstubAllGlobals();
   });
 
-  it("renvoie uniquement canPortal et canSupervise depuis /api/me", async () => {
+  it("returns only canPortal and canSupervise from /api/me", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(
@@ -41,7 +41,7 @@ describe("getAccess", () => {
     });
   });
 
-  it("renvoie des droits nuls quand l'appelant n'a aucun groupe", async () => {
+  it("returns no rights when the caller has no group", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(

@@ -11,6 +11,7 @@ import {
   ClusterAuditSection,
   type ClusterAuditSectionProps,
 } from "./ClusterAuditSection";
+import { t } from "@/i18n/testing";
 
 afterEach(cleanup);
 
@@ -70,18 +71,18 @@ describe("ClusterAuditSection", () => {
     render(<ClusterAuditSection {...props()} />);
 
     expect(
-      screen.getByRole("heading", { name: "Dernier audit" }),
+      screen.getByRole("heading", { name: t("audit.title") }),
     ).toBeDefined();
     for (const label of [
-      "Images sans tag",
-      "Conteneurs pouvant s’exécuter en root",
-      "Limites de ressources absentes",
-      "Ingress sans TLS",
+      t("audit.checks.image-without-tag"),
+      t("audit.checks.container-root"),
+      t("audit.checks.missing-resource-limits"),
+      t("audit.checks.ingress-without-tls"),
     ]) {
       expect(screen.getByText(label)).toBeDefined();
     }
-    expect(screen.getAllByText("OK")).toHaveLength(2);
-    expect(screen.getAllByText("Alerte")).toHaveLength(2);
+    expect(screen.getAllByText(t("audit.ok"))).toHaveLength(2);
+    expect(screen.getAllByText(t("audit.alert"))).toHaveLength(2);
     expect(
       screen.getAllByText("Pod devzone-apps/shop-api-1 · conteneur api"),
     ).toHaveLength(2);
@@ -95,7 +96,7 @@ describe("ClusterAuditSection", () => {
     const onLaunch = vi.fn();
     render(<ClusterAuditSection {...props({ onLaunch })} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Lancer un audit" }));
+    fireEvent.click(screen.getByRole("button", { name: t("audit.launch") }));
     expect(onLaunch).toHaveBeenCalledTimes(1);
   });
 
@@ -103,74 +104,70 @@ describe("ClusterAuditSection", () => {
     const { rerender } = render(
       <ClusterAuditSection {...props({ audit: { status: "empty" } })} />,
     );
-    expect(screen.getByText("Aucun audit disponible")).toBeDefined();
+    expect(screen.getByText(t("audit.none"))).toBeDefined();
 
     rerender(
       <ClusterAuditSection {...props({ audit: { status: "loading" } })} />,
     );
-    expect(screen.getByText("Chargement de l’audit")).toBeDefined();
+    expect(screen.getByText(t("audit.loading"))).toBeDefined();
 
     rerender(
       <ClusterAuditSection
         {...props({
           audit: {
             status: "error",
-            message: "Le dernier audit est indisponible.",
+            message: "audit.errors.loadUnavailable",
           },
         })}
       />,
     );
-    expect(screen.getByText("Audit indisponible")).toBeDefined();
-    expect(
-      screen.getByText("Le dernier audit est indisponible."),
-    ).toBeDefined();
+    expect(screen.getByText(t("audit.unavailable"))).toBeDefined();
+    expect(screen.getByText(t("audit.errors.loadUnavailable"))).toBeDefined();
   });
 
   it("shows waiting and the launch error message", () => {
     const { rerender } = render(
       <ClusterAuditSection {...props({ waiting: true })} />,
     );
-    expect(
-      screen.getByText("Audit demandé à l’agent. En attente de l’inventaire…"),
-    ).toBeDefined();
+    expect(screen.getByText(t("audit.waiting"))).toBeDefined();
     expect(
       (
         screen.getByRole("button", {
-          name: "Lancer un audit",
+          name: t("audit.launch"),
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
 
     rerender(
       <ClusterAuditSection
-        {...props({ launchError: "Le cluster est injoignable." })}
+        {...props({ launchError: "audit.errors.launchUnknown" })}
       />,
     );
-    expect(screen.getByText("Audit non lancé")).toBeDefined();
-    expect(screen.getByText("Le cluster est injoignable.")).toBeDefined();
+    expect(screen.getByText(t("audit.notLaunched"))).toBeDefined();
+    expect(screen.getByText(t("audit.errors.launchUnknown"))).toBeDefined();
   });
 
   it("disables launch for an unreachable cluster and hides the button without permission", () => {
     const { rerender } = render(
       <ClusterAuditSection {...props({ clusterStatus: "unreachable" })} />,
     );
-    expect(screen.getByText("Cluster injoignable")).toBeDefined();
+    expect(screen.getByText(t("audit.unreachable"))).toBeDefined();
     expect(
       (
         screen.getByRole("button", {
-          name: "Lancer un audit",
+          name: t("audit.launch"),
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
 
     rerender(<ClusterAuditSection {...props({ canLaunch: false })} />);
     expect(
-      screen.queryByRole("button", { name: "Lancer un audit" }),
+      screen.queryByRole("button", { name: t("audit.launch") }),
     ).toBeNull();
-    expect(screen.getByText("Images sans tag")).toBeDefined();
+    expect(screen.getByText(t("audit.checks.image-without-tag"))).toBeDefined();
     expect(
       within(
-        screen.getByRole("list", { name: "Contrôles de l’audit" }),
+        screen.getByRole("list", { name: t("audit.checksList") }),
       ).getAllByRole("listitem").length,
     ).toBeGreaterThanOrEqual(4);
   });

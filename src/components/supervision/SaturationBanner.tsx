@@ -1,4 +1,7 @@
+"use client";
+
 import { Flashbar } from "@/components/ui";
+import { useI18n } from "@/i18n/provider";
 import type { PlatformEventRecord } from "@/models";
 import { openSaturations } from "./event-format";
 
@@ -10,19 +13,21 @@ export interface SaturationBannerProps {
 // Bandeau affiché tant qu'un nœud est saturé (début reçu, fin pas encore reçue) ; il disparaît à la fin de la saturation.
 // Pourquoi un bandeau et non une couleur de fond : le message et son icône disent quoi et où, même sans couleur.
 export function SaturationBanner({ events }: SaturationBannerProps) {
+  const { tp, t } = useI18n();
   const subjects = openSaturations(events);
   if (subjects.length === 0) {
     return null;
   }
-  const plural = subjects.length > 1;
   return (
     <Flashbar
       items={[
         {
           id: "saturation",
           level: "critical",
-          title: plural ? "Nœuds saturés" : "Nœud saturé",
-          message: `${subjects.join(", ")} ${plural ? "sont saturés" : "est saturé"}, sans événement de fin reçu.`,
+          title: tp("saturation.title", subjects.length),
+          message: tp("saturation.message", subjects.length, {
+            subjects: subjects.join(t("saturation.separator")),
+          }),
         },
       ]}
     />

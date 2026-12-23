@@ -1,8 +1,8 @@
 import type { Link } from "@/models";
 import { createServerApiClient } from "@/services/http/server";
 
-// Libellé du groupe des liens sans `group` renseigné.
-export const UNGROUPED_LABEL = "Autres";
+// Nom vide du groupe des liens sans `group` renseigné : traduit à l'affichage, rangé en dernier.
+export const UNGROUPED_LABEL = "";
 
 // Groupe de liens prêt à être affiché : son nom et ses liens triés.
 export interface GroupedLinks {
@@ -29,7 +29,11 @@ export function groupLinks(links: Link[]): GroupedLinks[] {
     links: [...groupLinksList].sort((a, b) =>
       a.name.localeCompare(b.name, "fr"),
     ),
-  })).sort((a, b) => a.name.localeCompare(b.name, "fr"));
+  })).sort(
+    (a, b) =>
+      Number(a.name === UNGROUPED_LABEL) - Number(b.name === UNGROUPED_LABEL) ||
+      a.name.localeCompare(b.name, "fr"),
+  );
 }
 
 // Récupère les liens via GET /api/links puis les regroupe pour le portail.

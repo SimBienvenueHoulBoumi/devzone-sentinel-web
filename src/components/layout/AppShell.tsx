@@ -1,6 +1,9 @@
+"use client";
+
 import type { ReactNode } from "react";
 import { Breadcrumbs, Drawer, type BreadcrumbItem } from "@/components/ui";
 import type { PlatformStatus } from "@/models";
+import { useI18n } from "@/i18n/provider";
 import { SideNav } from "./SideNav";
 import { TopBar } from "./TopBar";
 import type { NavRights } from "./navigation";
@@ -35,13 +38,14 @@ export function AppShell({
   breadcrumbs,
   children,
 }: AppShellProps) {
+  const { t } = useI18n();
   return (
     <div className="flex min-h-screen flex-col">
       <a
         href="#contenu"
         className="bg-paper sr-only z-50 rounded-md px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
       >
-        Aller au contenu
+        {t("nav.skip")}
       </a>
       <TopBar
         platform={platform}
@@ -66,7 +70,7 @@ export function AppShell({
         </aside>
         <Drawer
           open={mobileNavOpen}
-          title="Navigation"
+          title={t("nav.drawer")}
           onClose={() => onMobileNavChange(false)}
         >
           <SideNav

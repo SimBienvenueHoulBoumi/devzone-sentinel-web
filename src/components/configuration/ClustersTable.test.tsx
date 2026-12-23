@@ -8,6 +8,7 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Cluster } from "@/models";
 import { ClustersTable } from "./ClustersTable";
+import { t } from "@/i18n/testing";
 
 // Instant de référence fixe : la durée relative ne dépend pas de l'heure réelle.
 const NOW = new Date("2026-12-16T12:00:00Z");
@@ -52,7 +53,7 @@ afterEach(() => {
 });
 
 describe("ClustersTable", () => {
-  it("affiche une ligne par cluster, avec son environnement, sa version et ses nœuds prêts", () => {
+  it("shows one row per cluster, with its environment, version and ready nodes", () => {
     render(
       <ClustersTable
         clusters={clusters}
@@ -62,7 +63,7 @@ describe("ClustersTable", () => {
       />,
     );
 
-    const table = screen.getByRole("table", { name: "Clusters connectés" });
+    const table = screen.getByRole("table", { name: t("clusters.caption") });
     const rows = within(table).getAllByRole("row").slice(1);
     expect(rows).toHaveLength(3);
 
@@ -73,7 +74,7 @@ describe("ClustersTable", () => {
     expect(first.getByText("2 / 3")).toBeDefined();
   });
 
-  it("affiche l'état en badge : Connecté, Injoignable ou En attente", () => {
+  it("shows the state as a badge: connected, unreachable or pending", () => {
     render(
       <ClustersTable
         clusters={clusters}
@@ -83,12 +84,12 @@ describe("ClustersTable", () => {
       />,
     );
 
-    expect(screen.getByText("Connecté")).toBeDefined();
-    expect(screen.getByText("Injoignable")).toBeDefined();
-    expect(screen.getByText("En attente")).toBeDefined();
+    expect(screen.getByText(t("clusters.status.connected"))).toBeDefined();
+    expect(screen.getByText(t("clusters.status.unreachable"))).toBeDefined();
+    expect(screen.getByText(t("clusters.status.pending"))).toBeDefined();
   });
 
-  it("affiche le dernier contact en durée relative, et « jamais » sans contact", () => {
+  it("shows the last contact as a relative time, and never without contact", () => {
     render(
       <ClustersTable
         clusters={clusters}
@@ -100,10 +101,10 @@ describe("ClustersTable", () => {
 
     expect(screen.getByText("il y a 12 s")).toBeDefined();
     expect(screen.getByText("il y a 1 h")).toBeDefined();
-    expect(screen.getByText("jamais")).toBeDefined();
+    expect(screen.getByText(t("clusters.lastSeen.never"))).toBeDefined();
   });
 
-  it("remplace une version absente par « Inconnue »", () => {
+  it("replaces a missing version with unknown", () => {
     render(
       <ClustersTable
         clusters={clusters}
@@ -113,10 +114,10 @@ describe("ClustersTable", () => {
       />,
     );
 
-    expect(screen.getByText("Inconnue")).toBeDefined();
+    expect(screen.getByText(t("clusters.unknownVersion"))).toBeDefined();
   });
 
-  it("transmet le cluster choisi quand on clique sur son nom", () => {
+  it("passes the chosen cluster on a click on its name", () => {
     const onSelect = vi.fn();
     render(
       <ClustersTable
@@ -132,7 +133,7 @@ describe("ClustersTable", () => {
     expect(onSelect).toHaveBeenCalledWith(clusters[1]);
   });
 
-  it("affiche l'état vide « Aucun cluster connecté » sans ligne", () => {
+  it("shows the no connected cluster empty state without rows", () => {
     render(
       <ClustersTable
         clusters={[]}
@@ -142,7 +143,7 @@ describe("ClustersTable", () => {
       />,
     );
 
-    expect(screen.getByText("Aucun cluster connecté")).toBeDefined();
+    expect(screen.getByText(t("clusters.none"))).toBeDefined();
     // Deux lignes seulement : l'en-tête et la ligne d'état vide, sans aucune donnée.
     expect(screen.getAllByRole("row")).toHaveLength(2);
   });

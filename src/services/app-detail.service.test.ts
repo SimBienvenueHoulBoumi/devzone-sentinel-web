@@ -55,19 +55,19 @@ function event(id: string, subject: string): PlatformEventRecord {
 }
 
 describe("findApp", () => {
-  it("retrouve l'application par namespace et nom exacts", () => {
+  it("finds the application by exact namespace and name", () => {
     const apps = [app("shop", "api"), app("web", "api")];
 
     expect(findApp(apps, "web", "api")).toBe(apps[1]);
   });
 
-  it("renvoie undefined quand l'application n'est pas dans la liste", () => {
+  it("returns undefined when the application is not in the list", () => {
     expect(findApp([app("shop", "api")], "shop", "front")).toBeUndefined();
   });
 });
 
 describe("getApp", () => {
-  it("lit la liste via le client fourni et renvoie l'application demandée", async () => {
+  it("reads the list through the given client and returns the requested application", async () => {
     const states: AppState[] = [
       {
         namespace: "shop",
@@ -89,7 +89,7 @@ describe("getApp", () => {
     expect(found?.reason).toBe("crashloop");
   });
 
-  it("renvoie undefined quand l'application n'existe pas", async () => {
+  it("returns undefined when the application does not exist", async () => {
     const api: ApiClient = {
       get: vi.fn().mockResolvedValue([]),
       post: vi.fn(),
@@ -101,7 +101,7 @@ describe("getApp", () => {
 });
 
 describe("filterHistoryForApp", () => {
-  it("ne garde que les réparations de cette application, dans l'ordre reçu", () => {
+  it("keeps only the repairs of this application, in the order received", () => {
     const entries = [
       repair("shop", "api", "premier"),
       repair("shop", "front", "autre nom"),
@@ -116,7 +116,7 @@ describe("filterHistoryForApp", () => {
 });
 
 describe("filterEventsForApp", () => {
-  it("ne garde que les événements dont le sujet est « namespace/nom »", () => {
+  it("keeps only the events whose subject is “namespace/name”", () => {
     const events = [
       event("3", "shop/api"),
       event("2", "node-1"),

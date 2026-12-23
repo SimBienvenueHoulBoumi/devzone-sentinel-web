@@ -23,8 +23,8 @@ async function loadAccess(): Promise<Access> {
     unstable_rethrow(error);
     // Journalise sans détail sensible : seul le message d'erreur est écrit, jamais les en-têtes.
     console.error(
-      "Lecture des droits impossible, navigation réduite :",
-      error instanceof Error ? error.message : "erreur inconnue",
+      "Cannot read the rights, reduced navigation:",
+      error instanceof Error ? error.message : "unknown error",
     );
     return NO_ACCESS;
   }
@@ -38,8 +38,8 @@ async function loadPlatformStatus(): Promise<PlatformStatus> {
   } catch (error) {
     unstable_rethrow(error);
     console.error(
-      "Lecture de l'état de la plateforme impossible :",
-      error instanceof Error ? error.message : "erreur inconnue",
+      "Cannot read the platform state:",
+      error instanceof Error ? error.message : "unknown error",
     );
     return UNKNOWN_PLATFORM_STATUS;
   }
@@ -55,8 +55,8 @@ async function loadClusterConnected(): Promise<boolean> {
   } catch (error) {
     unstable_rethrow(error);
     console.error(
-      "Lecture de l'état du cluster impossible, console fermée :",
-      error instanceof Error ? error.message : "erreur inconnue",
+      "Cannot read the cluster state, console closed:",
+      error instanceof Error ? error.message : "unknown error",
     );
     return false;
   }

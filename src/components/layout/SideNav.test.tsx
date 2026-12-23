@@ -1,13 +1,14 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SideNav } from "./SideNav";
+import { t } from "@/i18n/testing";
 
 describe("SideNav", () => {
   afterEach(() => {
     cleanup();
   });
 
-  it("n'affiche que Accueil et Services pour le portail seul", () => {
+  it("shows only Home and Services for the portal only", () => {
     render(
       <SideNav
         rights={{ canPortal: true, canSupervise: false }}
@@ -17,28 +18,32 @@ describe("SideNav", () => {
     );
 
     const nav = screen.getByRole("navigation", {
-      name: "Navigation principale",
+      name: t("nav.main"),
     });
     const links = within(nav).getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual([
-      "Accueil",
-      "Services",
+      t("nav.home"),
+      t("nav.services"),
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/",
       "/services",
     ]);
     expect(
-      within(nav).queryByRole("link", { name: "Applications" }),
+      within(nav).queryByRole("link", { name: t("nav.applications") }),
     ).toBeNull();
-    expect(within(nav).queryByRole("link", { name: "Ressources" })).toBeNull();
-    expect(within(nav).queryByRole("link", { name: "Activité" })).toBeNull();
     expect(
-      within(nav).queryByRole("link", { name: "Configuration" }),
+      within(nav).queryByRole("link", { name: t("appDetail.tabResources") }),
+    ).toBeNull();
+    expect(
+      within(nav).queryByRole("link", { name: t("nav.activity") }),
+    ).toBeNull();
+    expect(
+      within(nav).queryByRole("link", { name: t("nav.configuration") }),
     ).toBeNull();
   });
 
-  it("affiche les six entrées dans l'ordre pour le superadmin", () => {
+  it("shows the six entries in order for the superadmin", () => {
     render(
       <SideNav
         rights={{ canPortal: true, canSupervise: true }}
@@ -48,16 +53,16 @@ describe("SideNav", () => {
     );
 
     const nav = screen.getByRole("navigation", {
-      name: "Navigation principale",
+      name: t("nav.main"),
     });
     const links = within(nav).getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual([
-      "Accueil",
-      "Services",
-      "Applications",
-      "Ressources",
-      "Activité",
-      "Configuration",
+      t("nav.home"),
+      t("nav.services"),
+      t("nav.applications"),
+      t("appDetail.tabResources"),
+      t("nav.activity"),
+      t("nav.configuration"),
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/",
@@ -69,7 +74,7 @@ describe("SideNav", () => {
     ]);
   });
 
-  it("marque l'entrée de la page courante, y compris sur une page enfant", () => {
+  it("marks the entry of the current page, child pages included", () => {
     const { rerender } = render(
       <SideNav
         rights={{ canPortal: true, canSupervise: true }}
@@ -80,7 +85,7 @@ describe("SideNav", () => {
 
     expect(
       screen
-        .getByRole("link", { name: "Applications" })
+        .getByRole("link", { name: t("nav.applications") })
         .getAttribute("aria-current"),
     ).toBe("page");
 
@@ -94,17 +99,17 @@ describe("SideNav", () => {
 
     expect(
       screen
-        .getByRole("link", { name: "Applications" })
+        .getByRole("link", { name: t("nav.applications") })
         .getAttribute("aria-current"),
     ).toBe("page");
     expect(
       screen
-        .getByRole("link", { name: "Accueil" })
+        .getByRole("link", { name: t("nav.home") })
         .getAttribute("aria-current"),
     ).toBeNull();
   });
 
-  it("replie la navigation et appelle onToggle au clic", () => {
+  it("collapses the navigation and calls onToggle on click", () => {
     const onToggle = vi.fn();
     const { rerender } = render(
       <SideNav
@@ -115,7 +120,7 @@ describe("SideNav", () => {
       />,
     );
 
-    screen.getByRole("button", { name: "Replier la navigation" }).click();
+    screen.getByRole("button", { name: t("nav.collapse") }).click();
     expect(onToggle).toHaveBeenCalledTimes(1);
 
     rerender(
@@ -129,12 +134,14 @@ describe("SideNav", () => {
 
     expect(
       screen
-        .getByRole("button", { name: "Déployer la navigation" })
+        .getByRole("button", { name: t("nav.expand") })
         .getAttribute("aria-expanded"),
     ).toBe("false");
     // Replié, le libellé n'est plus visible mais reste le nom accessible du lien.
     expect(
-      screen.getByRole("link", { name: "Services" }).getAttribute("href"),
+      screen
+        .getByRole("link", { name: t("nav.services") })
+        .getAttribute("href"),
     ).toBe("/services");
   });
 });

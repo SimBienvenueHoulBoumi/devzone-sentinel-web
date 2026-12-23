@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { EventKind, PlatformEventRecord } from "@/models";
 import { SaturationBanner } from "./SaturationBanner";
 import { openSaturations } from "./event-format";
+import { tp } from "@/i18n/testing";
 
 // Événement de test : seuls le genre, le sujet et l'identifiant comptent pour la saturation.
 function event(
@@ -22,7 +23,7 @@ function event(
 }
 
 describe("openSaturations", () => {
-  it("garde un sujet tant qu'aucune fin ne suit son début", () => {
+  it("keeps a subject while no end follows its start", () => {
     const events = [
       event(1, "saturation_start", "node-1"),
       event(2, "saturation_start", "node-2"),
@@ -32,7 +33,7 @@ describe("openSaturations", () => {
     expect(openSaturations(events)).toEqual(["node-1"]);
   });
 
-  it("tient compte de l'ordre des identifiants, pas de l'ordre reçu", () => {
+  it("follows the order of the IDs, not the order received", () => {
     const events = [
       event(3, "saturation_end", "node-1"),
       event(1, "saturation_start", "node-1"),
@@ -41,7 +42,7 @@ describe("openSaturations", () => {
     expect(openSaturations(events)).toEqual([]);
   });
 
-  it("ignore les autres genres d'événements", () => {
+  it("ignores the other kinds of events", () => {
     expect(openSaturations([event(1, "repair", "node-1")])).toEqual([]);
   });
 });
@@ -51,17 +52,19 @@ describe("SaturationBanner", () => {
     cleanup();
   });
 
-  it("affiche le bandeau pendant une saturation", () => {
+  it("shows the banner during a saturation", () => {
     render(
       <SaturationBanner events={[event(1, "saturation_start", "node-1")]} />,
     );
 
     const alert = screen.getByRole("alert");
-    expect(alert.textContent).toContain("Nœud saturé");
-    expect(alert.textContent).toContain("node-1 est saturé");
+    expect(alert.textContent).toContain(tp("saturation.title", 1));
+    expect(alert.textContent).toContain(
+      tp("saturation.message", 1, { subjects: "node-1" }),
+    );
   });
 
-  it("n'affiche rien une fois la saturation terminée", () => {
+  it("shows nothing once the saturation is over", () => {
     const { container } = render(
       <SaturationBanner
         events={[

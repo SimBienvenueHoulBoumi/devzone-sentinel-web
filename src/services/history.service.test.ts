@@ -27,7 +27,7 @@ describe("getHistory", () => {
     vi.unstubAllGlobals();
   });
 
-  it("demande 100 entrées par défaut", async () => {
+  it("asks for 100 entries by default", async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse([]));
     vi.stubGlobal("fetch", fetchMock);
 
@@ -36,7 +36,7 @@ describe("getHistory", () => {
     expect(fetchMock.mock.calls[0][0]).toBe("/api/history?limit=100");
   });
 
-  it("transmet la limite demandée", async () => {
+  it("passes on the requested limit", async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse([]));
     vi.stubGlobal("fetch", fetchMock);
 
@@ -45,7 +45,7 @@ describe("getHistory", () => {
     expect(fetchMock.mock.calls[0][0]).toBe("/api/history?limit=20");
   });
 
-  it("convertit les dates et conserve l'ordre reçu, du plus récent au plus ancien", async () => {
+  it("converts the dates and keeps the received order, newest first", async () => {
     vi.stubGlobal(
       "fetch",
       vi
@@ -65,7 +65,7 @@ describe("getHistory", () => {
     expect(records[1].time.toISOString()).toBe("2026-12-16T09:00:00.000Z");
   });
 
-  it("propage ForbiddenError sur une 403", async () => {
+  it("passes ForbiddenError on a 403", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(jsonResponse({ error: "forbidden" }, 403)),

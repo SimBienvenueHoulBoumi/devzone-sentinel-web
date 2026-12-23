@@ -1,9 +1,10 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { AppShell, getBreadcrumbs, type NavRights } from "@/components/layout";
 import { useSidenavCollapsed } from "@/hooks";
+import { useI18n, useVisiblePathname } from "@/i18n/provider";
 import type { PlatformStatus } from "@/models";
 
 // Props du conteneur de console : droits et état global lus côté serveur, puis les pages enfants.
@@ -21,7 +22,8 @@ export function ConsoleFrame({
   platformStatus,
   children,
 }: ConsoleFrameProps) {
-  const pathname = usePathname();
+  const { t } = useI18n();
+  const pathname = useVisiblePathname();
   const query = useSearchParams().get("q") ?? "";
   const [collapsed, toggleCollapsed] = useSidenavCollapsed();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -36,7 +38,7 @@ export function ConsoleFrame({
       onToggleCollapsed={toggleCollapsed}
       mobileNavOpen={mobileNavOpen}
       onMobileNavChange={setMobileNavOpen}
-      breadcrumbs={getBreadcrumbs(pathname)}
+      breadcrumbs={getBreadcrumbs(pathname, t)}
     >
       {children}
     </AppShell>

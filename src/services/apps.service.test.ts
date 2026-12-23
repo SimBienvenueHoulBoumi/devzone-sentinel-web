@@ -27,7 +27,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 }
 
 describe("compareApps", () => {
-  it("place les applications en erreur avant les saines", () => {
+  it("puts failing applications before healthy ones", () => {
     const apps = [app("a", "saine"), app("z", "panne", false)];
 
     expect([...apps].sort(compareApps).map((item) => item.name)).toEqual([
@@ -36,7 +36,7 @@ describe("compareApps", () => {
     ]);
   });
 
-  it("trie par namespace puis par nom à état égal", () => {
+  it("sorts by namespace then by name for an equal state", () => {
     const apps = [app("beta", "api"), app("alpha", "web"), app("alpha", "api")];
 
     expect(
@@ -52,7 +52,7 @@ describe("getApps", () => {
     vi.unstubAllGlobals();
   });
 
-  it("interroge GET /api/apps sur la même origine", async () => {
+  it("calls GET /api/apps on the same origin", async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse([]));
     vi.stubGlobal("fetch", fetchMock);
 
@@ -61,7 +61,7 @@ describe("getApps", () => {
     expect(fetchMock.mock.calls[0][0]).toBe("/api/apps");
   });
 
-  it("renvoie les applications triées, en erreur d'abord", async () => {
+  it("returns the applications sorted, failing first", async () => {
     vi.stubGlobal(
       "fetch",
       vi
@@ -84,7 +84,7 @@ describe("getApps", () => {
     ]);
   });
 
-  it("convertit la date d'état en objet Date", async () => {
+  it("converts the state date to a Date object", async () => {
     vi.stubGlobal(
       "fetch",
       vi
@@ -100,7 +100,7 @@ describe("getApps", () => {
     expect(item.since.toISOString()).toBe("2026-12-16T10:30:00.000Z");
   });
 
-  it("propage ForbiddenError sur une 403", async () => {
+  it("passes ForbiddenError on a 403", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(jsonResponse({ error: "forbidden" }, 403)),
@@ -109,7 +109,7 @@ describe("getApps", () => {
     await expect(getApps()).rejects.toBeInstanceOf(ForbiddenError);
   });
 
-  it("propage ApiError avec le statut sur une erreur serveur", async () => {
+  it("passes ApiError with the status on a server error", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(jsonResponse({ error: "boom" }, 500)),

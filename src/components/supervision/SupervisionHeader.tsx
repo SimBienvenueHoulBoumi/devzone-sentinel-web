@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui";
+import { useI18n } from "@/i18n/provider";
 import { formatTime } from "./format";
 
 // Props de l'en-tête : titre de la page, moment de la dernière mise à jour et action d'actualisation.
@@ -15,6 +16,7 @@ export function SupervisionHeader({
   updatedAt,
   onRefresh,
 }: SupervisionHeaderProps) {
+  const { t, locale } = useI18n();
   return (
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div>
@@ -22,18 +24,18 @@ export function SupervisionHeader({
         <p className="text-muted mt-1 text-sm">
           {updatedAt ? (
             <>
-              Dernière mise à jour :{" "}
+              {t("supervision.updatedAt")}{" "}
               <time dateTime={updatedAt.toISOString()}>
-                {formatTime(updatedAt)}
+                {formatTime(updatedAt, locale)}
               </time>
             </>
           ) : (
-            "Chargement en cours…"
+            t("supervision.loadingNow")
           )}
         </p>
       </div>
       <Button variant="secondary" onClick={onRefresh}>
-        Actualiser
+        {t("supervision.refresh")}
       </Button>
     </div>
   );

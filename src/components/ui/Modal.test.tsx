@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Modal } from "./Modal";
+import { t } from "@/i18n/testing";
 
 // Montage réel : un déclencheur ouvre la modale, pour vérifier le retour du focus.
 function Harness({ onClose }: { onClose?: () => void }) {
@@ -13,7 +14,7 @@ function Harness({ onClose }: { onClose?: () => void }) {
       </button>
       <Modal
         open={open}
-        title="Détail"
+        title={t("kit.tabDetail")}
         onClose={() => {
           onClose?.();
           setOpen(false);
@@ -31,28 +32,28 @@ describe("Modal", () => {
     cleanup();
   });
 
-  it("expose un dialogue modal relié à son titre", () => {
+  it("exposes a modal dialog linked to its title", () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir" }));
 
-    const dialog = screen.getByRole("dialog", { name: "Détail" });
+    const dialog = screen.getByRole("dialog", { name: t("kit.tabDetail") });
     expect(dialog.getAttribute("aria-modal")).toBe("true");
   });
 
-  it("place le focus dans la boîte à l'ouverture", () => {
+  it("puts the focus inside the box on open", () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir" }));
 
-    expect(screen.getByRole("button", { name: "Fermer" })).toBe(
+    expect(screen.getByRole("button", { name: t("common.close") })).toBe(
       document.activeElement,
     );
   });
 
-  it("boucle le focus avec Tab et Maj+Tab sans sortir de la boîte", () => {
+  it("loops the focus with Tab and Shift+Tab without leaving the box", () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir" }));
     const dernier = screen.getByRole("button", { name: "Dernier" });
-    const fermer = screen.getByRole("button", { name: "Fermer" });
+    const fermer = screen.getByRole("button", { name: t("common.close") });
 
     dernier.focus();
     fireEvent.keyDown(dernier, { key: "Tab" });
@@ -62,7 +63,7 @@ describe("Modal", () => {
     expect(document.activeElement).toBe(dernier);
   });
 
-  it("se ferme avec Échap et appelle onClose", () => {
+  it("closes with Escape and calls onClose", () => {
     const onClose = vi.fn();
     render(<Harness onClose={onClose} />);
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir" }));
@@ -75,23 +76,23 @@ describe("Modal", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("se ferme avec le bouton Fermer", () => {
+  it("closes with the Close button", () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
+    fireEvent.click(screen.getByRole("button", { name: t("common.close") }));
 
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("rend le focus à l'élément d'origine à la fermeture", () => {
+  it("gives the focus back to the original element on close", () => {
     render(<Harness />);
     const ouvrir = screen.getByRole("button", { name: "Ouvrir" });
     // Le déclencheur doit avoir le focus avant l'ouverture, comme avec un vrai clavier.
     ouvrir.focus();
     fireEvent.click(ouvrir);
 
-    fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
+    fireEvent.click(screen.getByRole("button", { name: t("common.close") }));
 
     expect(document.activeElement).toBe(ouvrir);
   });

@@ -3,6 +3,7 @@
 import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui";
+import { useI18n } from "@/i18n/provider";
 
 // Durée pendant laquelle « Copié » reste affiché avant de revenir au libellé d'origine.
 export const COPIED_FEEDBACK_MS = 2_000;
@@ -15,6 +16,7 @@ export interface CommandBlockProps {
 // Commande d'installation de l'agent, dans un bloc de code, avec un bouton « Copier ».
 // Pourquoi navigator.clipboard sans repli : sans presse-papiers, l'utilisateur sélectionne le texte lui-même, et on le lui dit.
 export function CommandBlock({ command }: CommandBlockProps) {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -48,12 +50,12 @@ export function CommandBlock({ command }: CommandBlockProps) {
           ) : (
             <Copy aria-hidden="true" size={16} />
           )}
-          {copied ? "Copié" : "Copier"}
+          {t(copied ? "setup.copied" : "setup.copy")}
         </Button>
       </div>
       {failed ? (
         <p role="alert" className="text-critical text-sm">
-          Copie impossible : sélectionnez la commande et copiez-la manuellement.
+          {t("setup.copyFailed")}
         </p>
       ) : null}
     </div>

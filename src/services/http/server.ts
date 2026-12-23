@@ -17,7 +17,7 @@ export async function createServerApiClient(): Promise<ApiClient> {
   if (!baseUrl) {
     // Échouer tôt et clairement vaut mieux qu'une requête vers une URL vide.
     throw new Error(
-      "SENTINEL_API_URL n'est pas défini : impossible de joindre l'API sentinel.",
+      "SENTINEL_API_URL is not set: cannot reach the sentinel API.",
     );
   }
 

@@ -2,6 +2,7 @@
 
 import { ArrowDownUp, ArrowDown, ArrowUp } from "lucide-react";
 import { useId, useMemo, useState, type ReactNode } from "react";
+import { useI18n } from "@/i18n/provider";
 import { EmptyState } from "./EmptyState";
 import { Pagination } from "./Pagination";
 import { Skeleton } from "./Skeleton";
@@ -43,11 +44,11 @@ export interface TableProps<T> {
 type SortState = { key: string; direction: "asc" | "desc" } | null;
 
 // Normalise un texte pour le filtre : minuscules et sans accents, pour que « elea » trouve « Éléa ».
-function normalizeText(value: string): string {
+function normalizeText(value: string, tag: string): string {
   return value
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
-    .toLocaleLowerCase("fr")
+    .toLocaleLowerCase(tag)
     .trim();
 }
 
@@ -62,9 +63,10 @@ export function Table<T>({
   filterText,
   pageSize = DEFAULT_PAGE_SIZE,
   loading = false,
-  emptyTitle = "Aucune donnée",
+  emptyTitle,
   emptyDescription,
 }: TableProps<T>) {
+  const { t, tag } = useI18n();
   const filterId = useId();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortState>(null);
@@ -72,10 +74,12 @@ export function Table<T>({
 
   // Pourquoi useMemo : le filtrage et le tri ne doivent pas recommencer à chaque frappe hors du champ de filtre.
   const visibleRows = useMemo(() => {
-    const needle = normalizeText(query);
+    const needle = normalizeText(query, tag);
     const filtered =
       filterText && needle
-        ? rows.filter((row) => normalizeText(filterText(row)).includes(needle))
+        ? rows.filter((row) =>
+            normalizeText(filterText(row), tag).includes(needle),
+          )
         : rows;
     const column = sort ? columns.find((c) => c.key === sort.key) : undefined;
     if (!sort || !column?.sortValue) {
@@ -90,9 +94,9 @@ export function Table<T>({
       if (typeof left === "number" && typeof right === "number") {
         return (left - right) * factor;
       }
-      return String(left).localeCompare(String(right), "fr") * factor;
+      return String(left).localeCompare(String(right), tag) * factor;
     });
-  }, [rows, query, filterText, sort, columns]);
+  }, [rows, query, filterText, sort, columns, tag]);
 
   // Pourquoi la pagination après le tri : la page porte sur l'ordre affiché, et un nouveau tri repart de la page 1.
   const currentPage = clampPage(page, visibleRows.length, pageSize);
@@ -128,7 +132,7 @@ export function Table<T>({
       {showFilter ? (
         <div>
           <label htmlFor={filterId} className="sr-only">
-            Filtrer le tableau
+            {t("table.filterLabel")}
           </label>
           <input
             id={filterId}
@@ -138,7 +142,7 @@ export function Table<T>({
               setQuery(event.target.value);
               setPage(1);
             }}
-            placeholder="Filtrer"
+            placeholder={t("table.filter")}
             className="border-line bg-paper focus-visible:outline-signal h-9 w-full max-w-xs rounded-md border px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
           />
         </div>
@@ -223,11 +227,13 @@ export function Table<T>({
               <tr>
                 <td colSpan={columnCount}>
                   <EmptyState
-                    title={rows.length === 0 ? emptyTitle : "Aucun résultat"}
-                    description={
+                    title={
                       rows.length === 0
-                        ? emptyDescription
-                        : "Aucune ligne ne correspond au filtre."
+                        ? (emptyTitle ?? t("table.noData"))
+                        : t("table.noResult")
+                    }
+                    description={
+                      rows.length === 0 ? emptyDescription : t("table.noMatch")
                     }
                   />
                 </td>

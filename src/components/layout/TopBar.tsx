@@ -1,6 +1,8 @@
 import { Bell, Menu, Search, UserRound } from "lucide-react";
 import { useId } from "react";
 import { StatusBadge } from "@/components/ui";
+import { useI18n } from "@/i18n/provider";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import type { PlatformStatus } from "@/models";
 import type { NavRights } from "./navigation";
 import { PLATFORM_TONE, platformLabel } from "./platform-status";
@@ -22,6 +24,7 @@ export function TopBar({
   rights,
   onOpenNav,
 }: TopBarProps) {
+  const { t } = useI18n();
   const scopeId = useId();
   const searchId = useId();
 
@@ -31,7 +34,7 @@ export function TopBar({
         <button
           type="button"
           onClick={onOpenNav}
-          aria-label="Ouvrir la navigation"
+          aria-label={t("nav.open")}
           className="hover:bg-paper/10 focus-visible:outline-signal rounded-md p-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 md:hidden"
         >
           <Menu aria-hidden="true" size={20} />
@@ -40,14 +43,14 @@ export function TopBar({
       <span className="text-lg font-semibold tracking-tight">devzone</span>
 
       <label htmlFor={scopeId} className="sr-only">
-        Portée
+        {t("topbar.scope")}
       </label>
       <select
         id={scopeId}
         defaultValue="local"
         className="bg-paper text-graphite hidden h-8 rounded-md px-2 text-sm sm:block"
       >
-        <option value="local">Cluster local</option>
+        <option value="local">{t("topbar.localCluster")}</option>
       </select>
 
       <form
@@ -57,19 +60,19 @@ export function TopBar({
         className="ml-auto flex max-w-md min-w-0 flex-1 items-center"
       >
         <label htmlFor={searchId} className="sr-only">
-          Rechercher un service
+          {t("topbar.search")}
         </label>
         <input
           id={searchId}
           type="search"
           name="q"
           defaultValue={defaultQuery}
-          placeholder="Rechercher un service"
+          placeholder={t("topbar.search")}
           className="bg-paper text-graphite placeholder:text-muted focus-visible:outline-signal h-8 w-full min-w-0 rounded-l-md px-3 text-sm focus-visible:outline-2"
         />
         <button
           type="submit"
-          aria-label="Rechercher"
+          aria-label={t("topbar.searchSubmit")}
           className="bg-signal-strong text-paper focus-visible:outline-signal flex h-8 items-center rounded-r-md px-3 focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           <Search aria-hidden="true" size={16} />
@@ -82,23 +85,24 @@ export function TopBar({
           <div className="hidden lg:block">
             <StatusBadge
               level={PLATFORM_TONE[platform.level]}
-              label={platformLabel(platform)}
+              label={platformLabel(platform, t)}
             />
           </div>
           <div className="lg:hidden">
             <StatusBadge
               compact
               level={PLATFORM_TONE[platform.level]}
-              label={platformLabel(platform)}
+              label={platformLabel(platform, t)}
             />
           </div>
         </>
       ) : null}
 
+      <LanguageSwitcher />
       <button
         type="button"
         disabled
-        aria-label="Notifications : aucune pour le moment"
+        aria-label={t("topbar.notifications")}
         className="text-paper/60 rounded-md p-1.5"
       >
         <Bell aria-hidden="true" size={20} />
@@ -107,14 +111,24 @@ export function TopBar({
       <details className="relative">
         <summary className="hover:bg-paper/10 focus-visible:outline-signal flex cursor-pointer list-none items-center gap-2 rounded-md p-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
           <UserRound aria-hidden="true" size={20} />
-          <span className="sr-only">Compte et droits</span>
+          <span className="sr-only">{t("topbar.account")}</span>
         </summary>
         <div className="border-line bg-paper text-graphite absolute right-0 z-40 mt-2 w-64 rounded-md border p-4 text-sm shadow-lg">
-          <p className="font-semibold">Droits de cette session</p>
+          <p className="font-semibold">{t("topbar.rightsTitle")}</p>
           <ul className="mt-2 flex flex-col gap-1">
-            <li>Services : {rights.canPortal ? "accordé" : "refusé"}</li>
             <li>
-              Supervision : {rights.canSupervise ? "accordée" : "refusée"}
+              {t("topbar.servicesRight", {
+                state: t(
+                  rights.canPortal ? "topbar.grantedM" : "topbar.deniedM",
+                ),
+              })}
+            </li>
+            <li>
+              {t("topbar.supervisionRight", {
+                state: t(
+                  rights.canSupervise ? "topbar.grantedF" : "topbar.deniedF",
+                ),
+              })}
             </li>
           </ul>
         </div>

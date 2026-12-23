@@ -6,13 +6,15 @@ import {
   XCircle,
   type LucideIcon,
 } from "lucide-react";
+import type { MessageKey } from "@/i18n";
 
 // Niveaux d'état affichables : chacun a un mot, une icône et une couleur ; la couleur seule ne porte jamais l'information.
 export type StatusLevel = "ok" | "warning" | "critical" | "info" | "unknown";
 
 // Présentation d'un niveau : libellé par défaut, icône et classes de couleur (listées en entier pour que Tailwind les voie).
 export interface ToneMeta {
-  label: string;
+  // Clé du nom du niveau dans les dictionnaires.
+  labelKey: MessageKey;
   icon: LucideIcon;
   iconClass: string;
   accentClass: string;
@@ -22,31 +24,31 @@ export interface ToneMeta {
 // Pourquoi les couleurs d'icône seulement sur fond blanc : le texte reste en graphite, dont le contraste AA est garanti.
 export const TONE_META: Record<StatusLevel, ToneMeta> = {
   ok: {
-    label: "Sain",
+    labelKey: "tone.ok",
     icon: CheckCircle2,
     iconClass: "text-ok",
     accentClass: "border-l-ok",
   },
   warning: {
-    label: "Attention",
+    labelKey: "tone.warning",
     icon: AlertTriangle,
     iconClass: "text-warning",
     accentClass: "border-l-warning",
   },
   critical: {
-    label: "Critique",
+    labelKey: "tone.critical",
     icon: XCircle,
     iconClass: "text-critical",
     accentClass: "border-l-critical",
   },
   info: {
-    label: "Information",
+    labelKey: "tone.info",
     icon: Info,
     iconClass: "text-info",
     accentClass: "border-l-info",
   },
   unknown: {
-    label: "Inconnu",
+    labelKey: "tone.unknown",
     icon: CircleHelp,
     iconClass: "text-muted",
     accentClass: "border-l-muted",

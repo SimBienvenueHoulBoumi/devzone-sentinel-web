@@ -74,14 +74,14 @@ describe("useRegistration", () => {
     vi.restoreAllMocks();
   });
 
-  it("démarre à l'étape de saisie, sans commande", () => {
+  it("starts at the input step, without a command", () => {
     const { result } = renderHook(() => useRegistration());
 
     expect(result.current.phase).toBe("idle");
     expect(result.current.registration).toBeNull();
   });
 
-  it("passe en attente avec la commande après la création", async () => {
+  it("moves to waiting with the command after creation", async () => {
     vi.mocked(createRegistration).mockResolvedValue(
       registrationExpiringIn(60_000),
     );
@@ -96,7 +96,7 @@ describe("useRegistration", () => {
     expect(result.current.registration?.command).toContain("--token jeton-r1");
   });
 
-  it("reste en attente tant que le cluster n'est pas connecté, puis passe en connecté", async () => {
+  it("stays waiting while the cluster is not connected, then moves to connected", async () => {
     vi.mocked(createRegistration).mockResolvedValue(
       registrationExpiringIn(60_000),
     );
@@ -136,7 +136,7 @@ describe("useRegistration", () => {
     expect(result.current.clusterName).toBe("devzone");
   });
 
-  it("passe en expiré à l'échéance du jeton et arrête l'actualisation", async () => {
+  it("moves to expired when the token expires and stops refreshing", async () => {
     vi.mocked(createRegistration).mockResolvedValue(
       registrationExpiringIn(10_000),
     );
@@ -153,7 +153,7 @@ describe("useRegistration", () => {
     expect(vi.mocked(getClusters).mock.calls.length).toBe(callsAtExpiry);
   });
 
-  it("renouvelle la commande avec la même demande après expiration", async () => {
+  it("renews the command with the same request after expiry", async () => {
     vi.mocked(createRegistration)
       .mockResolvedValueOnce(registrationExpiringIn(10_000, "r1"))
       .mockResolvedValueOnce(registrationExpiringIn(60_000, "r2"));
@@ -173,7 +173,7 @@ describe("useRegistration", () => {
     expect(result.current.registration?.registrationId).toBe("r2");
   });
 
-  it("garde un message d'erreur sans quitter la saisie quand la création est refusée", async () => {
+  it("keeps an error message without leaving the input when creation is refused", async () => {
     vi.mocked(createRegistration).mockRejectedValue(new ForbiddenError());
     const { result } = renderHook(() => useRegistration());
 
@@ -182,10 +182,10 @@ describe("useRegistration", () => {
     });
 
     expect(result.current.phase).toBe("idle");
-    expect(result.current.error).toContain("droit");
+    expect(result.current.error).toBe("registration.errors.forbidden");
   });
 
-  it("n'écrit rien dans le stockage du navigateur et repart vide après démontage", async () => {
+  it("writes nothing to browser storage and starts empty after unmount", async () => {
     const setItem = vi.spyOn(Storage.prototype, "setItem");
     vi.mocked(createRegistration).mockResolvedValue(
       registrationExpiringIn(60_000),
