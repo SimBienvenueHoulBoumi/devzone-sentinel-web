@@ -98,6 +98,43 @@ test("a failed install shows its cause and can be retried", async ({
   await expect(card.getByText(t("base.applying"))).toBeVisible();
 });
 
+test("a module is removed after confirmation", async ({ page, mock }) => {
+  await mock.setBase({
+    allowed: true,
+    phase: "done",
+    modules: [
+      { name: "traefik", sync: "Synced", health: "Healthy" },
+      { name: "kyverno", sync: "Synced", health: "Healthy" },
+    ],
+  });
+  const card = await openCard(page);
+  const progress = card.getByRole("list", { name: t("base.modulesProgress") });
+
+  await card
+    .getByRole("button", { name: t("base.removeLabel", { module: "kyverno" }) })
+    .click();
+  const confirm = page.getByRole("dialog", {
+    name: t("base.removeConfirmTitle", { module: "kyverno" }),
+  });
+  await confirm.getByRole("button", { name: t("base.remove") }).click();
+
+  await expect
+    .poll(async () =>
+      (await mock.calls()).some(
+        (call) =>
+          call.method === "DELETE" &&
+          call.path === "/api/clusters/c1/bootstrap/modules/kyverno",
+      ),
+    )
+    .toBe(true);
+  await expect(
+    progress.getByRole("listitem").filter({ hasText: "kyverno" }),
+  ).toHaveCount(0);
+  await expect(
+    progress.getByRole("listitem").filter({ hasText: "traefik" }),
+  ).toHaveCount(1);
+});
+
 test.describe("refusals", () => {
   // The browser logs the 409 answer of the platform: expected here.
   test.use({ allowedConsoleErrors: [/status of 409/] });

@@ -207,6 +207,20 @@ export const en: Messages = {
         "The agent does not know one of the requested modules: update it.",
       busy: "An installation is already running on this cluster.",
     },
+    remove: "Remove",
+    removeLabel: "Remove {module}",
+    removeConfirmTitle: "Remove {module}?",
+    removeConfirmText:
+      "Argo CD deletes {module} and all its resources from the cluster, data included. You can install it again from this base.",
+    removing: "Removal of {module} sent to the agent. Waiting for its answer…",
+    notRemoved: "Module not removed",
+    removalRefused: "Removal refused by the agent",
+    removeErrors: {
+      forbidden: "Only the superadmin can remove a module.",
+      invalidModule: "This module is not part of the catalog.",
+      notInstalled: "This module is no longer installed on the cluster.",
+      failed: "The module could not be removed. Try again later.",
+    },
     loading: "Loading the catalog",
     unavailable: "Catalog unavailable",
     errors: {
@@ -263,6 +277,12 @@ export const en: Messages = {
     noMatchText: "No service contains “{query}”.",
     clearSearch: "Clear the search",
     ungrouped: "Other",
+    base: {
+      title: "Base services",
+      text: "Operational base modules of the connected clusters. Addresses are reachable from inside the cluster.",
+      cluster: "Cluster {name}",
+      noEntry: "Internal controller, no entry point",
+    },
   },
   apps: {
     columns: {

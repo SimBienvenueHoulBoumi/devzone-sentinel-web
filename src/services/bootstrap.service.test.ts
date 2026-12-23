@@ -4,10 +4,17 @@ import type { ApiClient } from "@/services/http";
 import {
   getClusterBootstrap,
   requestClusterBootstrap,
+  requestModuleRemoval,
 } from "./bootstrap.service";
 
 function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
-  return { get: vi.fn(), post: vi.fn(), put: vi.fn(), ...overrides };
+  return {
+    get: vi.fn(),
+    post: vi.fn(),
+    put: vi.fn(),
+    delete: vi.fn(),
+    ...overrides,
+  };
 }
 
 describe("bootstrap.service", () => {
@@ -37,5 +44,21 @@ describe("bootstrap.service", () => {
       modules: ["traefik"],
     });
     expect(request.expiresAt).toEqual(new Date("2026-12-20T12:01:00Z"));
+  });
+
+  it("deletes an encoded module of an encoded cluster", async () => {
+    const api = fakeApi({
+      delete: vi.fn().mockResolvedValue({
+        instructionId: "r1",
+        expiresAt: "2026-12-20T12:01:00Z",
+      }),
+    });
+
+    const request = await requestModuleRemoval("a/b", "cert-manager", api);
+
+    expect(api.delete).toHaveBeenCalledWith(
+      "/api/clusters/a%2Fb/bootstrap/modules/cert-manager",
+    );
+    expect(request.instructionId).toBe("r1");
   });
 });

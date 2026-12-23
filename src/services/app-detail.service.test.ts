@@ -80,7 +80,12 @@ describe("getApp", () => {
       },
     ];
     const get = vi.fn().mockResolvedValue(states);
-    const api: ApiClient = { get, post: vi.fn(), put: vi.fn() };
+    const api: ApiClient = {
+      get,
+      post: vi.fn(),
+      put: vi.fn(),
+      delete: vi.fn(),
+    };
 
     const found = await getApp("shop", "api", api);
 
@@ -94,6 +99,7 @@ describe("getApp", () => {
       get: vi.fn().mockResolvedValue([]),
       post: vi.fn(),
       put: vi.fn(),
+      delete: vi.fn(),
     };
 
     expect(await getApp("shop", "absente", api)).toBeUndefined();

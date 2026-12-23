@@ -37,3 +37,27 @@ export function bootstrapLaunchMessage(error: unknown): MessageKey {
   }
   return "base.errors.launchFailed";
 }
+
+// Maps a DELETE or polling failure of a module removal to the message shown in the base section.
+export function moduleRemovalMessage(error: unknown): MessageKey {
+  if (error instanceof ForbiddenError) {
+    return "base.removeErrors.forbidden";
+  }
+  if (error instanceof NotFoundError) {
+    return "base.errors.launchUnknown";
+  }
+  if (error instanceof ApiError) {
+    switch (error.code) {
+      case "invalid_modules":
+        return "base.removeErrors.invalidModule";
+      case "bootstrap_not_allowed":
+        return "base.errors.notAllowed";
+      case "module_not_installed":
+        return "base.removeErrors.notInstalled";
+    }
+    if (error.status === 503) {
+      return "base.errors.launchUnavailable";
+    }
+  }
+  return "base.removeErrors.failed";
+}

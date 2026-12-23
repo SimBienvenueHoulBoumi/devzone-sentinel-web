@@ -1,8 +1,13 @@
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { AccessDenied } from "@/components/common";
-import { LinkGroup } from "@/components/portal";
+import { BaseServicesPanel, LinkGroup } from "@/components/portal";
 import { Alert, EmptyState } from "@/components/ui";
+import type { BaseService } from "@/models";
+import {
+  filterBaseServices,
+  getBaseServices,
+} from "@/services/base-services.service";
 import { ForbiddenError } from "@/services/http";
 import {
   filterGroups,
@@ -13,7 +18,7 @@ import { titleMetadata, translatorFor, type LocaleParams } from "@/i18n/server";
 
 export const generateMetadata = titleMetadata("nav.services");
 
-// Services : les outils de la plateforme regroupés par panneau, filtrés par la recherche de la barre haute (paramètre q).
+// Services : les services du socle des clusters connectés, puis les outils de la plateforme regroupés par panneau, filtrés par la recherche de la barre haute (paramètre q).
 // Pourquoi unstable_rethrow : il laisse remonter les erreurs internes de Next au lieu de les transformer en message.
 export default async function ServicesPage({
   params,
@@ -25,6 +30,11 @@ export default async function ServicesPage({
   const { t } = await translatorFor(params);
   const { q = "" } = await searchParams;
 
+  // Pourquoi en parallèle et sans bloquer : les services du socle complètent les liens, leur échec ne masque rien.
+  const baseRequest = getBaseServices().catch((error: unknown) => {
+    unstable_rethrow(error);
+    return [] as BaseService[];
+  });
   let groups: GroupedLinks[];
   try {
     groups = await getLinkGroups();
@@ -44,6 +54,7 @@ export default async function ServicesPage({
   }
 
   const visible = filterGroups(groups, q);
+  const baseServices = filterBaseServices(await baseRequest, q);
 
   return (
     <section className="flex flex-col gap-6">
@@ -51,7 +62,10 @@ export default async function ServicesPage({
         <h1 className="text-2xl font-semibold">{t("services.title")}</h1>
         <p className="text-muted mt-1 text-sm">{t("services.subtitle")}</p>
       </div>
-      {visible.length === 0 ? (
+      {baseServices.length > 0 ? (
+        <BaseServicesPanel services={baseServices} />
+      ) : null}
+      {visible.length === 0 && baseServices.length === 0 ? (
         q ? (
           <EmptyState
             title={t("services.noMatch")}

@@ -1,4 +1,4 @@
-import type { Translator } from "@/i18n";
+import type { MessageKey, Translator } from "@/i18n";
 import type {
   BaseModule,
   BaseModuleStatus,
@@ -8,6 +8,15 @@ import type {
 
 // Commande d'accord, lancée par le propriétaire du cluster depuis une machine qui y a accès.
 export const ALLOW_BOOTSTRAP_COMMAND = "devzonectl agent allow-bootstrap";
+
+// Description de chaque module connu ; un module inconnu de la console s'affiche sans description.
+export const MODULE_DESCRIPTIONS: Readonly<Record<string, MessageKey>> = {
+  traefik: "base.modules.traefik",
+  "cert-manager": "base.modules.cert-manager",
+  "cloudnative-pg": "base.modules.cloudnative-pg",
+  kyverno: "base.modules.kyverno",
+  harbor: "base.modules.harbor",
+};
 
 const MIB = 1024 * 1024;
 const GIB = 1024 * MIB;

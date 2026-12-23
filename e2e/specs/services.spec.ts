@@ -44,3 +44,24 @@ test("the top bar search filters the services", async ({ page }) => {
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText("Harbor");
 });
+
+test("operational base modules of connected clusters are listed", async ({
+  page,
+  mock,
+}) => {
+  await mock.setBase({
+    allowed: true,
+    phase: "done",
+    modules: [
+      { name: "harbor", sync: "Synced", health: "Healthy" },
+      { name: "kyverno", sync: "Synced", health: "Healthy" },
+      { name: "traefik", sync: "OutOfSync", health: "Progressing" },
+    ],
+  });
+  await page.goto("/services");
+  const base = page.getByRole("region", { name: t("services.base.title") });
+  await expect(base.getByRole("article")).toHaveCount(2);
+  await expect(base).toContainText("http://harbor.harbor.svc");
+  await expect(base).toContainText(t("services.base.noEntry"));
+  await expect(base).not.toContainText("traefik");
+});

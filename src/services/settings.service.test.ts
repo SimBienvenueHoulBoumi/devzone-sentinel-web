@@ -7,7 +7,13 @@ import {
 
 // Client simulé : chaque test fixe la réponse de GET ou de PUT.
 function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
-  return { get: vi.fn(), post: vi.fn(), put: vi.fn(), ...overrides };
+  return {
+    get: vi.fn(),
+    post: vi.fn(),
+    put: vi.fn(),
+    delete: vi.fn(),
+    ...overrides,
+  };
 }
 
 describe("getActivityRetention", () => {
