@@ -1,0 +1,45 @@
+// Portail des services : liens groupés, ouverture dans un nouvel onglet, recherche de la barre du haut.
+import { expect, test } from "../support/fixtures.ts";
+
+test.use({ role: "portail" });
+
+test("services are grouped by category", async ({ page }) => {
+  await page.goto("/services");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Services" }),
+  ).toBeVisible();
+  const platform = page.getByRole("region", { name: "Plateforme" });
+  await expect(platform.getByRole("article")).toHaveCount(2);
+  await expect(platform).toContainText("Argo CD");
+  await expect(platform).toContainText("Harbor");
+  const tools = page.getByRole("region", { name: "Outils" });
+  await expect(tools.getByRole("article")).toHaveCount(1);
+  await expect(tools).toContainText("Dépôt d'artefacts");
+});
+
+test("every service link opens its tool in a new tab", async ({ page }) => {
+  await page.goto("/services");
+  const links = page
+    .getByRole("main")
+    .getByRole("link", { name: /s'ouvre dans un nouvel onglet/ });
+  await expect(links).toHaveCount(3);
+  for (const link of await links.all()) {
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute(
+      "href",
+      /^https:\/\/[a-z]+\.devzone\.internal/,
+    );
+  }
+});
+
+test("the top bar search filters the services", async ({ page }) => {
+  await page.goto("/");
+  await page
+    .getByRole("searchbox", { name: "Rechercher un service" })
+    .fill("harbor");
+  await page.getByRole("button", { name: "Rechercher" }).click();
+  await expect(page).toHaveURL(/\/services\?.*harbor/i);
+  const cards = page.getByRole("main").getByRole("article");
+  await expect(cards).toHaveCount(1);
+  await expect(cards.first()).toContainText("Harbor");
+});

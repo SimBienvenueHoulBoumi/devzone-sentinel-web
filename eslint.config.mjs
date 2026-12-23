@@ -14,6 +14,13 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
   ]),
   {
+    // Tests de bout en bout (Playwright) : pas de React, le paramètre `use` des fixtures n'est pas un hook.
+    files: ["e2e/**/*.ts", "playwright.config.ts"],
+    rules: {
+      "react-hooks/rules-of-hooks": "off",
+    },
+  },
+  {
     // Les composants n'appellent pas les services ni les hooks : affichage seulement.
     files: ["src/components/**/*.{ts,tsx}"],
     rules: {

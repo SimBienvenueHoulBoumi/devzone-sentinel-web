@@ -25,6 +25,26 @@ npm run format       # formater le code (Prettier + ordre des classes Tailwind)
 
 Scripts disponibles : `dev`, `build`, `start`, `lint`, `typecheck`, `test`, `format`, `format:check`.
 
+### Tests de bout en bout
+
+```bash
+npx playwright install chromium   # une fois
+npm run test:e2e                  # build de production, puis toute la suite
+E2E_SKIP_BUILD=1 npm run test:e2e # relance sans reconstruire
+npx playwright test e2e/specs/applications.spec.ts   # un seul fichier
+```
+
+La suite pilote un vrai navigateur sur la console construite comme l'image (`next build`, serveur standalone),
+devant un relais qui joue l'ingress et le SSO, branchée sur un faux serveur sentinel aux données fixes. Chaque test
+échoue aussi sur une erreur de la console du navigateur.
+
+| Dossier                   | Rôle                                                                                                                                                                       |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `e2e/specs/`              | un fichier par fonctionnalité : droits, écran sans cluster, accueil, services, applications, ressources, activité, configuration, navigation, pannes de l'API, kit, mobile |
+| `e2e/support/fixtures.ts` | rôle de l'utilisateur, pilotage du faux serveur, garde des erreurs du navigateur                                                                                           |
+| `e2e/mock-api/`           | faux serveur sentinel : mêmes routes, formats et rôles que l'API (`/__mock/*` pour les tests)                                                                              |
+| `e2e/edge/server.ts`      | relais d'entrée : `/api` vers le faux serveur, le reste vers la console, groupes posés depuis un cookie                                                                    |
+
 ### Tester en local, sans SSO
 
 1. API : dans `devzone-sentinel`, `LISTEN_ADDR=127.0.0.1:8090 go run ./cmd/sentinel` (branchée sur le cluster du
