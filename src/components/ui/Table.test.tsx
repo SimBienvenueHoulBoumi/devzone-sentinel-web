@@ -250,7 +250,11 @@ describe("Table", () => {
 
       expect(rowNames()).toHaveLength(10);
       const nav = screen.getByRole("navigation", { name: PAGINATION_NAME });
-      expect(within(nav).getByText("1–10 sur 11")).toBeDefined();
+      expect(
+        within(nav).getByText(
+          t("table.range", { start: 1, end: 10, total: 11 }),
+        ),
+      ).toBeDefined();
     });
 
     it("goes to the next page then back with Previous", () => {

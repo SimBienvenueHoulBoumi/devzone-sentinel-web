@@ -64,10 +64,10 @@ test("charts follow the chosen scope", async ({ page }) => {
     scope.getByRole("tab", { name: t("resources.scopeNamespaces") }),
   ).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("img", { name: /Processeur/ })).toContainText(
-    "boutique",
+    "checkout",
   );
   await expect(page.getByRole("img", { name: /Processeur/ })).toContainText(
-    "paiement",
+    "payment",
   );
 });
 
@@ -75,6 +75,6 @@ test("top applications link to their page", async ({ page }) => {
   const top = page.getByRole("table", {
     name: t("topApps.caption"),
   });
-  await top.getByRole("link", { name: "panier" }).click();
-  await expect(page).toHaveURL(/\/applications\/boutique\/panier/);
+  await top.getByRole("link", { name: "cart" }).click();
+  await expect(page).toHaveURL(/\/applications\/checkout\/cart/);
 });

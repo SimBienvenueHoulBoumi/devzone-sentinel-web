@@ -139,7 +139,7 @@ describe("openEventStream", () => {
     openEventStream(onEvent, () => undefined);
     const source = FakeEventSource.instances[0];
 
-    source.onmessage?.({ data: "{pas du json" } as MessageEvent<string>);
+    source.onmessage?.({ data: "{not json" } as MessageEvent<string>);
     source.onmessage?.({
       data: JSON.stringify(event("8")),
     } as MessageEvent<string>);

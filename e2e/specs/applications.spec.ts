@@ -18,7 +18,7 @@ test.describe("list", () => {
     await expect(
       page.getByRole("alert").filter({ hasText: t("apps.failingTitle") }),
     ).toContainText(tp("apps.failingMessage", 1));
-    await expect(rows(page).first()).toContainText("panier");
+    await expect(rows(page).first()).toContainText("cart");
     await expect(rows(page).first()).toContainText(t("apps.facts.failing"));
     // Réparations de la dernière heure
     await expect(rows(page).first().getByRole("cell").last()).toHaveText("2");
@@ -50,16 +50,16 @@ test.describe("list", () => {
   test("only failing applications on demand", async ({ page }) => {
     await page.getByRole("button", { name: t("apps.onlyErrors") }).click();
     await expect(rows(page)).toHaveCount(1);
-    await expect(rows(page).first()).toContainText("panier");
+    await expect(rows(page).first()).toContainText("cart");
   });
 
   test("the text filter narrows the table", async ({ page }) => {
     await page
       .getByRole("searchbox", { name: t("table.filterLabel") })
-      .fill("paiement");
+      .fill("payment");
     await expect(rows(page)).toHaveCount(6);
     for (const row of await rows(page).all())
-      await expect(row).toContainText("paiement");
+      await expect(row).toContainText("payment");
     await page
       .getByRole("searchbox", { name: t("table.filterLabel") })
       .fill("introuvable");
@@ -97,28 +97,28 @@ test.describe("list", () => {
   test("an application name opens a summary panel, then its page", async ({
     page,
   }) => {
-    await rows(page).first().getByRole("button", { name: "panier" }).click();
-    const panel = page.getByRole("dialog", { name: "boutique/panier" });
+    await rows(page).first().getByRole("button", { name: "cart" }).click();
+    const panel = page.getByRole("dialog", { name: "checkout/cart" });
     await expect(panel).toContainText(t("apps.facts.failing"));
     await panel.getByRole("button", { name: t("common.close") }).click();
     await expect(panel).toHaveCount(0);
-    await rows(page).first().getByRole("button", { name: "panier" }).click();
+    await rows(page).first().getByRole("button", { name: "cart" }).click();
     await page
-      .getByRole("dialog", { name: "boutique/panier" })
+      .getByRole("dialog", { name: "checkout/cart" })
       .getByRole("link", { name: t("apps.drawer.open") })
       .click();
-    await expect(page).toHaveURL(/\/applications\/boutique\/panier$/);
+    await expect(page).toHaveURL(/\/applications\/checkout\/cart$/);
     await expect(
-      page.getByRole("heading", { level: 1, name: "panier" }),
+      page.getByRole("heading", { level: 1, name: "cart" }),
     ).toBeVisible();
   });
 });
 
 test.describe("detail", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/applications/boutique/panier");
+    await page.goto("/applications/checkout/cart");
     await expect(
-      page.getByRole("heading", { level: 1, name: "panier" }),
+      page.getByRole("heading", { level: 1, name: "cart" }),
     ).toBeVisible();
   });
 
@@ -164,7 +164,7 @@ test.describe("detail", () => {
     await expect(
       repairs.getByRole("rowgroup").nth(1).getByRole("row"),
     ).toHaveCount(1);
-    await expect(repairs).toContainText("boutique/panier");
+    await expect(repairs).toContainText("checkout/cart");
     await expect(repairs).not.toContainText("NotReady");
   });
 
@@ -172,7 +172,7 @@ test.describe("detail", () => {
     page,
   }) => {
     // Rendu en flux : le code HTTP part avant que la page découvre l'absence, seul l'affichage fait foi.
-    await page.goto("/applications/boutique/inconnue");
+    await page.goto("/applications/checkout/unknown");
     await expect(
       page.getByRole("heading", { level: 1, name: t("notFound.title") }),
     ).toBeVisible();

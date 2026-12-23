@@ -45,7 +45,7 @@ describe("formatLastSeen", () => {
   });
 
   it("says never for an unreadable date", () => {
-    expect(formatLastSeen("pas-une-date", NOW, t)).toBe(
+    expect(formatLastSeen("not-a-date", NOW, t)).toBe(
       t("clusters.lastSeen.never"),
     );
   });

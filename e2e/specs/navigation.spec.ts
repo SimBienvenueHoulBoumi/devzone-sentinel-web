@@ -42,14 +42,14 @@ test("the side menu reaches every page and marks the current one", async ({
 });
 
 test("breadcrumbs lead back to the parent pages", async ({ page }) => {
-  await page.goto("/applications/boutique/panier");
+  await page.goto("/applications/checkout/cart");
   const crumbs = page.getByRole("navigation", {
     name: t("common.breadcrumbs"),
   });
   await expect(crumbs.getByRole("listitem")).toHaveText([
     t("nav.home"),
     t("nav.applications"),
-    "panier",
+    "cart",
   ]);
   await crumbs.getByRole("link", { name: t("nav.applications") }).click();
   await expect(
@@ -89,10 +89,7 @@ test("the side menu folds and stays folded after a reload", async ({
 const REDIRECTS = [
   ["/supervision", "/"],
   ["/supervision/applications", "/applications"],
-  [
-    "/supervision/applications/boutique/panier",
-    "/applications/boutique/panier",
-  ],
+  ["/supervision/applications/checkout/cart", "/applications/checkout/cart"],
   ["/supervision/ressources", "/ressources"],
   ["/supervision/evenements", "/activite"],
   ["/supervision/historique", "/activite"],

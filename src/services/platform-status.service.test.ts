@@ -92,7 +92,7 @@ describe("getPlatformStatus", () => {
   });
 
   it("returns critical when the API fails", async () => {
-    get.mockRejectedValue(new ApiError(500, "Erreur de l'API (HTTP 500)"));
+    get.mockRejectedValue(new ApiError(500, "API error (HTTP 500)"));
 
     expect((await getPlatformStatus()).level).toBe("critical");
   });

@@ -12,7 +12,7 @@ const EVENT: PlatformEventRecord = {
   kind: "app_unhealthy",
   severity: "critical",
   subject: "shop/api",
-  message: "Deployment en erreur : CrashLoopBackOff",
+  message: "Deployment failing: CrashLoopBackOff",
 };
 
 const REPAIR: HistoryRecord = {
@@ -42,9 +42,7 @@ describe("ActivityTimeline", () => {
     const log = screen.getByRole("log", {
       name: t("activity.timeline"),
     });
-    expect(log.textContent).toContain(
-      "Deployment en erreur : CrashLoopBackOff",
-    );
+    expect(log.textContent).toContain("Deployment failing: CrashLoopBackOff");
     expect(log.textContent).toContain(
       t("apps.drawer.repairLine", {
         action: "restart",
