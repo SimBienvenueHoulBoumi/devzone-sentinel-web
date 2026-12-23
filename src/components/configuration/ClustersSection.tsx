@@ -6,6 +6,7 @@ import { Button, Panel } from "@/components/ui";
 import { useI18n } from "@/i18n/provider";
 import type { Cluster } from "@/models";
 import type { ClusterAuditViewProps } from "./ClusterAuditSection";
+import type { ClusterBaseViewProps } from "./ClusterBaseSection";
 import { ClusterDetailDrawer } from "./ClusterDetailDrawer";
 import { ClustersTable } from "./ClustersTable";
 
@@ -18,6 +19,7 @@ export interface ClustersSectionProps {
   onSelectCluster?: (cluster: Cluster) => void;
   onCloseCluster?: () => void;
   audit?: ClusterAuditViewProps;
+  base?: ClusterBaseViewProps;
 }
 
 // Clusters section of the Configuration page: table, cluster detail drawer and connect action.
@@ -30,6 +32,7 @@ export function ClustersSection({
   onSelectCluster,
   onCloseCluster,
   audit,
+  base,
 }: ClustersSectionProps) {
   const { t } = useI18n();
   const [internalSelectedId, setInternalSelectedId] = useState<string | null>(
@@ -64,6 +67,7 @@ export function ClustersSection({
         now={now}
         onClose={closeCluster}
         audit={audit}
+        base={base}
       />
     </Panel>
   );

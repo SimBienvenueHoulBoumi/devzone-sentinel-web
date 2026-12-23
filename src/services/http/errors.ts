@@ -1,11 +1,14 @@
 // Erreur générique d'appel à l'API : statut HTTP, ou 0 quand la requête n'a pas abouti (réseau).
+// code reprend le champ « error » du corps JSON quand l'API en donne un (ex. « insufficient_memory »).
 export class ApiError extends Error {
   readonly status: number;
+  readonly code: string | undefined;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, code?: string) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.code = code;
   }
 }
 

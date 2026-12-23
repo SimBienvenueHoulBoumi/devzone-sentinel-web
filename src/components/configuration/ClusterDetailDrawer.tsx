@@ -7,6 +7,10 @@ import {
   ClusterAuditSection,
   type ClusterAuditViewProps,
 } from "./ClusterAuditSection";
+import {
+  ClusterBaseSection,
+  type ClusterBaseViewProps,
+} from "./ClusterBaseSection";
 import { clusterStatusView, formatLastSeen } from "./cluster-format";
 
 // Props of the detail drawer: the open cluster (undefined when closed), the reference instant, and its audit view.
@@ -15,12 +19,22 @@ export interface ClusterDetailDrawerProps {
   now: Date;
   onClose: () => void;
   audit?: ClusterAuditViewProps;
+  base?: ClusterBaseViewProps;
 }
 
 // Default view when the drawer is rendered without audit state (isolated component tests).
 const DEFAULT_AUDIT: ClusterAuditViewProps = {
   audit: { status: "loading" },
   canLaunch: false,
+  launching: false,
+  waiting: false,
+  launchError: null,
+  onLaunch: () => undefined,
+};
+
+// Default base view when the drawer is rendered without bootstrap state (isolated component tests).
+const DEFAULT_BASE: ClusterBaseViewProps = {
+  bootstrap: { status: "loading" },
   launching: false,
   waiting: false,
   launchError: null,
@@ -34,6 +48,7 @@ export function ClusterDetailDrawer({
   now,
   onClose,
   audit = DEFAULT_AUDIT,
+  base = DEFAULT_BASE,
 }: ClusterDetailDrawerProps) {
   const { t } = useI18n();
   return (
@@ -92,6 +107,8 @@ export function ClusterDetailDrawer({
               </ul>
             )}
           </section>
+
+          <ClusterBaseSection cluster={cluster} {...base} />
 
           <ClusterAuditSection clusterStatus={cluster.status} {...audit} />
         </div>

@@ -173,6 +173,8 @@ export interface ClusterNode {
   ready: boolean;
 }
 
+import type { ClusterBase, ClusterProfile } from "./bootstrap";
+
 // Cluster enregistré (GET /api/clusters). Les dates restent des chaînes RFC 3339.
 export interface Cluster {
   id: string;
@@ -182,6 +184,9 @@ export interface Cluster {
   lastSeen: string | null;
   kubeVersion: string;
   nodes: ClusterNode[];
+  // Profil détecté et état du socle (#109) : absents ou null tant que l'agent ne les a pas rapportés.
+  profile?: ClusterProfile | null;
+  base?: ClusterBase | null;
 }
 
 // Corps de POST /api/clusters/registrations.
@@ -270,3 +275,4 @@ export const NO_PROGRESS: RegistrationProgress = {
 };
 
 export * from "./audit";
+export * from "./bootstrap";

@@ -1,0 +1,113 @@
+// Socle : détection du cluster, accord du propriétaire, choix des modules dans le budget mémoire et suivi du
+// déploiement module par module, depuis la fiche du cluster (Configuration).
+import { expect, test } from "../support/fixtures.ts";
+import { t } from "../support/i18n.ts";
+
+// Opens the lab-1 card and returns it.
+async function openCard(page: import("@playwright/test").Page) {
+  await page.goto("/configuration");
+  await page.getByRole("button", { name: "lab-1" }).click();
+  return page.getByRole("dialog", { name: "lab-1" });
+}
+
+test("the card shows what the agent detected", async ({ page }) => {
+  const card = await openCard(page);
+  const facts = card.getByLabel(t("base.detected"));
+  await expect(facts).toContainText("docker-desktop");
+  await expect(facts).toContainText("arm64");
+  await expect(facts).toContainText("hostpath");
+});
+
+test("without consent the console only gives the opt-in command", async ({
+  page,
+}) => {
+  const card = await openCard(page);
+  await expect(card.getByText(t("base.optInTitle"))).toBeVisible();
+  await expect(
+    card.getByText("devzonectl agent allow-bootstrap"),
+  ).toBeVisible();
+  await expect(
+    card.getByRole("button", { name: t("base.prepare") }),
+  ).toHaveCount(0);
+});
+
+test("the base is prepared and followed module by module", async ({
+  page,
+  mock,
+}) => {
+  await mock.setBase({ allowed: true });
+  const card = await openCard(page);
+
+  // 3 GiB allocatable: Argo CD (1 GiB) + traefik + cert-manager fit, harbor (2 GiB) no longer does.
+  await expect(card.getByRole("checkbox", { name: /traefik/ })).toBeChecked();
+  await expect(
+    card.getByRole("checkbox", { name: /cert-manager/ }),
+  ).toBeChecked();
+  await expect(card.getByRole("checkbox", { name: /harbor/ })).toBeDisabled();
+  await card.getByRole("checkbox", { name: /kyverno/ }).check();
+
+  await card.getByRole("button", { name: t("base.prepare") }).click();
+  await expect
+    .poll(
+      async () =>
+        (await mock.calls()).find(
+          (call) =>
+            call.method === "POST" &&
+            call.path === "/api/clusters/c1/bootstrap",
+        )?.body,
+    )
+    .toEqual({ modules: ["traefik", "cert-manager", "kyverno"] });
+
+  const progress = card.getByRole("list", { name: t("base.modulesProgress") });
+  await expect(card.getByText(t("base.applying"))).toBeVisible();
+  await expect(
+    progress.getByRole("listitem").filter({ hasText: "kyverno" }),
+  ).toContainText(t("base.progress.waiting"));
+
+  await mock.setBase({
+    phase: "done",
+    modules: [
+      { name: "traefik", sync: "Synced", health: "Healthy" },
+      { name: "cert-manager", sync: "Synced", health: "Healthy" },
+      { name: "kyverno", sync: "Synced", health: "Degraded" },
+    ],
+  });
+  await expect(card.getByText(t("base.done"))).toBeVisible();
+  await expect(
+    progress.getByRole("listitem").filter({ hasText: "traefik" }),
+  ).toContainText(t("base.progress.healthy"));
+  await expect(
+    progress.getByRole("listitem").filter({ hasText: "kyverno" }),
+  ).toContainText(t("base.progress.degraded"));
+});
+
+test("a failed install shows its cause and can be retried", async ({
+  page,
+  mock,
+}) => {
+  await mock.setBase({
+    allowed: true,
+    phase: "failed",
+    error: "wait for Argo CD CRDs: timeout",
+    modules: [],
+  });
+  const card = await openCard(page);
+  await expect(card.getByText(t("base.failed"))).toBeVisible();
+  await expect(card.getByText("wait for Argo CD CRDs: timeout")).toBeVisible();
+  await card.getByRole("button", { name: t("base.retry") }).click();
+  await expect(card.getByText(t("base.applying"))).toBeVisible();
+});
+
+test.describe("refusals", () => {
+  // The browser logs the 409 answer of the platform: expected here.
+  test.use({ allowedConsoleErrors: [/status of 409/] });
+
+  test("a refused request is explained", async ({ page, mock }) => {
+    await mock.setBase({ allowed: true });
+    const card = await openCard(page);
+    // Consent withdrawn between display and click: the platform refuses with 409.
+    await mock.setBase({ allowed: false });
+    await card.getByRole("button", { name: t("base.prepare") }).click();
+    await expect(card.getByText(t("base.errors.notAllowed"))).toBeVisible();
+  });
+});

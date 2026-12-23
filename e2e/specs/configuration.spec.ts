@@ -24,7 +24,7 @@ test.describe("clusters", () => {
   }) => {
     await page.getByRole("button", { name: "lab-1" }).click();
     const card = page.getByRole("dialog", { name: "lab-1" });
-    await expect(card.getByRole("code")).toHaveText("c1");
+    await expect(card.getByRole("code").first()).toHaveText("c1");
     await expect(
       card.getByRole("listitem").filter({ hasText: "docker-desktop" }),
     ).toContainText(t("clusters.ready"));
