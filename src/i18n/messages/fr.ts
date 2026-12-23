@@ -182,6 +182,8 @@ export const fr = {
       harbor: "Registre d'images privé.",
       zitadel: "Authentification unique (SSO) des services.",
       nexus: "Dépôt d'artefacts (Maven, npm, PyPI…).",
+      monitoring:
+        "Métriques et tableaux de bord (Prometheus, Grafana sous grafana.<domaine>).",
     },
     requires: "Installe aussi : {modules}",
     domain: "Domaine",

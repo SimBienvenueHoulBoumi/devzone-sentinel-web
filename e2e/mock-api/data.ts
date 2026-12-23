@@ -227,6 +227,12 @@ export function bootstrapCatalog() {
         requires: ["traefik"],
         needsDomain: true,
       },
+      {
+        name: "monitoring",
+        memoryBytes: 2 * GIB,
+        requires: ["traefik"],
+        needsDomain: true,
+      },
     ],
     argocdMemoryBytes: GIB,
   };
