@@ -43,8 +43,11 @@ export function ConnectClusterModal({
         registration={registration.registration}
         clusterName={registration.clusterName}
         error={registration.error}
+        progress={registration.progress}
+        watchFailed={registration.watchFailed}
         onSubmit={(request) => void registration.submit(request)}
         onRenew={() => void registration.renew()}
+        onRecheck={registration.recheck}
         connectedNote={t("configuration.tableUpdating")}
       />
     </Modal>

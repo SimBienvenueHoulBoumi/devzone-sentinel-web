@@ -29,11 +29,13 @@ const initial = (): Scenario => ({ clusterConnected: true, failing: [] });
 let scenario = initial();
 let calls: Call[] = [];
 let retentionDays = 7;
-// Clusters enregistrés pendant le test : « en attente » jusqu'à la connexion de leur agent (/__mock/connect).
+// Clusters enregistrés pendant le test, avec l'étape atteinte par leur agent (/__mock/connect), comme l'API réelle :
+// absent de la liste tant que le jeton n'est pas utilisé, « pending » après l'échange, puis connecté, puis inventaire.
+type AgentStage = "registered" | "tokenUsed" | "connected" | "inventory";
 interface Registered {
   name: string;
   environment: string;
-  connected: boolean;
+  stage: AgentStage;
 }
 let registered: Registered[] = [];
 
@@ -41,15 +43,21 @@ function clusterList() {
   const known = scenario.clusterConnected ? data.clusters() : [];
   return [
     ...known,
-    ...registered.map((r, i) => ({
-      id: `r${i + 1}`,
-      name: r.name,
-      environment: r.environment,
-      status: r.connected ? "connected" : "pending",
-      lastSeen: r.connected ? new Date().toISOString() : null,
-      kubeVersion: r.connected ? "v1.34.1" : "",
-      nodes: r.connected ? [{ name: `${r.name}-node`, ready: true }] : [],
-    })),
+    ...registered
+      .filter((r) => r.stage !== "registered")
+      .map((r, i) => {
+        const seen = r.stage === "connected" || r.stage === "inventory";
+        const inventory = r.stage === "inventory";
+        return {
+          id: `r${i + 1}`,
+          name: r.name,
+          environment: r.environment,
+          status: seen ? "connected" : "pending",
+          lastSeen: seen ? new Date().toISOString() : null,
+          kubeVersion: inventory ? "v1.34.1" : "",
+          nodes: inventory ? [{ name: `${r.name}-node`, ready: true }] : [],
+        };
+      }),
   ];
 }
 const streams = new Set<ServerResponse>();
@@ -99,10 +107,13 @@ async function control(
   if (path === "/__mock/calls") return send(res, 200, calls);
   if (path === "/__mock/streams") return send(res, 200, { open: streams.size });
   if (path === "/__mock/connect") {
-    const { name } = (await readBody(req)) as { name: string };
+    const { name, stage = "inventory" } = (await readBody(req)) as {
+      name: string;
+      stage?: AgentStage;
+    };
     const cluster = registered.find((r) => r.name === name);
     if (!cluster) return send(res, 404, { error: "not_found" });
-    cluster.connected = true;
+    cluster.stage = stage;
     return send(res, 200, cluster);
   }
   if (path === "/__mock/event") {
@@ -202,7 +213,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     registered.push({
       name: request.name,
       environment: request.environment,
-      connected: false,
+      stage: "registered",
     });
     return send(res, 201, {
       registrationId: "f9a3768d0367175f9d5ff11c",

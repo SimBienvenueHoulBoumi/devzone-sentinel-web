@@ -418,7 +418,6 @@ export const en: Messages = {
     copied: "Copied",
     copy: "Copy",
     copyFailed: "Cannot copy: select the command and copy it by hand.",
-    waitingAgent: "Waiting for the agent…",
   },
   appDetail: {
     tabs: "Application sections",
@@ -508,5 +507,43 @@ export const en: Messages = {
     confirmTitle: "Restart {name}?",
     confirmText: "The service will be unavailable for a few seconds.",
     confirm: "Restart",
+  },
+  onboarding: {
+    systemLabel: "Your system",
+    detected: "detected",
+    step1: "1. Open a terminal on the cluster machine",
+    step2: "2. Check the target cluster",
+    step2Text:
+      "The agent installs on the current kubectl context. It must point to the cluster to connect:",
+    step3: "3. Run the install command",
+    step4: "4. Follow the install",
+    systems: {
+      macos: "macOS",
+      linux: "Linux",
+      windows: "Windows",
+    },
+    terminal: {
+      macos: "Open the Terminal app on the Mac where devzone is installed.",
+      linux: "Open a terminal on the machine where devzone is installed.",
+      windows:
+        "Open a WSL (Ubuntu) terminal: devzonectl runs on Linux and macOS.",
+    },
+    steps: {
+      tokenUsed: "Token used by the agent",
+      agentConnected: "Agent connected",
+      inventoryReceived: "First inventory received",
+    },
+    state: {
+      done: "done",
+      current: "in progress",
+      todo: "to come",
+    },
+    unreachable: "The agent no longer answers",
+    unreachableText:
+      "It connected, then stopped. Check its pod (devzone-agent namespace), then check again.",
+    watchFailed: "Tracking interrupted",
+    watchFailedText: "The agent state cannot be read for now.",
+    recheck: "Check again",
+    progressLabel: "Agent progress",
   },
 };

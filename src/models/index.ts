@@ -249,4 +249,24 @@ export function validateRegistration(
 export type RegistrationPhase =
   "idle" | "creating" | "waiting" | "connected" | "expired";
 
+// Avancement de l'agent d'un cluster en cours d'enregistrement, lu dans GET /api/clusters (#102).
+// - tokenUsed : le cluster figure dans la liste (l'agent a échangé le jeton à usage unique) ;
+// - agentConnected : l'agent a envoyé un premier message de vie ;
+// - inventoryReceived : nœuds ou version de Kubernetes remontés, la console peut s'ouvrir ;
+// - unreachable : l'agent ne répond plus après s'être connecté.
+export interface RegistrationProgress {
+  tokenUsed: boolean;
+  agentConnected: boolean;
+  inventoryReceived: boolean;
+  unreachable: boolean;
+}
+
+// Avancement de départ : rien n'est encore arrivé.
+export const NO_PROGRESS: RegistrationProgress = {
+  tokenUsed: false,
+  agentConnected: false,
+  inventoryReceived: false,
+  unreachable: false,
+};
+
 export * from "./audit";
