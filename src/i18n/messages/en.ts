@@ -283,6 +283,17 @@ export const en: Messages = {
     noError: "No error",
     noErrorText: "All monitored applications respond correctly.",
   },
+  criticality: {
+    title: "Criticality by service",
+    totals: "Recent events by severity",
+    service: "Service",
+    spread: "Breakdown",
+    open: "Open alerts",
+    openCount: "{count} open",
+    barTitle: "{critical} critical, {warning} warning",
+    none: "No service in trouble",
+    noneText: "No critical or warning event in the recent period.",
+  },
   services: {
     title: "Services",
     subtitle: "The platform tools, already connected to your session.",

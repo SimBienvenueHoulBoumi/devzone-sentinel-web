@@ -167,7 +167,9 @@ describe("HomePage", () => {
       selector: "p",
     }).parentElement;
     expect(errors?.textContent).toBe("Erreurs1");
-    expect(screen.getByText("1").className).toContain("text-critical");
+    expect(within(errors as HTMLElement).getByText("1").className).toContain(
+      "text-critical",
+    );
     expect(
       screen.getByRole("link", { name: t("home.seeAll") }).getAttribute("href"),
     ).toBe("/activite");
@@ -239,7 +241,9 @@ describe("HomePage", () => {
       selector: "p",
     }).parentElement;
     expect(errors?.textContent).toBe("Erreurs0");
-    expect(screen.getByText("0").className).not.toContain("text-critical");
+    expect(
+      within(errors as HTMLElement).getByText("0").className,
+    ).not.toContain("text-critical");
   });
 
   it("shows access denied without the portal right", async () => {
