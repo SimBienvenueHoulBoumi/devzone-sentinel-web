@@ -13,4 +13,11 @@ export {
   RegistrationForm,
   type RegistrationFormProps,
 } from "./RegistrationForm";
-export { WaitingForAgent } from "./WaitingForAgent";
+export { AgentProgress, type AgentProgressProps } from "./AgentProgress";
+export { SystemPicker, type SystemPickerProps } from "./SystemPicker";
+export {
+  detectSystem,
+  SYSTEMS,
+  useDetectedSystem,
+  type System,
+} from "./system";

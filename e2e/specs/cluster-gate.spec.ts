@@ -73,11 +73,68 @@ test.describe("without a connected cluster", () => {
       environment: "recette",
     });
 
-    // L'agent se connecte : la page le détecte et ouvre la console.
-    await mock.connectAgent("lab-2");
+    // L'agent avance étape par étape : chaque étape franchie est cochée, la console attend le premier inventaire.
+    const steps = page.getByRole("status", {
+      name: t("onboarding.progressLabel"),
+    });
+    const step = (key: Parameters<typeof t>[0], state: string) =>
+      `${t(key)}(${t(`onboarding.state.${state}` as Parameters<typeof t>[0])})`;
+    await expect(steps).toContainText(
+      step("onboarding.steps.tokenUsed", "current"),
+    );
+
+    await mock.connectAgent("lab-2", "tokenUsed");
+    await expect(steps).toContainText(
+      step("onboarding.steps.tokenUsed", "done"),
+      { timeout: 10_000 },
+    );
+    await expect(steps).toContainText(
+      step("onboarding.steps.agentConnected", "current"),
+    );
+
+    await mock.connectAgent("lab-2", "connected");
+    await expect(steps).toContainText(
+      step("onboarding.steps.agentConnected", "done"),
+      { timeout: 10_000 },
+    );
+    await expect(
+      page.getByRole("navigation", { name: t("nav.main") }),
+    ).toHaveCount(0);
+
+    await mock.connectAgent("lab-2", "inventory");
     await expect(
       page.getByRole("navigation", { name: t("nav.main") }),
     ).toBeVisible({ timeout: 20_000 });
+  });
+
+  test("the install instructions follow the detected system, which can be changed", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const form = page.getByRole("form", { name: t("clusters.connect") });
+    await form.getByRole("button", { name: t("setup.generate") }).click();
+
+    const picker = page.getByRole("group", {
+      name: t("onboarding.systemLabel"),
+    });
+    // Navigateur de test sous Linux, macOS ou Windows : le système détecté est présélectionné et signalé.
+    const pressed = picker.locator('button[aria-pressed="true"]');
+    await expect(pressed).toContainText(t("onboarding.detected"));
+
+    await picker
+      .getByRole("button", { name: t("onboarding.systems.windows") })
+      .or(
+        picker.getByRole("button", {
+          name: `${t("onboarding.systems.windows")} (${t("onboarding.detected")})`,
+        }),
+      )
+      .click();
+    await expect(
+      page.getByText(t("onboarding.terminal.windows")),
+    ).toBeVisible();
+    await expect(
+      page.getByText("kubectl config current-context"),
+    ).toBeVisible();
   });
 
   test.describe("portal role", () => {

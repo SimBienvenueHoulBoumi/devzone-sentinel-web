@@ -1,9 +1,14 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ClusterRegistrationRequest } from "@/models";
+import {
+  NO_PROGRESS,
+  type Cluster,
+  type ClusterRegistrationRequest,
+} from "@/models";
 import { createRegistration, getClusters } from "@/services/clusters.service";
 import { ForbiddenError } from "@/services/http";
 import {
+  progressOf,
   REGISTRATION_POLL_INTERVAL_MS,
   useRegistration,
 } from "./use-registration";
@@ -58,6 +63,67 @@ function setWatch(...connectedNames: string[]): void {
     })),
   );
 }
+
+// Cluster « devzone » tel que l'API le décrit à une étape donnée de l'installation de son agent.
+function devzoneCluster(overrides: Partial<Cluster> = {}): Cluster {
+  return {
+    id: "c1",
+    name: "devzone",
+    environment: "dev",
+    status: "pending",
+    lastSeen: null,
+    kubeVersion: "",
+    nodes: [],
+    ...overrides,
+  };
+}
+
+describe("progressOf", () => {
+  it("reports nothing while the cluster is not listed", () => {
+    expect(progressOf(undefined)).toEqual(NO_PROGRESS);
+  });
+
+  it("reports the token as used once the cluster is listed as pending", () => {
+    expect(progressOf(devzoneCluster())).toEqual({
+      ...NO_PROGRESS,
+      tokenUsed: true,
+    });
+  });
+
+  it("reports the agent connected before its first inventory", () => {
+    expect(progressOf(devzoneCluster({ status: "connected" }))).toEqual({
+      ...NO_PROGRESS,
+      tokenUsed: true,
+      agentConnected: true,
+    });
+  });
+
+  it("reports the inventory from the nodes or the Kubernetes version", () => {
+    expect(
+      progressOf(
+        devzoneCluster({
+          status: "connected",
+          nodes: [{ name: "n1", ready: true }],
+        }),
+      ).inventoryReceived,
+    ).toBe(true);
+    expect(
+      progressOf(devzoneCluster({ status: "connected", kubeVersion: "v1.34" }))
+        .inventoryReceived,
+    ).toBe(true);
+  });
+
+  it("flags an agent that stopped answering, keeping the steps it reached", () => {
+    expect(
+      progressOf(devzoneCluster({ status: "unreachable", kubeVersion: "v1" })),
+    ).toEqual({
+      tokenUsed: true,
+      agentConnected: true,
+      inventoryReceived: true,
+      unreachable: true,
+    });
+  });
+});
 
 describe("useRegistration", () => {
   beforeEach(() => {
@@ -134,6 +200,79 @@ describe("useRegistration", () => {
 
     expect(result.current.phase).toBe("connected");
     expect(result.current.clusterName).toBe("devzone");
+  });
+
+  it("follows the agent step by step and opens only after the first inventory", async () => {
+    vi.mocked(createRegistration).mockResolvedValue(
+      registrationExpiringIn(60_000),
+    );
+    const { result } = renderHook(() => useRegistration());
+    await act(async () => {
+      await result.current.submit(REQUEST);
+    });
+    await advance(0);
+    expect(result.current.progress).toEqual(NO_PROGRESS);
+
+    vi.mocked(getClusters).mockResolvedValue([devzoneCluster()]);
+    await advance(REGISTRATION_POLL_INTERVAL_MS);
+    expect(result.current.progress.tokenUsed).toBe(true);
+    expect(result.current.phase).toBe("waiting");
+
+    vi.mocked(getClusters).mockResolvedValue([
+      devzoneCluster({ status: "connected" }),
+    ]);
+    await advance(REGISTRATION_POLL_INTERVAL_MS);
+    expect(result.current.progress.agentConnected).toBe(true);
+    expect(result.current.phase).toBe("waiting");
+
+    vi.mocked(getClusters).mockResolvedValue([
+      devzoneCluster({ status: "connected", kubeVersion: "v1.34.1" }),
+    ]);
+    await advance(REGISTRATION_POLL_INTERVAL_MS);
+    expect(result.current.phase).toBe("connected");
+  });
+
+  it("keeps following the agent after the expiry once the token is used", async () => {
+    vi.mocked(createRegistration).mockResolvedValue(
+      registrationExpiringIn(5_000),
+    );
+    vi.mocked(getClusters).mockResolvedValue([devzoneCluster()]);
+    const { result } = renderHook(() => useRegistration());
+    await act(async () => {
+      await result.current.submit(REQUEST);
+    });
+    await advance(0);
+    expect(result.current.progress.tokenUsed).toBe(true);
+
+    await advance(5_000);
+    expect(result.current.phase).toBe("waiting");
+
+    vi.mocked(getClusters).mockResolvedValue([
+      devzoneCluster({ status: "connected", kubeVersion: "v1.34.1" }),
+    ]);
+    await advance(REGISTRATION_POLL_INTERVAL_MS);
+    expect(result.current.phase).toBe("connected");
+  });
+
+  it("reports a failed read and reads again on recheck", async () => {
+    vi.mocked(createRegistration).mockResolvedValue(
+      registrationExpiringIn(60_000),
+    );
+    vi.mocked(getClusters).mockRejectedValue(new Error("down"));
+    const { result } = renderHook(() => useRegistration());
+    await act(async () => {
+      await result.current.submit(REQUEST);
+    });
+    await advance(0);
+    expect(result.current.watchFailed).toBe(true);
+
+    vi.mocked(getClusters).mockResolvedValue([devzoneCluster()]);
+    await act(async () => {
+      result.current.recheck();
+    });
+    await advance(0);
+    expect(result.current.watchFailed).toBe(false);
+    expect(result.current.progress.tokenUsed).toBe(true);
   });
 
   it("moves to expired when the token expires and stops refreshing", async () => {

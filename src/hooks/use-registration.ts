@@ -2,10 +2,13 @@
 
 import type { MessageKey } from "@/i18n";
 import { useCallback, useEffect, useState } from "react";
-import type {
-  ClusterRegistration,
-  ClusterRegistrationRequest,
-  RegistrationPhase,
+import {
+  NO_PROGRESS,
+  type Cluster,
+  type ClusterRegistration,
+  type ClusterRegistrationRequest,
+  type RegistrationPhase,
+  type RegistrationProgress,
 } from "@/models";
 import { createRegistration, getClusters } from "@/services/clusters.service";
 import { ForbiddenError } from "@/services/http";
@@ -14,36 +17,46 @@ import { usePolling } from "./use-polling";
 // Période d'actualisation pendant l'attente de l'agent : assez courte pour un retour rapide à l'écran.
 export const REGISTRATION_POLL_INTERVAL_MS = 3_000;
 
-// Ce que l'écran d'attente lit : le cluster enregistré est-il connecté, et sous quel nom.
-interface WatchStatus {
-  connected: boolean;
-  clusterName: string | null;
+// Avancement d'un cluster enregistré, d'après son entrée dans GET /api/clusters (absente : jeton pas encore utilisé).
+// Pourquoi « connecté » reste acquis quand l'agent devient injoignable : l'étape a eu lieu, l'écran signale la panne à part.
+export function progressOf(cluster: Cluster | undefined): RegistrationProgress {
+  if (cluster === undefined) {
+    return NO_PROGRESS;
+  }
+  const seen = cluster.status !== "pending";
+  return {
+    tokenUsed: true,
+    agentConnected: seen,
+    inventoryReceived:
+      seen && (cluster.nodes.length > 0 || cluster.kubeVersion !== ""),
+    unreachable: cluster.status === "unreachable",
+  };
 }
 
 // Suit le cluster qui vient d'être enregistré, par son nom dans GET /api/clusters (#95).
 // Pourquoi pas /api/setup : il dit si un cluster quelconque est connecté ; depuis la configuration, un cluster
 // déjà connecté ferait annoncer le nouveau comme connecté avant même l'installation de son agent.
-async function loadWatchStatus(name: string): Promise<WatchStatus> {
+async function loadProgress(name: string): Promise<RegistrationProgress> {
   const clusters = await getClusters();
-  const registered = clusters.find(
-    (cluster) => cluster.name === name && cluster.status === "connected",
-  );
-  return {
-    connected: registered !== undefined,
-    clusterName: registered?.name ?? null,
-  };
+  return progressOf(clusters.find((cluster) => cluster.name === name));
 }
 
 export interface RegistrationState {
   phase: RegistrationPhase;
   registration: ClusterRegistration | null;
+  progress: RegistrationProgress;
+  // Nom du cluster une fois son premier inventaire reçu, sinon null.
   clusterName: string | null;
   error: MessageKey | null;
+  // Vrai quand la dernière lecture de l'avancement a échoué (API injoignable).
+  watchFailed: boolean;
   submit: (request: ClusterRegistrationRequest) => Promise<void>;
   renew: () => Promise<void>;
+  // Relit l'avancement tout de suite (bouton « Vérifier à nouveau »).
+  recheck: () => void;
 }
 
-// Gère une commande d'installation d'agent : création, attente avec actualisation, expiration et renouvellement.
+// Gère une commande d'installation d'agent : création, suivi de l'agent étape par étape, expiration et renouvellement.
 // Pourquoi le jeton reste ici et nulle part ailleurs : il vit dans l'état de l'écran et disparaît avec lui, sans stockage.
 // Pourquoi on ne garde que la demande (nom, environnement) pour renouveler : jamais le jeton précédent.
 export function useRegistration(): RegistrationState {
@@ -58,18 +71,31 @@ export function useRegistration(): RegistrationState {
   // Horloge de l'écran : mise à jour à l'échéance du jeton, pour passer en « expiré » sans attendre une actualisation.
   const [now, setNow] = useState(() => Date.now());
 
-  const expired =
-    registration !== null && now >= registration.expiresAt.getTime();
+  // Jeton déjà échangé par l'agent : une fois vrai, il le reste jusqu'à la prochaine commande.
+  const [tokenUsed, setTokenUsed] = useState(false);
 
   const watchedName = request?.name.trim() ?? "";
-  const watch = usePolling(() => loadWatchStatus(watchedName), {
-    intervalMs: REGISTRATION_POLL_INTERVAL_MS,
-    key: registration?.registrationId ?? "",
-    // Pourquoi couper à l'expiration : un jeton périmé ne peut plus aboutir, interroger l'API ne sert à rien.
-    enabled: registration !== null && !expired,
-  });
+  const tokenDue =
+    registration !== null && now >= registration.expiresAt.getTime();
+  const expired = tokenDue && !tokenUsed;
+  const watch = usePolling(
+    async () => {
+      const next = await loadProgress(watchedName);
+      if (next.tokenUsed) setTokenUsed(true);
+      return next;
+    },
+    {
+      intervalMs: REGISTRATION_POLL_INTERVAL_MS,
+      key: registration?.registrationId ?? "",
+      // Pourquoi couper à l'échéance seulement avant l'échange : un jeton périmé ne peut plus aboutir,
+      // mais un jeton déjà utilisé a fait son office, le suivi de l'agent continue.
+      enabled: registration !== null && !expired,
+    },
+  );
 
-  const connected = registration !== null && watch.data?.connected === true;
+  const progress =
+    registration === null ? NO_PROGRESS : (watch.data ?? NO_PROGRESS);
+  const connected = registration !== null && progress.inventoryReceived;
 
   // Pourquoi un minuteur : l'expiration doit s'afficher à l'heure prévue, même si aucune réponse n'arrive.
   useEffect(() => {
@@ -83,6 +109,7 @@ export function useRegistration(): RegistrationState {
 
   const submit = useCallback(async (next: ClusterRegistrationRequest) => {
     setRequest(next);
+    setTokenUsed(false);
     setError(null);
     setCreating(true);
     try {
@@ -116,9 +143,12 @@ export function useRegistration(): RegistrationState {
   return {
     phase,
     registration,
-    clusterName: connected ? (watch.data?.clusterName ?? null) : null,
+    progress,
+    clusterName: connected ? watchedName : null,
     error,
+    watchFailed: registration !== null && watch.error !== null,
     submit,
     renew,
+    recheck: watch.refresh,
   };
 }

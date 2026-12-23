@@ -429,7 +429,6 @@ export const fr = {
     copy: "Copier",
     copyFailed:
       "Copie impossible : sélectionnez la commande et copiez-la manuellement.",
-    waitingAgent: "En attente de l'agent…",
   },
   appDetail: {
     tabs: "Sections de l'application",
@@ -520,5 +519,44 @@ export const fr = {
     confirmTitle: "Redémarrer {name} ?",
     confirmText: "Le service sera indisponible quelques secondes.",
     confirm: "Redémarrer",
+  },
+  onboarding: {
+    systemLabel: "Votre système",
+    detected: "détecté",
+    step1: "1. Ouvrir un terminal sur le poste du cluster",
+    step2: "2. Vérifier le cluster visé",
+    step2Text:
+      "L'agent s'installe sur le contexte kubectl courant. Il doit désigner le cluster à connecter :",
+    step3: "3. Lancer la commande d'installation",
+    step4: "4. Suivre l'installation",
+    systems: {
+      macos: "macOS",
+      linux: "Linux",
+      windows: "Windows",
+    },
+    terminal: {
+      macos:
+        "Ouvrez l'application Terminal sur le Mac où devzone est installé.",
+      linux: "Ouvrez un terminal sur la machine où devzone est installé.",
+      windows:
+        "Ouvrez un terminal WSL (Ubuntu) : devzonectl fonctionne sous Linux et macOS.",
+    },
+    steps: {
+      tokenUsed: "Jeton utilisé par l'agent",
+      agentConnected: "Agent connecté",
+      inventoryReceived: "Premier inventaire reçu",
+    },
+    state: {
+      done: "terminé",
+      current: "en cours",
+      todo: "à venir",
+    },
+    unreachable: "L'agent ne répond plus",
+    unreachableText:
+      "Il s'est connecté puis s'est arrêté. Vérifiez son pod (namespace devzone-agent) puis vérifiez à nouveau.",
+    watchFailed: "Suivi interrompu",
+    watchFailedText: "L'état de l'agent ne peut pas être lu pour le moment.",
+    recheck: "Vérifier à nouveau",
+    progressLabel: "Avancement de l'agent",
   },
 };
