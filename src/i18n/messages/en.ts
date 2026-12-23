@@ -528,8 +528,8 @@ export const en: Messages = {
     tokenOnceText:
       "Copy the command before leaving this screen. It will not be shown again.",
     runHintBefore:
-      "Run it on the machine where devzone is installed (ansible-playbook site.yml provides devzonectl). If the command is not found, use ",
-    runHintAfter: " instead of devzonectl.",
+      "On the platform machine, devzonectl is already installed by ansible-playbook site.yml; if it is not in the PATH, use ",
+    runHintAfter: ".",
     expiresAt: "The command expires at {time}.",
     intro:
       "The platform connects to your cluster through an agent installed on it. No credential is sent to the platform.",
@@ -633,22 +633,24 @@ export const en: Messages = {
   onboarding: {
     systemLabel: "Your system",
     detected: "detected",
-    step1: "1. Open a terminal on the cluster machine",
-    step2: "2. Check the target cluster",
+    step1: "1. Open a terminal on a machine with access to the cluster",
+    stepInstall: "2. Install devzonectl",
+    stepInstallText:
+      "This line downloads devzonectl for your system from its latest release and checks its SHA-256 fingerprint before installing it. Only the cluster's kubeconfig is needed, not kubectl.",
+    step2: "3. Check the target cluster",
     step2Text:
       "The agent installs on the current kubectl context. It must point to the cluster to connect:",
-    step3: "3. Run the install command",
-    step4: "4. Follow the install",
+    step3: "4. Run the install command",
+    step4: "5. Follow the install",
     systems: {
       macos: "macOS",
       linux: "Linux",
       windows: "Windows",
     },
     terminal: {
-      macos: "Open the Terminal app on the Mac where devzone is installed.",
-      linux: "Open a terminal on the machine where devzone is installed.",
-      windows:
-        "Open a WSL (Ubuntu) terminal: devzonectl runs on Linux and macOS.",
+      macos: "Open the Terminal app.",
+      linux: "Open a terminal.",
+      windows: "Open PowerShell (Windows Terminal or the Start menu).",
     },
     steps: {
       tokenUsed: "Token used by the agent",

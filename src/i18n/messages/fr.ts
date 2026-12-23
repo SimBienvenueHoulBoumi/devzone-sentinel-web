@@ -538,8 +538,8 @@ export const fr = {
     tokenOnceText:
       "Copiez la commande avant de quitter cet écran. Elle ne sera pas réaffichée.",
     runHintBefore:
-      "À lancer sur le poste où devzone est installé (ansible-playbook site.yml fournit devzonectl). Si la commande est introuvable, utilisez ",
-    runHintAfter: " à la place de devzonectl.",
+      "Sur le poste de la plateforme, devzonectl est déjà installé par ansible-playbook site.yml ; s'il n'est pas dans le PATH, utilisez ",
+    runHintAfter: ".",
     expiresAt: "La commande expire à {time}.",
     intro:
       "La plateforme se connecte à votre cluster par un agent installé dessus. Aucun identifiant n'est transmis à la plateforme.",
@@ -645,23 +645,24 @@ export const fr = {
   onboarding: {
     systemLabel: "Votre système",
     detected: "détecté",
-    step1: "1. Ouvrir un terminal sur le poste du cluster",
-    step2: "2. Vérifier le cluster visé",
+    step1: "1. Ouvrir un terminal sur un poste qui a accès au cluster",
+    stepInstall: "2. Installer devzonectl",
+    stepInstallText:
+      "Cette ligne télécharge devzonectl pour votre système depuis sa dernière version publiée et vérifie son empreinte SHA-256 avant de l'installer. Seul le kubeconfig du cluster est nécessaire, pas kubectl.",
+    step2: "3. Vérifier le cluster visé",
     step2Text:
       "L'agent s'installe sur le contexte kubectl courant. Il doit désigner le cluster à connecter :",
-    step3: "3. Lancer la commande d'installation",
-    step4: "4. Suivre l'installation",
+    step3: "4. Lancer la commande d'installation",
+    step4: "5. Suivre l'installation",
     systems: {
       macos: "macOS",
       linux: "Linux",
       windows: "Windows",
     },
     terminal: {
-      macos:
-        "Ouvrez l'application Terminal sur le Mac où devzone est installé.",
-      linux: "Ouvrez un terminal sur la machine où devzone est installé.",
-      windows:
-        "Ouvrez un terminal WSL (Ubuntu) : devzonectl fonctionne sous Linux et macOS.",
+      macos: "Ouvrez l'application Terminal.",
+      linux: "Ouvrez un terminal.",
+      windows: "Ouvrez PowerShell (Windows Terminal ou le menu Démarrer).",
     },
     steps: {
       tokenUsed: "Jeton utilisé par l'agent",
