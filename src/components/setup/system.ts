@@ -40,3 +40,16 @@ export function useDetectedSystem(): System | null {
 
 // Commande qui affiche le contexte kubectl courant : celui sur lequel `devzonectl agent install` installe l'agent.
 export const CURRENT_CONTEXT_COMMAND = "kubectl config current-context";
+
+// Installation en une ligne du devzonectl autonome (dépôt public devzone-agent), somme SHA-256 vérifiée par le script.
+// Pourquoi depuis devzone-agent : il porte les manifestes de l'agent et publie une archive par système.
+const INSTALLER_BASE =
+  "https://raw.githubusercontent.com/SimBienvenueHoulBoumi/devzone-agent/main/scripts";
+export const DEVZONECTL_INSTALL_COMMANDS: Readonly<Record<System, string>> = {
+  macos: `curl -fsSL ${INSTALLER_BASE}/install.sh | sh`,
+  linux: `curl -fsSL ${INSTALLER_BASE}/install.sh | sh`,
+  windows: `irm ${INSTALLER_BASE}/install.ps1 | iex`,
+};
+
+// devzonectl complet du poste de la plateforme (rôle devzonectl d'infra-ansible), quand il n'est pas dans le PATH.
+export const PLATFORM_DEVZONECTL_PATH = "~/.devzone/bin/devzonectl";

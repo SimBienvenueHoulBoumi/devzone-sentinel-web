@@ -11,7 +11,7 @@ import {
   ClusterConnectScreen,
   type ClusterConnectScreenProps,
 } from "./ClusterConnectScreen";
-import { CURRENT_CONTEXT_COMMAND } from "./system";
+import { DEVZONECTL_INSTALL_COMMANDS, CURRENT_CONTEXT_COMMAND } from "./system";
 import { t, textPattern } from "@/i18n/testing";
 
 const REGISTRATION: ClusterRegistration = {
@@ -100,6 +100,7 @@ describe("ClusterConnectScreen", () => {
     expect(windows.getAttribute("aria-pressed")).toBe("true");
     expect(windows.textContent).toContain(t("onboarding.detected"));
     expect(screen.getByText(t("onboarding.terminal.windows"))).toBeDefined();
+    expect(screen.getByText(DEVZONECTL_INSTALL_COMMANDS.windows)).toBeDefined();
 
     fireEvent.click(
       within(picker).getByRole("button", {
@@ -108,6 +109,8 @@ describe("ClusterConnectScreen", () => {
     );
     expect(screen.getByText(t("onboarding.terminal.macos"))).toBeDefined();
     expect(screen.queryByText(t("onboarding.terminal.windows"))).toBeNull();
+    expect(screen.getByText(DEVZONECTL_INSTALL_COMMANDS.macos)).toBeDefined();
+    expect(screen.queryByText(DEVZONECTL_INSTALL_COMMANDS.windows)).toBeNull();
   });
 
   it("shows how to check the kubectl context the agent will use", () => {
