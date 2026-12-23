@@ -3,6 +3,8 @@
 import { useId } from "react";
 import { Loading } from "@/components/common";
 import { Alert, Button, EmptyState, StatusBadge } from "@/components/ui";
+import type { MessageKey } from "@/i18n";
+import { useI18n } from "@/i18n/provider";
 import type {
   AuditCheckId,
   AuditFinding,
@@ -12,11 +14,11 @@ import type {
 } from "@/models";
 
 // Check labels shown in the console; the platform reports identifiers and findings.
-const CHECK_LABELS: Record<AuditCheckId, string> = {
-  "image-without-tag": "Images sans tag",
-  "container-root": "Conteneurs pouvant s’exécuter en root",
-  "missing-resource-limits": "Limites de ressources absentes",
-  "ingress-without-tls": "Ingress sans TLS",
+const CHECK_LABELS: Record<AuditCheckId, MessageKey> = {
+  "image-without-tag": "audit.checks.image-without-tag",
+  "container-root": "audit.checks.container-root",
+  "missing-resource-limits": "audit.checks.missing-resource-limits",
+  "ingress-without-tls": "audit.checks.ingress-without-tls",
 };
 
 // View props supplied by the configuration container.
@@ -25,7 +27,7 @@ export interface ClusterAuditViewProps {
   canLaunch: boolean;
   launching: boolean;
   waiting: boolean;
-  launchError: string | null;
+  launchError: MessageKey | null;
   onLaunch: () => void;
 }
 
@@ -35,8 +37,8 @@ export interface ClusterAuditSectionProps extends ClusterAuditViewProps {
 }
 
 // Formats the report generation date in French for the drawer.
-function formatGeneratedAt(date: Date): string {
-  return new Intl.DateTimeFormat("fr-FR", {
+function formatGeneratedAt(date: Date, tag: string): string {
+  return new Intl.DateTimeFormat(tag, {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
@@ -44,9 +46,10 @@ function formatGeneratedAt(date: Date): string {
 
 // One finding: resource location, optional container, and the platform-provided message.
 function FindingRow({ finding }: { finding: AuditFinding }) {
+  const { t } = useI18n();
   const location = `${finding.kind} ${finding.namespace}/${finding.name}`;
   const container = finding.container
-    ? ` · conteneur ${finding.container}`
+    ? t("audit.container", { name: finding.container })
     : "";
   return (
     <li className="border-line rounded-md border p-2 text-sm">
@@ -58,17 +61,19 @@ function FindingRow({ finding }: { finding: AuditFinding }) {
 
 // Four check results with OK/alert status and the details of each finding.
 function AuditReportView({ report }: { report: ClusterAudit }) {
+  const { t, tag } = useI18n();
   return (
     <div className="flex flex-col gap-3">
       <p className="text-muted text-sm">
-        Rapport généré le{" "}
+        {t("audit.generatedAt")}{" "}
         <time dateTime={report.generatedAt.toISOString()}>
-          {formatGeneratedAt(report.generatedAt)}
+          {formatGeneratedAt(report.generatedAt, tag)}
         </time>
       </p>
-      <ul aria-label="Contrôles de l’audit" className="flex flex-col gap-3">
+      <ul aria-label={t("audit.checksList")} className="flex flex-col gap-3">
         {report.checks.map((check) => {
-          const label = CHECK_LABELS[check.id] ?? check.id;
+          const key = CHECK_LABELS[check.id];
+          const label = key ? t(key) : check.id;
           return (
             <li
               key={check.id}
@@ -78,12 +83,12 @@ function AuditReportView({ report }: { report: ClusterAudit }) {
                 <h4 className="text-sm font-semibold">{label}</h4>
                 <StatusBadge
                   level={check.ok ? "ok" : "warning"}
-                  label={check.ok ? "OK" : "Alerte"}
+                  label={t(check.ok ? "audit.ok" : "audit.alert")}
                 />
               </div>
               {check.findings.length > 0 ? (
                 <ul
-                  aria-label={`Constats : ${label}`}
+                  aria-label={t("audit.findings", { label })}
                   className="border-line flex flex-col gap-2 border-t p-3"
                 >
                   {check.findings.map((finding, index) => (
@@ -112,6 +117,7 @@ export function ClusterAuditSection({
   launchError,
   onLaunch,
 }: ClusterAuditSectionProps) {
+  const { t } = useI18n();
   const titleId = useId();
   const connected = clusterStatus === "connected";
   const loading = audit.status === "idle" || audit.status === "loading";
@@ -120,7 +126,7 @@ export function ClusterAuditSection({
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-3">
       <h3 id={titleId} className="text-base font-semibold">
-        Dernier audit
+        {t("audit.title")}
       </h3>
 
       {canLaunch ? (
@@ -132,7 +138,7 @@ export function ClusterAuditSection({
             loading={launching || waiting}
             disabled={disabled}
           >
-            Lancer un audit
+            {t("audit.launch")}
           </Button>
         </div>
       ) : null}
@@ -142,42 +148,40 @@ export function ClusterAuditSection({
           level="warning"
           title={
             clusterStatus === "unreachable"
-              ? "Cluster injoignable"
-              : "Agent non connecté"
+              ? t("audit.unreachable")
+              : t("audit.notConnected")
           }
         >
           {clusterStatus === "unreachable"
-            ? "L’audit ne peut pas être lancé tant que l’agent n’est pas reconnecté."
-            : "L’audit pourra être lancé dès que l’agent se sera connecté."}
+            ? t("audit.unreachableText")
+            : t("audit.notConnectedText")}
         </Alert>
       ) : null}
 
       {waiting ? (
         <p role="status" className="text-muted text-sm">
-          Audit demandé à l’agent. En attente de l’inventaire…
+          {t("audit.waiting")}
         </p>
       ) : null}
 
       {launchError ? (
-        <Alert level="warning" title="Audit non lancé">
-          {launchError}
+        <Alert level="warning" title={t("audit.notLaunched")}>
+          {t(launchError)}
         </Alert>
       ) : null}
 
       {loading ? (
-        <Loading label="Chargement de l’audit" />
+        <Loading label={t("audit.loading")} />
       ) : audit.status === "empty" ? (
         <EmptyState
-          title="Aucun audit disponible"
+          title={t("audit.none")}
           description={
-            canLaunch
-              ? "Lancez un audit pour demander à l’agent l’inventaire du cluster."
-              : "Aucun rapport d’audit n’a encore été produit pour ce cluster."
+            canLaunch ? t("audit.noneCanLaunch") : t("audit.noneReadOnly")
           }
         />
       ) : audit.status === "error" ? (
-        <Alert level="warning" title="Audit indisponible">
-          {audit.message}
+        <Alert level="warning" title={t("audit.unavailable")}>
+          {t(audit.message)}
         </Alert>
       ) : (
         <AuditReportView report={audit.report} />

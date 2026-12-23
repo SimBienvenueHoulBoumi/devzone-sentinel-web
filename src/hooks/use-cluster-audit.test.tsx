@@ -93,7 +93,9 @@ describe("useClusterAudit", () => {
     await advance(0);
     expect(forbidden.result.current.audit.status).toBe("error");
     if (forbidden.result.current.audit.status === "error") {
-      expect(forbidden.result.current.audit.message).toContain("Accès refusé");
+      expect(forbidden.result.current.audit.message).toBe(
+        "audit.errors.loadForbidden",
+      );
     }
   });
 
@@ -170,7 +172,7 @@ describe("useClusterAudit", () => {
 
     expect(result.current.launching).toBe(false);
     expect(result.current.waiting).toBe(false);
-    expect(result.current.launchError).toContain("injoignable");
+    expect(result.current.launchError).toBe("audit.errors.launchUnavailable");
   });
 
   it("stops waiting and polling when the drawer closes", async () => {
@@ -215,7 +217,7 @@ describe("useClusterAudit", () => {
     await advance(AUDIT_POLL_INTERVAL_MS);
 
     expect(result.current.waiting).toBe(false);
-    expect(result.current.launchError).toContain("expiration");
+    expect(result.current.launchError).toBe("audit.errors.timeout");
     expect(vi.mocked(getClusterAudit).mock.calls.length).toBe(
       callsBeforeExpiry,
     );

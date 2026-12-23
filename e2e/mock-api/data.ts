@@ -41,19 +41,19 @@ export function apps() {
 export const links = [
   {
     name: "Argo CD",
-    description: "Déploiements GitOps",
+    description: "GitOps deployments",
     group: "Plateforme",
     url: "https://argocd.devzone.internal",
   },
   {
     name: "Harbor",
-    description: "Registre d'images",
+    description: "Image registry",
     group: "Plateforme",
     url: "https://harbor.devzone.internal",
   },
   {
     name: "Nexus",
-    description: "Dépôt d'artefacts",
+    description: "Artifact repository",
     group: "Outils",
     url: "https://nexus.devzone.internal",
   },
@@ -93,7 +93,7 @@ export function events() {
       kind: "app_unhealthy",
       severity: "critical",
       subject: "boutique/panier",
-      message: "Application en erreur : CrashLoopBackOff",
+      message: "Deployment failing: CrashLoopBackOff",
     },
     {
       id: "e2",
@@ -102,7 +102,7 @@ export function events() {
       kind: "saturation_start",
       severity: "warning",
       subject: "docker-desktop",
-      message: "CPU du nœud au-dessus de 90 %",
+      message: "cpu > 90% (node-1)",
     },
     {
       id: "e1",
@@ -111,7 +111,7 @@ export function events() {
       kind: "saturation_end",
       severity: "info",
       subject: "docker-desktop",
-      message: "CPU du nœud revenu sous 90 %",
+      message: "cpu < 90% (node-1)",
     },
   ];
 }
@@ -184,7 +184,7 @@ export function audit(clusterId: string) {
             kind: "Deployment",
             name: "panier",
             container: "app",
-            message: "Le conteneur s'exécute en root",
+            message: "The container runs as root",
           },
         ],
       },

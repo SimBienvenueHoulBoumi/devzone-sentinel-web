@@ -8,6 +8,7 @@ import {
 import { afterEach, describe, expect, it } from "vitest";
 import type { SupervisedApp } from "@/models";
 import { AppsTable } from "./AppsTable";
+import { t } from "@/i18n/testing";
 
 // Application de test : une ligne du tableau, saine ou en erreur.
 function app(name: string, healthy: boolean): SupervisedApp {
@@ -32,7 +33,7 @@ describe("AppsTable", () => {
     cleanup();
   });
 
-  it("affiche l'état de chaque application, en erreur en clair", () => {
+  it("shows the state of each application, failing ones spelled out", () => {
     render(
       <AppsTable
         apps={[app("front", true), app("base", false)]}
@@ -40,11 +41,11 @@ describe("AppsTable", () => {
       />,
     );
 
-    expect(screen.getByText("Sain")).toBeDefined();
-    expect(screen.getByText("En erreur")).toBeDefined();
+    expect(screen.getByText(t("tone.ok"))).toBeDefined();
+    expect(screen.getByText(t("apps.facts.failing"))).toBeDefined();
   });
 
-  it("filtre sur les seules applications en erreur quand le bouton est actif", () => {
+  it("filters on failing applications only when the button is on", () => {
     render(
       <AppsTable
         apps={[app("front", true), app("base", false)]}
@@ -52,7 +53,7 @@ describe("AppsTable", () => {
       />,
     );
     const toggle = screen.getByRole("button", {
-      name: "En erreur seulement",
+      name: t("apps.onlyErrors"),
     });
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
 

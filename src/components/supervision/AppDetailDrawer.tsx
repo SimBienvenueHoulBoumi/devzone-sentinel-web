@@ -7,6 +7,7 @@ import {
   type HistoryRecord,
   type SupervisedApp,
 } from "@/models";
+import { useI18n } from "@/i18n/provider";
 import { AppFacts } from "./AppFacts";
 import { appDetailPath } from "./app-links";
 import { formatExactDate } from "./format";
@@ -25,6 +26,7 @@ export function AppDetailDrawer({
   history,
   onClose,
 }: AppDetailDrawerProps) {
+  const { t, locale } = useI18n();
   // Pourquoi filtrer ici : l'historique est partagé par toutes les applications, seule celle-ci nous intéresse.
   const repairs = app
     ? filterHistoryForApp(history, app.namespace, app.name)
@@ -43,16 +45,18 @@ export function AppDetailDrawer({
             href={appDetailPath(app.namespace, app.name)}
             className="text-signal-strong focus-visible:outline-signal rounded-sm text-sm font-medium underline underline-offset-4 focus-visible:outline-2"
           >
-            Ouvrir la page
+            {t("apps.drawer.open")}
           </Link>
           <AppFacts app={app} />
 
           <section className="flex flex-col gap-3">
-            <h3 className="text-base font-semibold">Réparations récentes</h3>
+            <h3 className="text-base font-semibold">
+              {t("apps.drawer.recentRepairs")}
+            </h3>
             {repairs.length === 0 ? (
               <EmptyState
-                title="Aucune réparation récente"
-                description="Seules les dernières entrées de l'historique sont consultées."
+                title={t("apps.drawer.noRepair")}
+                description={t("apps.drawer.noRepairText")}
               />
             ) : (
               <ul className="divide-line flex flex-col divide-y text-sm">
@@ -62,14 +66,17 @@ export function AppDetailDrawer({
                     className="flex flex-col gap-1 py-3"
                   >
                     <time dateTime={record.time.toISOString()}>
-                      {formatExactDate(record.time)}
+                      {formatExactDate(record.time, locale)}
                     </time>
                     <span>
-                      {record.action}
-                      {record.dryRun ? " (essai)" : ""} : {record.result}
+                      {t("apps.drawer.repairLine", {
+                        action: record.action,
+                        dryRun: record.dryRun ? t("activity.dryRun") : "",
+                        result: record.result,
+                      })}
                     </span>
                     <span className="text-muted">
-                      {record.reason || "Aucune raison renseignée"}
+                      {record.reason || t("activity.noReason")}
                     </span>
                   </li>
                 ))}

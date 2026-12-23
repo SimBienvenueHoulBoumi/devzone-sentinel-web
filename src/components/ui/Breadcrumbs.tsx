@@ -1,4 +1,7 @@
+"use client";
+
 import { ChevronRight } from "lucide-react";
+import { useI18n } from "@/i18n/provider";
 
 // Un niveau du fil d'Ariane : son libellé et son lien (absent pour le niveau courant).
 export interface BreadcrumbItem {
@@ -14,8 +17,9 @@ export interface BreadcrumbsProps {
 // Fil d'Ariane : indique où se trouve l'utilisateur ; le dernier niveau est la page courante.
 // Pourquoi aria-current="page" sur le dernier : c'est la convention ARIA pour un fil d'Ariane.
 export function Breadcrumbs({ items }: BreadcrumbsProps) {
+  const { t } = useI18n();
   return (
-    <nav aria-label="Fil d'Ariane">
+    <nav aria-label={t("common.breadcrumbs")}>
       <ol className="text-muted flex flex-wrap items-center gap-1 text-sm">
         {items.map((item, index) => {
           const isLast = index === items.length - 1;

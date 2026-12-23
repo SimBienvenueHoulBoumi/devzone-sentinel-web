@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Table, type TableColumn } from "./Table";
+import { t } from "@/i18n/testing";
 
 interface Row {
   name: string;
@@ -16,13 +17,13 @@ interface Row {
 const COLUMNS: TableColumn<Row>[] = [
   {
     key: "name",
-    header: "Nom",
+    header: t("clusters.name"),
     cell: (row) => row.name,
     sortValue: (row) => row.name,
   },
   {
     key: "count",
-    header: "Réparations",
+    header: t("activity.typeRepairs"),
     cell: (row) => row.count,
     sortValue: (row) => row.count,
   },
@@ -47,24 +48,24 @@ describe("Table", () => {
     cleanup();
   });
 
-  describe("alignement des colonnes", () => {
+  describe("column alignment", () => {
     const ALIGNED_COLUMNS: TableColumn<Row>[] = [
       {
         key: "name",
-        header: "Nom",
+        header: t("clusters.name"),
         cell: (row) => row.name,
         sortValue: (row) => row.name,
       },
       {
         key: "count",
-        header: "Réparations",
+        header: t("activity.typeRepairs"),
         cell: (row) => row.count,
         sortValue: (row) => row.count,
         align: "right",
       },
     ];
 
-    it("aligne à droite l'en-tête et les cellules de la colonne alignée, et elles seules", () => {
+    it("right-aligns the header and the cells of the aligned column, and only those", () => {
       render(
         <Table
           caption="Apps"
@@ -86,7 +87,7 @@ describe("Table", () => {
       }
     });
 
-    it("place le bouton de tri d'une colonne à droite en justify-end, flèche avant le libellé", () => {
+    it("puts the sort button of a right column in justify-end, arrow before the label", () => {
       render(
         <Table
           caption="Apps"
@@ -106,7 +107,7 @@ describe("Table", () => {
     });
   });
 
-  it("trie par colonne puis inverse le tri au second clic", () => {
+  it("sorts by column then reverses on the second click", () => {
     render(
       <Table
         caption="Apps"
@@ -128,7 +129,7 @@ describe("Table", () => {
     expect(rowNames()).toEqual(["Grafana", "Gitea", "Éléa"]);
   });
 
-  it("trie les nombres numériquement", () => {
+  it("sorts numbers numerically", () => {
     render(
       <Table
         caption="Apps"
@@ -143,7 +144,7 @@ describe("Table", () => {
     expect(rowNames()).toEqual(["Grafana", "Éléa", "Gitea"]);
   });
 
-  it("filtre le texte sans tenir compte de la casse ni des accents", () => {
+  it("filters text ignoring case and accents", () => {
     render(
       <Table
         caption="Apps"
@@ -161,7 +162,7 @@ describe("Table", () => {
     expect(rowNames()).toEqual(["Éléa"]);
   });
 
-  it("affiche l'état vide quand il n'y a aucune ligne", () => {
+  it("shows the empty state when there is no row", () => {
     render(
       <Table
         caption="Apps"
@@ -175,7 +176,7 @@ describe("Table", () => {
     expect(screen.getByText("Aucune application")).toBeDefined();
   });
 
-  it("affiche un état « aucun résultat » quand le filtre ne retient rien", () => {
+  it("shows a no result state when the filter keeps nothing", () => {
     render(
       <Table
         caption="Apps"
@@ -190,10 +191,10 @@ describe("Table", () => {
       target: { value: "zzz" },
     });
 
-    expect(screen.getByText("Aucun résultat")).toBeDefined();
+    expect(screen.getByText(t("table.noResult"))).toBeDefined();
   });
 
-  it("affiche des squelettes pendant le chargement", () => {
+  it("shows skeletons while loading", () => {
     const { container } = render(
       <Table
         caption="Apps"
@@ -207,11 +208,11 @@ describe("Table", () => {
     expect(
       container.querySelectorAll(".motion-safe\\:animate-pulse").length,
     ).toBeGreaterThan(0);
-    expect(screen.queryByText("Aucune donnée")).toBeNull();
+    expect(screen.queryByText(t("table.noData"))).toBeNull();
   });
 
   describe("pagination", () => {
-    const PAGINATION_NAME = "Pagination du tableau";
+    const PAGINATION_NAME = t("table.pagination");
 
     // Lignes « Ligne 01 » à « Ligne N », avec un compteur croissant pour tester le tri.
     function makeRows(n: number): Row[] {
@@ -221,7 +222,7 @@ describe("Table", () => {
       }));
     }
 
-    it("n'affiche aucune barre à 10 lignes", () => {
+    it("shows no bar at 10 rows", () => {
       render(
         <Table
           caption="Apps"
@@ -237,7 +238,7 @@ describe("Table", () => {
       ).toBeNull();
     });
 
-    it("affiche une barre à 11 lignes, avec 10 lignes sur la première page", () => {
+    it("shows a bar at 11 rows, with 10 rows on the first page", () => {
       render(
         <Table
           caption="Apps"
@@ -252,7 +253,7 @@ describe("Table", () => {
       expect(within(nav).getByText("1–10 sur 11")).toBeDefined();
     });
 
-    it("passe à la page suivante puis revient avec Précédent", () => {
+    it("goes to the next page then back with Previous", () => {
       render(
         <Table
           caption="Apps"
@@ -262,15 +263,17 @@ describe("Table", () => {
         />,
       );
 
-      fireEvent.click(screen.getByRole("button", { name: "Suivant" }));
+      fireEvent.click(screen.getByRole("button", { name: t("table.next") }));
       expect(rowNames()).toEqual(["Ligne 11"]);
 
-      fireEvent.click(screen.getByRole("button", { name: "Précédent" }));
+      fireEvent.click(
+        screen.getByRole("button", { name: t("table.previous") }),
+      );
       expect(rowNames()).toHaveLength(10);
       expect(rowNames()[0]).toBe("Ligne 01");
     });
 
-    it("trie avant de paginer et revient à la page 1 au changement de tri", () => {
+    it("sorts before paginating and goes back to page 1 when the sort changes", () => {
       render(
         <Table
           caption="Apps"
@@ -295,7 +298,7 @@ describe("Table", () => {
       ).toBe("page");
     });
 
-    it("ramène la page courante dans les bornes quand les lignes diminuent", () => {
+    it("brings the current page back within bounds when rows decrease", () => {
       const { rerender } = render(
         <Table
           caption="Apps"
@@ -331,7 +334,7 @@ describe("Table", () => {
       ).toBe("page");
     });
 
-    it("expose une navigation ARIA avec page courante et boutons désactivés aux extrémités", () => {
+    it("exposes an ARIA navigation with the current page and disabled buttons at the ends", () => {
       render(
         <Table
           caption="Apps"
@@ -354,14 +357,20 @@ describe("Table", () => {
           .getAttribute("aria-current"),
       ).toBeNull();
       expect(
-        (screen.getByRole("button", { name: "Précédent" }) as HTMLButtonElement)
-          .disabled,
+        (
+          screen.getByRole("button", {
+            name: t("table.previous"),
+          }) as HTMLButtonElement
+        ).disabled,
       ).toBe(true);
 
-      fireEvent.click(screen.getByRole("button", { name: "Suivant" }));
+      fireEvent.click(screen.getByRole("button", { name: t("table.next") }));
       expect(
-        (screen.getByRole("button", { name: "Suivant" }) as HTMLButtonElement)
-          .disabled,
+        (
+          screen.getByRole("button", {
+            name: t("table.next"),
+          }) as HTMLButtonElement
+        ).disabled,
       ).toBe(true);
     });
   });

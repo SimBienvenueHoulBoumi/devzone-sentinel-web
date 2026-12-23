@@ -20,7 +20,7 @@ export class ValidationError extends ApiError {
   readonly fields: FieldError[];
 
   constructor(fields: FieldError[]) {
-    super(422, "Valeurs refusées par l'API");
+    super(422, "Values refused by the API");
     this.name = "ValidationError";
     this.fields = fields;
   }
@@ -29,7 +29,7 @@ export class ValidationError extends ApiError {
 // Droits insuffisants (401/403) : l'API refuse, l'interface ne doit pas réessayer.
 export class ForbiddenError extends ApiError {
   constructor(status: number = 403) {
-    super(status, "Accès refusé par l'API");
+    super(status, "Access denied by the API");
     this.name = "ForbiddenError";
   }
 }
@@ -37,7 +37,7 @@ export class ForbiddenError extends ApiError {
 // Ressource ou route inconnue côté API (404).
 export class NotFoundError extends ApiError {
   constructor() {
-    super(404, "Ressource introuvable dans l'API");
+    super(404, "Resource not found in the API");
     this.name = "NotFoundError";
   }
 }

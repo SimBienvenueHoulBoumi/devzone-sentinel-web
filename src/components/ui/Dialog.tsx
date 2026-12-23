@@ -1,6 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
+import { useI18n } from "@/i18n/provider";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
 // Sélecteur des éléments atteignables au clavier, utilisé pour piéger le focus dans la boîte.
@@ -40,6 +41,7 @@ export function Dialog({
   variant,
   children,
 }: DialogProps) {
+  const { t } = useI18n();
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   // Pourquoi une référence : l'écouteur clavier reste installé pendant toute l'ouverture sans être recréé à chaque rendu.
@@ -128,7 +130,7 @@ export function Dialog({
           <button
             type="button"
             onClick={() => onCloseRef.current()}
-            aria-label="Fermer"
+            aria-label={t("common.close")}
             className="text-muted hover:bg-mist hover:text-graphite focus-visible:outline-signal rounded-md p-1 focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             <X aria-hidden="true" size={20} />

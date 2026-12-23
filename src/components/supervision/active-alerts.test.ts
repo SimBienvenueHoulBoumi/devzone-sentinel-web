@@ -26,7 +26,7 @@ function event(
 }
 
 describe("activeAlerts", () => {
-  it("ne montre rien quand une erreur est rétablie", () => {
+  it("shows nothing when an error has recovered", () => {
     const alerts = activeAlerts(
       [
         event(2, "app_recovered", "gitlab/gitlab", "2026-12-16T10:10:00Z"),
@@ -38,7 +38,7 @@ describe("activeAlerts", () => {
     expect(alerts).toEqual([]);
   });
 
-  it("remontre l'erreur après un nouvel incident", () => {
+  it("shows the error again after a new incident", () => {
     const alerts = activeAlerts(
       [
         event(3, "app_unhealthy", "gitlab/gitlab", "2026-12-16T10:20:00Z"),
@@ -51,7 +51,7 @@ describe("activeAlerts", () => {
     expect(alerts.map((alert) => alert.id)).toEqual(["3"]);
   });
 
-  it("ne garde que la dernière erreur d'un même sujet", () => {
+  it("keeps only the latest error of a subject", () => {
     const alerts = activeAlerts(
       [
         event(
@@ -70,7 +70,7 @@ describe("activeAlerts", () => {
     expect(alerts[0]?.severity).toBe("critical");
   });
 
-  it("ne montre rien quand une saturation se termine", () => {
+  it("shows nothing when a saturation ends", () => {
     const alerts = activeAlerts(
       [
         event(2, "saturation_end", "node-1", "2026-12-16T10:10:00Z"),
@@ -82,7 +82,7 @@ describe("activeAlerts", () => {
     expect(alerts).toEqual([]);
   });
 
-  it("ne garde que la dernière saturation d'un même nœud", () => {
+  it("keeps only the latest saturation of a node", () => {
     const alerts = activeAlerts(
       [
         event(2, "saturation_start", "node-1", "2026-12-16T10:10:00Z"),
@@ -94,7 +94,7 @@ describe("activeAlerts", () => {
     expect(alerts.map((alert) => alert.id)).toEqual(["2"]);
   });
 
-  it("traite chaque sujet indépendamment", () => {
+  it("handles each subject on its own", () => {
     const alerts = activeAlerts(
       [
         event(4, "app_unhealthy", "web/front", "2026-12-16T10:30:00Z"),
@@ -108,7 +108,7 @@ describe("activeAlerts", () => {
     expect(alerts.map((alert) => alert.id)).toEqual(["4", "2"]);
   });
 
-  it("garde les réparations critiques inchangées", () => {
+  it("keeps critical repairs unchanged", () => {
     const first = event(
       1,
       "repair",
@@ -127,7 +127,7 @@ describe("activeAlerts", () => {
     expect(activeAlerts([second, first], 5)).toEqual([second, first]);
   });
 
-  it("respecte la limite en gardant les alertes les plus récentes", () => {
+  it("respects the limit by keeping the most recent alerts", () => {
     const alerts = activeAlerts(
       [
         event(3, "app_unhealthy", "app-3", "2026-12-16T10:20:00Z"),
@@ -140,7 +140,7 @@ describe("activeAlerts", () => {
     expect(alerts.map((alert) => alert.id)).toEqual(["3", "2"]);
   });
 
-  it("décide du rétablissement par l'heure, pas par l'ordre reçu", () => {
+  it("decides recovery by time, not by the order received", () => {
     const recovered = event(
       1,
       "app_recovered",

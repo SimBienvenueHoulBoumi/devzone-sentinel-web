@@ -31,7 +31,7 @@ describe("useSupervision", () => {
     vi.restoreAllMocks();
   });
 
-  it("charge au montage puis rafraîchit toutes les 15 s", async () => {
+  it("loads on mount then refreshes every 15 s", async () => {
     const load = vi.fn().mockResolvedValue(["a"]);
     const { result } = renderHook(() => useSupervision(load));
 
@@ -44,7 +44,7 @@ describe("useSupervision", () => {
     expect(result.current.updatedAt).toBeInstanceOf(Date);
   });
 
-  it("met en pause quand l'onglet est caché et reprend au retour", async () => {
+  it("pauses when the tab is hidden and resumes on return", async () => {
     const load = vi.fn().mockResolvedValue("ok");
     renderHook(() => useSupervision(load));
     await advance(0);
@@ -61,11 +61,11 @@ describe("useSupervision", () => {
     expect(load).toHaveBeenCalledTimes(3);
   });
 
-  it("garde les dernières données en cas d'erreur passagère", async () => {
+  it("keeps the latest data on a transient error", async () => {
     const load = vi
       .fn()
       .mockResolvedValueOnce(["premier"])
-      .mockRejectedValueOnce(new Error("réseau coupé"));
+      .mockRejectedValueOnce(new Error("network down"));
     const { result } = renderHook(() => useSupervision(load));
     await advance(0);
     const firstUpdate = result.current.updatedAt;
@@ -73,16 +73,16 @@ describe("useSupervision", () => {
     await advance(REFRESH_INTERVAL_MS);
 
     expect(result.current.data).toEqual(["premier"]);
-    expect(result.current.error?.message).toBe("réseau coupé");
+    expect(result.current.error?.message).toBe("network down");
     expect(result.current.updatedAt).toBe(firstUpdate);
     expect(result.current.forbidden).toBe(false);
   });
 
-  it("efface l'erreur dès qu'un chargement réussit à nouveau", async () => {
+  it("clears the error as soon as a load succeeds again", async () => {
     const load = vi
       .fn()
       .mockRejectedValueOnce(new Error("panne"))
-      .mockResolvedValue("rétabli");
+      .mockResolvedValue("recovered");
     const { result } = renderHook(() => useSupervision(load));
     await advance(0);
     expect(result.current.error).not.toBeNull();
@@ -90,10 +90,10 @@ describe("useSupervision", () => {
     await advance(REFRESH_INTERVAL_MS);
 
     expect(result.current.error).toBeNull();
-    expect(result.current.data).toBe("rétabli");
+    expect(result.current.data).toBe("recovered");
   });
 
-  it("s'arrête sur une 403 et passe en accès refusé", async () => {
+  it("stops on a 403 and switches to access denied", async () => {
     const load = vi.fn().mockRejectedValue(new ForbiddenError());
     const { result } = renderHook(() => useSupervision(load));
     await advance(0);
@@ -105,7 +105,7 @@ describe("useSupervision", () => {
     expect(load).toHaveBeenCalledTimes(1);
   });
 
-  it("expose refresh pour un rafraîchissement immédiat", async () => {
+  it("exposes refresh for an immediate refresh", async () => {
     const load = vi.fn().mockResolvedValue(1);
     const { result } = renderHook(() => useSupervision(load));
     await advance(0);
@@ -118,7 +118,7 @@ describe("useSupervision", () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 
-  it("arrête le minuteur au démontage", async () => {
+  it("stops the timer on unmount", async () => {
     const load = vi.fn().mockResolvedValue(1);
     const { unmount } = renderHook(() => useSupervision(load));
     await advance(0);

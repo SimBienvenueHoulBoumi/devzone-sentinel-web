@@ -1,5 +1,6 @@
 "use client";
 
+import type { MessageKey } from "@/i18n";
 import { useCallback, useEffect, useState } from "react";
 import type {
   ClusterRegistration,
@@ -37,7 +38,7 @@ export interface RegistrationState {
   phase: RegistrationPhase;
   registration: ClusterRegistration | null;
   clusterName: string | null;
-  error: string | null;
+  error: MessageKey | null;
   submit: (request: ClusterRegistrationRequest) => Promise<void>;
   renew: () => Promise<void>;
 }
@@ -53,7 +54,7 @@ export function useRegistration(): RegistrationState {
     null,
   );
   const [creating, setCreating] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<MessageKey | null>(null);
   // Horloge de l'écran : mise à jour à l'échéance du jeton, pour passer en « expiré » sans attendre une actualisation.
   const [now, setNow] = useState(() => Date.now());
 
@@ -91,8 +92,8 @@ export function useRegistration(): RegistrationState {
     } catch (cause) {
       setError(
         cause instanceof ForbiddenError
-          ? "Vous n'avez pas le droit de générer une commande d'installation."
-          : "La commande n'a pas pu être générée. Réessayez.",
+          ? "registration.errors.forbidden"
+          : "registration.errors.failed",
       );
     } finally {
       setCreating(false);

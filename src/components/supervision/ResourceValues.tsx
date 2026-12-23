@@ -4,6 +4,7 @@ import type { MetricUnit } from "@/models";
 import { Table, type TableColumn } from "@/components/ui";
 import { StatusBadge } from "@/components/ui";
 import { Panel } from "@/components/ui";
+import { useI18n } from "@/i18n/provider";
 import { formatMetricValue } from "./metrics-format";
 import type { ResourceRow as ResourceRowType } from "./resource-rows";
 
@@ -20,10 +21,11 @@ export function ResourceValues({
   cpuUnit: MetricUnit;
   memoryUnit: MetricUnit;
 }) {
+  const { t, locale } = useI18n();
   const columns: TableColumn<ResourceRowType>[] = [
     {
       key: "element",
-      header: "Élément",
+      header: t("resources.values.element"),
       cell: (row) => (
         <span className="flex items-center gap-1.5">
           <span
@@ -36,15 +38,13 @@ export function ResourceValues({
     },
     {
       key: "cpuLast",
-      header: "CPU actuel",
+      header: t("resources.values.cpuLast"),
       cell: (row) => (
         <span className="inline-flex items-center gap-2 tabular-nums">
           {row.cpu.last === null
             ? "—"
-            : formatMetricValue(row.cpu.last, cpuUnit)}
-          {row.cpuSaturated ? (
-            <StatusBadge level="warning" label="Attention" compact />
-          ) : null}
+            : formatMetricValue(row.cpu.last, cpuUnit, locale)}
+          {row.cpuSaturated ? <StatusBadge level="warning" compact /> : null}
         </span>
       ),
       sortValue: (row) => row.cpu.last ?? -1,
@@ -52,16 +52,16 @@ export function ResourceValues({
     },
     {
       key: "cpuRange",
-      header: "CPU min – max",
+      header: t("resources.values.cpuRange"),
       cell: (row) => (
         <span className="tabular-nums">
           {row.cpu.min === null || row.cpu.max === null ? (
             "—"
           ) : (
             <>
-              {formatMetricValue(row.cpu.min, cpuUnit)}
+              {formatMetricValue(row.cpu.min, cpuUnit, locale)}
               {" – "}
-              {formatMetricValue(row.cpu.max, cpuUnit)}
+              {formatMetricValue(row.cpu.max, cpuUnit, locale)}
             </>
           )}
         </span>
@@ -70,12 +70,12 @@ export function ResourceValues({
     },
     {
       key: "memLast",
-      header: "Mémoire actuelle",
+      header: t("resources.values.memLast"),
       cell: (row) => (
         <span className="tabular-nums">
           {row.memory.last === null
             ? "—"
-            : formatMetricValue(row.memory.last, memoryUnit)}
+            : formatMetricValue(row.memory.last, memoryUnit, locale)}
         </span>
       ),
       sortValue: (row) => row.memory.last ?? -1,
@@ -83,16 +83,16 @@ export function ResourceValues({
     },
     {
       key: "memRange",
-      header: "Mémoire min – max",
+      header: t("resources.values.memRange"),
       cell: (row) => (
         <span className="tabular-nums">
           {row.memory.min === null || row.memory.max === null ? (
             "—"
           ) : (
             <>
-              {formatMetricValue(row.memory.min, memoryUnit)}
+              {formatMetricValue(row.memory.min, memoryUnit, locale)}
               {" – "}
-              {formatMetricValue(row.memory.max, memoryUnit)}
+              {formatMetricValue(row.memory.max, memoryUnit, locale)}
             </>
           )}
         </span>
@@ -102,11 +102,9 @@ export function ResourceValues({
   ];
 
   return (
-    <Panel title="Valeurs actuelles">
+    <Panel title={t("resources.values.title")}>
       <Table
-        caption={
-          "Valeurs actuelles des nœuds : dernier usage, minimum et maximum sur la période, triées par CPU actuel."
-        }
+        caption={t("resources.values.caption")}
         columns={columns}
         rows={rows}
         getRowKey={(row) => row.name}

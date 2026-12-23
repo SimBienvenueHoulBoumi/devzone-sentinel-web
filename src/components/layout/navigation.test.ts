@@ -1,41 +1,43 @@
 import { Settings } from "lucide-react";
 import { describe, expect, it } from "vitest";
+import { createTranslator } from "@/i18n";
 import { getBreadcrumbs, getNavEntries, NAV_ENTRIES } from "./navigation";
+import { t } from "@/i18n/testing";
 
 describe("getNavEntries", () => {
-  it("ne garde que les entrées du portail pour un utilisateur sans supervision", () => {
+  it("keeps only the portal entries for a user without monitoring", () => {
     expect(
-      getNavEntries({ canPortal: true, canSupervise: false }).map(
-        (entry) => entry.label,
+      getNavEntries({ canPortal: true, canSupervise: false }).map((entry) =>
+        t(entry.labelKey),
       ),
-    ).toEqual(["Accueil", "Services"]);
+    ).toEqual([t("nav.home"), t("nav.services")]);
   });
 
-  it("garde les six entrées pour le superadmin, Configuration en dernier", () => {
+  it("keeps the six entries for the superadmin, Configuration last", () => {
     expect(
-      getNavEntries({ canPortal: true, canSupervise: true }).map(
-        (entry) => entry.label,
+      getNavEntries({ canPortal: true, canSupervise: true }).map((entry) =>
+        t(entry.labelKey),
       ),
     ).toEqual([
-      "Accueil",
-      "Services",
-      "Applications",
-      "Ressources",
-      "Activité",
-      "Configuration",
+      t("nav.home"),
+      t("nav.services"),
+      t("nav.applications"),
+      t("appDetail.tabResources"),
+      t("nav.activity"),
+      t("nav.configuration"),
     ]);
   });
 
-  it("n'affiche pas Configuration sans le droit de supervision", () => {
+  it("does not show Configuration without the monitoring right", () => {
     const labels = getNavEntries({
       canPortal: true,
       canSupervise: false,
-    }).map((entry) => entry.label);
+    }).map((entry) => t(entry.labelKey));
 
-    expect(labels).not.toContain("Configuration");
+    expect(labels).not.toContain(t("nav.configuration"));
   });
 
-  it("pointe Configuration vers /configuration avec l'icône Settings", () => {
+  it("points Configuration to /configuration with the Settings icon", () => {
     const entry = NAV_ENTRIES.find((item) => item.id === "configuration");
 
     expect(entry?.href).toBe("/configuration");
@@ -44,22 +46,29 @@ describe("getNavEntries", () => {
 });
 
 describe("getBreadcrumbs", () => {
-  it("donne Accueil seul sur la page d'accueil", () => {
-    expect(getBreadcrumbs("/")).toEqual([{ label: "Accueil" }]);
+  it("gives Home alone on the home page", () => {
+    expect(getBreadcrumbs("/", t)).toEqual([{ label: t("nav.home") }]);
   });
 
-  it("préfixe les autres pages par Accueil", () => {
-    expect(getBreadcrumbs("/applications")).toEqual([
-      { label: "Accueil", href: "/" },
-      { label: "Applications" },
+  it("prefixes the other pages with Home", () => {
+    expect(getBreadcrumbs("/applications", t)).toEqual([
+      { label: t("nav.home"), href: "/" },
+      { label: t("nav.applications") },
     ]);
-    expect(getBreadcrumbs("/activite")).toEqual([
-      { label: "Accueil", href: "/" },
-      { label: "Activité" },
+    expect(getBreadcrumbs("/activite", t)).toEqual([
+      { label: t("nav.home"), href: "/" },
+      { label: t("nav.activity") },
     ]);
   });
 
-  it("reste vide pour un chemin inconnu", () => {
-    expect(getBreadcrumbs("/inconnu")).toEqual([]);
+  it("follows the page language", () => {
+    expect(getBreadcrumbs("/ressources", createTranslator("en").t)).toEqual([
+      { label: "Home", href: "/" },
+      { label: "Resources" },
+    ]);
+  });
+
+  it("stays empty for an unknown path", () => {
+    expect(getBreadcrumbs("/inconnu", t)).toEqual([]);
   });
 });

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { HistoryRecord, PlatformEventRecord } from "@/models";
 import { mergeActivity } from "./activity";
 import { ActivityTimeline } from "./ActivityTimeline";
+import { t } from "@/i18n/testing";
 
 const EVENT: PlatformEventRecord = {
   id: "42",
@@ -21,7 +22,7 @@ const REPAIR: HistoryRecord = {
   kind: "Deployment",
   action: "restart",
   reason: "crashloop",
-  result: "réussi",
+  result: "ok",
   dryRun: false,
 };
 
@@ -30,7 +31,7 @@ describe("ActivityTimeline", () => {
     cleanup();
   });
 
-  it("affiche événements et réparations dans une seule chronologie", () => {
+  it("shows events and repairs in one timeline", () => {
     render(
       <ActivityTimeline
         entries={mergeActivity([EVENT], [REPAIR])}
@@ -39,12 +40,18 @@ describe("ActivityTimeline", () => {
     );
 
     const log = screen.getByRole("log", {
-      name: "Chronologie de l'activité",
+      name: t("activity.timeline"),
     });
     expect(log.textContent).toContain(
       "Deployment en erreur : CrashLoopBackOff",
     );
-    expect(log.textContent).toContain("restart : réussi");
+    expect(log.textContent).toContain(
+      t("apps.drawer.repairLine", {
+        action: "restart",
+        dryRun: "",
+        result: "ok",
+      }),
+    );
     const links = screen.getAllByRole("link", { name: "shop/api" });
     expect(links).toHaveLength(2);
     for (const link of links) {
@@ -52,16 +59,12 @@ describe("ActivityTimeline", () => {
     }
   });
 
-  it("affiche l'état vide quand il n'y a aucune entrée", () => {
+  it("shows the empty state when there is no entry", () => {
     render(
       <ActivityTimeline entries={[]} now={new Date("2026-12-16T10:10:00Z")} />,
     );
 
-    expect(screen.getByText("Aucune activité")).toBeDefined();
-    expect(
-      screen.getByText(
-        "Les événements et les réparations apparaissent ici dès que la plateforme en signale.",
-      ),
-    ).toBeDefined();
+    expect(screen.getByText(t("activity.none"))).toBeDefined();
+    expect(screen.getByText(t("activity.noneText"))).toBeDefined();
   });
 });

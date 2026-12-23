@@ -70,7 +70,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     if (!response.ok) {
       throw new ApiError(
         response.status,
-        `Erreur de l'API (HTTP ${response.status})`,
+        `API error (HTTP ${response.status})`,
       );
     }
     return (await response.json()) as T;

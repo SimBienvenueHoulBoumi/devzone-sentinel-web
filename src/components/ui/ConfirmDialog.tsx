@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/i18n/provider";
 import { Button } from "./Button";
 import { Modal } from "./Modal";
 
@@ -24,18 +25,19 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
-  cancelLabel = "Annuler",
+  cancelLabel,
   tone = "primary",
   loading = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const { t } = useI18n();
   return (
     <Modal open={open} title={title} onClose={onCancel}>
       <p className="text-graphite text-base">{description}</p>
       <div className="mt-6 flex flex-wrap justify-end gap-3">
         <Button variant="secondary" onClick={onCancel} disabled={loading}>
-          {cancelLabel}
+          {cancelLabel ?? t("common.cancel")}
         </Button>
         <Button
           variant={tone === "danger" ? "danger" : "primary"}

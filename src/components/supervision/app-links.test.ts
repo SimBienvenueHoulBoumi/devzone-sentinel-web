@@ -2,22 +2,22 @@ import { describe, expect, it } from "vitest";
 import { appDetailPath, appSubjectPath } from "./app-links";
 
 describe("appDetailPath", () => {
-  it("construit le chemin de la page de détail d'une application", () => {
+  it("builds the detail page path of an application", () => {
     expect(appDetailPath("shop", "api")).toBe("/applications/shop/api");
   });
 });
 
 describe("appSubjectPath", () => {
-  it("renvoie le chemin quand le sujet désigne une application", () => {
+  it("returns the path when the subject is an application", () => {
     expect(appSubjectPath("shop/api")).toBe("/applications/shop/api");
   });
 
-  it("renvoie null pour un nœud ou une sonde, dont le sujet n'a pas de « / »", () => {
+  it("returns null for a node or a probe, whose subject has no slash", () => {
     expect(appSubjectPath("node-1")).toBeNull();
     expect(appSubjectPath("web")).toBeNull();
   });
 
-  it("renvoie null pour un sujet mal formé (vide avant ou après le « / »)", () => {
+  it("returns null for a malformed subject (empty before or after the slash)", () => {
     expect(appSubjectPath("/api")).toBeNull();
     expect(appSubjectPath("shop/")).toBeNull();
   });

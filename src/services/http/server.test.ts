@@ -38,13 +38,13 @@ describe("createServerApiClient", () => {
     vi.clearAllMocks();
   });
 
-  it("lève une erreur explicite si SENTINEL_API_URL manque", async () => {
+  it("throws an explicit error if SENTINEL_API_URL is missing", async () => {
     delete process.env.SENTINEL_API_URL;
 
     await expect(createServerApiClient()).rejects.toThrow("SENTINEL_API_URL");
   });
 
-  it("relaie l'en-tête par défaut X-Auth-Request-Groups vers l'API", async () => {
+  it("relays the default X-Auth-Request-Groups header to the API", async () => {
     const client = await createServerApiClient();
     await client.get("/api/me");
 
@@ -55,7 +55,7 @@ describe("createServerApiClient", () => {
     });
   });
 
-  it("utilise le nom d'en-tête configuré par GROUPS_HEADER", async () => {
+  it("uses the header name set by GROUPS_HEADER", async () => {
     process.env.GROUPS_HEADER = "X-Custom-Groups";
     headersMock.mockResolvedValue(
       new Headers({ "X-Custom-Groups": "superadmin" }),

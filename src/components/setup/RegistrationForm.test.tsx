@@ -1,44 +1,43 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RegistrationForm } from "./RegistrationForm";
+import { t } from "@/i18n/testing";
 
 afterEach(() => {
   cleanup();
 });
 
 describe("RegistrationForm", () => {
-  it("préremplit le nom avec devzone et propose les trois environnements", () => {
+  it("prefills the name with devzone and offers the three environments", () => {
     render(
       <RegistrationForm submitting={false} error={null} onSubmit={vi.fn()} />,
     );
 
-    expect(screen.getByLabelText("Nom du cluster")).toHaveProperty(
+    expect(screen.getByLabelText(t("setup.name"))).toHaveProperty(
       "value",
       "devzone",
     );
     const environment = screen.getByLabelText(
-      "Environnement",
+      t("clusters.environment"),
     ) as HTMLSelectElement;
     expect(
       Array.from(environment.options).map((option) => option.value),
     ).toEqual(["dev", "recette", "prod"]);
   });
 
-  it("envoie le nom sans espaces et l'environnement choisi", () => {
+  it("sends the trimmed name and the chosen environment", () => {
     const onSubmit = vi.fn();
     render(
       <RegistrationForm submitting={false} error={null} onSubmit={onSubmit} />,
     );
 
-    fireEvent.change(screen.getByLabelText("Nom du cluster"), {
+    fireEvent.change(screen.getByLabelText(t("setup.name")), {
       target: { value: "  prod-1 " },
     });
-    fireEvent.change(screen.getByLabelText("Environnement"), {
+    fireEvent.change(screen.getByLabelText(t("clusters.environment")), {
       target: { value: "prod" },
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Générer la commande" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: t("setup.generate") }));
 
     expect(onSubmit).toHaveBeenCalledWith({
       name: "prod-1",
@@ -46,56 +45,56 @@ describe("RegistrationForm", () => {
     });
   });
 
-  it("affiche l'erreur du champ et n'envoie rien quand le nom est invalide", () => {
+  it("shows the field error and sends nothing when the name is invalid", () => {
     const onSubmit = vi.fn();
     render(
       <RegistrationForm submitting={false} error={null} onSubmit={onSubmit} />,
     );
 
-    fireEvent.change(screen.getByLabelText("Nom du cluster"), {
+    fireEvent.change(screen.getByLabelText(t("setup.name")), {
       target: { value: "Mon Cluster" },
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Générer la commande" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: t("setup.generate") }));
 
     expect(onSubmit).not.toHaveBeenCalled();
-    const input = screen.getByLabelText("Nom du cluster");
+    const input = screen.getByLabelText(t("setup.name"));
     expect(input.getAttribute("aria-invalid")).toBe("true");
-    expect(screen.getByText(/Utilisez 63 caractères au plus/)).toBeDefined();
+    expect(screen.getByText(t("registration.errors.nameFormat"))).toBeDefined();
   });
 
-  it("refuse un nom vide", () => {
+  it("refuses an empty name", () => {
     const onSubmit = vi.fn();
     render(
       <RegistrationForm submitting={false} error={null} onSubmit={onSubmit} />,
     );
 
-    fireEvent.change(screen.getByLabelText("Nom du cluster"), {
+    fireEvent.change(screen.getByLabelText(t("setup.name")), {
       target: { value: "" },
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Générer la commande" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: t("setup.generate") }));
 
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getByText("Indiquez un nom pour le cluster.")).toBeDefined();
+    expect(
+      screen.getByText(t("registration.errors.nameRequired")),
+    ).toBeDefined();
   });
 
-  it("montre l'état d'envoi et l'erreur de création", () => {
+  it("shows the sending state and the creation error", () => {
     render(
       <RegistrationForm
         submitting={true}
-        error="La commande n'a pas pu être générée. Réessayez."
+        error="registration.errors.failed"
         onSubmit={vi.fn()}
       />,
     );
 
     expect(
       screen
-        .getByRole("button", { name: "Générer la commande" })
+        .getByRole("button", { name: t("setup.generate") })
         .getAttribute("aria-busy"),
     ).toBe("true");
-    expect(screen.getByRole("alert").textContent).toContain("Réessayez");
+    expect(screen.getByRole("alert").textContent).toBe(
+      t("registration.errors.failed"),
+    );
   });
 });

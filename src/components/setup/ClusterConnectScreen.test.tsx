@@ -11,6 +11,7 @@ import {
   ClusterConnectScreen,
   type ClusterConnectScreenProps,
 } from "./ClusterConnectScreen";
+import { t, textPattern } from "@/i18n/testing";
 
 const REGISTRATION: ClusterRegistration = {
   registrationId: "r1",
@@ -40,50 +41,44 @@ afterEach(() => {
 });
 
 describe("ClusterConnectScreen", () => {
-  it("affiche le formulaire au superadmin avant toute commande", () => {
+  it("shows the form to the superadmin before any command", () => {
     render(<ClusterConnectScreen {...props()} />);
 
     expect(
       screen.getByRole("heading", {
-        name: "Connecter votre cluster",
+        name: t("setup.title"),
         level: 1,
       }),
     ).toBeDefined();
     expect(
-      screen.getByRole("button", { name: "Générer la commande" }),
+      screen.getByRole("button", { name: t("setup.generate") }),
     ).toBeDefined();
   });
 
-  it("affiche à un autre rôle le message de configuration, sans formulaire", () => {
+  it("shows another role the configuration message, without a form", () => {
     render(<ClusterConnectScreen {...props({ canRegister: false })} />);
 
+    expect(screen.getByText(t("setup.configRequiredText"))).toBeDefined();
     expect(
-      screen.getByText(
-        "La plateforme n'est connectée à aucun cluster. Un administrateur doit la configurer.",
-      ),
-    ).toBeDefined();
-    expect(
-      screen.queryByRole("button", { name: "Générer la commande" }),
+      screen.queryByRole("button", { name: t("setup.generate") }),
     ).toBeNull();
-    expect(screen.queryByLabelText("Nom du cluster")).toBeNull();
+    expect(screen.queryByLabelText(t("setup.name"))).toBeNull();
   });
 
-  it("montre la commande, l'avertissement d'affichage unique et l'attente", () => {
+  it("shows the command, the show-once warning and the wait", () => {
     render(
       <ClusterConnectScreen
         {...props({ phase: "waiting", registration: REGISTRATION })}
       />,
     );
 
-    expect(
-      screen.getByText("Ce jeton n'est affiché qu'une fois"),
-    ).toBeDefined();
+    expect(screen.getByText(t("setup.tokenOnce"))).toBeDefined();
     expect(screen.getByText(REGISTRATION.command)).toBeDefined();
-    expect(screen.getByText(/La commande expire à/)).toBeDefined();
-    expect(screen.getByText("En attente de l'agent…")).toBeDefined();
+    expect(screen.getByText(textPattern("setup.expiresAt"))).toBeDefined();
+    expect(screen.getByText(t("setup.waitingAgent"))).toBeDefined();
   });
 
-  it("affiche « Cluster connecté » avec le nom du cluster au succès", () => {
+  it("shows the connected state with the cluster name on success", () => {
     render(
       <ClusterConnectScreen
         {...props({
@@ -95,11 +90,11 @@ describe("ClusterConnectScreen", () => {
     );
 
     const alert = screen.getByRole("status");
-    expect(within(alert).getByText("Cluster connecté")).toBeDefined();
+    expect(within(alert).getByText(t("setup.connected"))).toBeDefined();
     expect(alert.textContent).toContain("« dev-1 »");
   });
 
-  it("propose de générer une nouvelle commande quand le jeton a expiré", () => {
+  it("offers to generate a new command when the token has expired", () => {
     const onRenew = vi.fn();
     render(
       <ClusterConnectScreen
@@ -107,30 +102,24 @@ describe("ClusterConnectScreen", () => {
       />,
     );
 
-    expect(screen.getByText("Commande expirée")).toBeDefined();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Générer une nouvelle commande" }),
-    );
+    expect(screen.getByText(t("setup.expired"))).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: t("setup.renew") }));
     expect(onRenew).toHaveBeenCalledTimes(1);
   });
 
-  it("affiche le prérequis devzonectl en phase waiting, absent sinon", () => {
+  it("shows the devzonectl prerequisite in the waiting phase, not otherwise", () => {
     const { rerender } = render(
       <ClusterConnectScreen
         {...props({ phase: "waiting", registration: REGISTRATION })}
       />,
     );
 
-    expect(
-      screen.getByText(/À lancer sur le poste où devzone est installé/),
-    ).toBeDefined();
+    expect(screen.getByText(textPattern("setup.runHintBefore"))).toBeDefined();
     const code = screen.getByText("~/.devzone/bin/devzonectl");
     expect(code.tagName.toLowerCase()).toBe("code");
 
     rerender(<ClusterConnectScreen {...props({ phase: "idle" })} />);
-    expect(
-      screen.queryByText(/À lancer sur le poste où devzone est installé/),
-    ).toBeNull();
+    expect(screen.queryByText(textPattern("setup.runHintBefore"))).toBeNull();
     expect(screen.queryByText("~/.devzone/bin/devzonectl")).toBeNull();
 
     rerender(
@@ -138,9 +127,7 @@ describe("ClusterConnectScreen", () => {
         {...props({ phase: "expired", registration: REGISTRATION })}
       />,
     );
-    expect(
-      screen.queryByText(/À lancer sur le poste où devzone est installé/),
-    ).toBeNull();
+    expect(screen.queryByText(textPattern("setup.runHintBefore"))).toBeNull();
 
     rerender(
       <ClusterConnectScreen
@@ -151,8 +138,6 @@ describe("ClusterConnectScreen", () => {
         })}
       />,
     );
-    expect(
-      screen.queryByText(/À lancer sur le poste où devzone est installé/),
-    ).toBeNull();
+    expect(screen.queryByText(textPattern("setup.runHintBefore"))).toBeNull();
   });
 });

@@ -8,7 +8,7 @@ function series(name: string, points: [number, number][]): MetricSeries {
 }
 
 describe("buildResourceRows", () => {
-  it("fusionne CPU et mémoire par nom, min et max", () => {
+  it("merges CPU and memory by name, min and max", () => {
     const cpu: MetricSeries[] = [
       series("node-1", [
         [1767229200, 40],
@@ -36,7 +36,7 @@ describe("buildResourceRows", () => {
     expect(rows[0].memory.max).toBe(2_000);
   });
 
-  it("trie par CPU actuel décroissant", () => {
+  it("sorts by current CPU, highest first", () => {
     const cpu: MetricSeries[] = [
       series("node-a", [[1767229200, 20]]),
       series("node-b", [[1767229200, 80]]),
@@ -53,7 +53,7 @@ describe("buildResourceRows", () => {
     expect(rows.map((row) => row.name)).toEqual(["node-b", "node-c", "node-a"]);
   });
 
-  it("gère les séries vides sans point", () => {
+  it("handles empty series without points", () => {
     const cpu: MetricSeries[] = [series("node-1", [])];
     const memory: MetricSeries[] = [series("node-1", [])];
 
@@ -66,7 +66,7 @@ describe("buildResourceRows", () => {
     expect(rows[0].memory.last).toBeNull();
   });
 
-  it("assigne une couleur distincte à chaque série", () => {
+  it("gives each series a distinct color", () => {
     const cpu: MetricSeries[] = [
       series("node-1", [[1767229200, 10]]),
       series("node-2", [[1767229200, 20]]),

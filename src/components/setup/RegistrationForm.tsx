@@ -1,7 +1,9 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type SubmitEvent } from "react";
 import { Button } from "@/components/ui";
+import type { MessageKey } from "@/i18n";
+import { useI18n } from "@/i18n/provider";
 import {
   CLUSTER_ENVIRONMENTS,
   validateRegistration,
@@ -16,7 +18,7 @@ export const DEFAULT_CLUSTER_NAME = "devzone";
 // Props du formulaire : état d'envoi, erreur de création, et demande validée.
 export interface RegistrationFormProps {
   submitting: boolean;
-  error: string | null;
+  error: MessageKey | null;
   onSubmit: (request: ClusterRegistrationRequest) => void;
 }
 
@@ -27,6 +29,7 @@ export function RegistrationForm({
   error,
   onSubmit,
 }: RegistrationFormProps) {
+  const { t } = useI18n();
   const nameId = useId();
   const nameErrorId = useId();
   const environmentId = useId();
@@ -34,7 +37,7 @@ export function RegistrationForm({
   const [environment, setEnvironment] = useState<ClusterEnvironment>("dev");
   const [errors, setErrors] = useState<RegistrationErrors>({});
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const request: ClusterRegistrationRequest = {
       name: name.trim(),
@@ -54,12 +57,12 @@ export function RegistrationForm({
     <form
       onSubmit={handleSubmit}
       noValidate
-      aria-label="Connecter un cluster"
+      aria-label={t("setup.form")}
       className="flex flex-col gap-5"
     >
       <div className="flex flex-col gap-1">
         <label htmlFor={nameId} className="font-medium">
-          Nom du cluster
+          {t("setup.name")}
         </label>
         <input
           id={nameId}
@@ -73,14 +76,14 @@ export function RegistrationForm({
         />
         {errors.name ? (
           <p id={nameErrorId} className="text-critical text-sm">
-            {errors.name}
+            {t(errors.name)}
           </p>
         ) : null}
       </div>
 
       <div className="flex flex-col gap-1">
         <label htmlFor={environmentId} className="font-medium">
-          Environnement
+          {t("setup.environment")}
         </label>
         <select
           id={environmentId}
@@ -100,13 +103,13 @@ export function RegistrationForm({
 
       {error ? (
         <p role="alert" className="text-critical text-sm">
-          {error}
+          {t(error)}
         </p>
       ) : null}
 
       <div>
         <Button type="submit" loading={submitting}>
-          Générer la commande
+          {t("setup.generate")}
         </Button>
       </div>
     </form>

@@ -1,12 +1,13 @@
 // Portail des services : liens groupés, ouverture dans un nouvel onglet, recherche de la barre du haut.
 import { expect, test } from "../support/fixtures.ts";
+import { t } from "../support/i18n.ts";
 
 test.use({ role: "portail" });
 
 test("services are grouped by category", async ({ page }) => {
   await page.goto("/services");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Services" }),
+    page.getByRole("heading", { level: 1, name: t("nav.services") }),
   ).toBeVisible();
   const platform = page.getByRole("region", { name: "Plateforme" });
   await expect(platform.getByRole("article")).toHaveCount(2);
@@ -14,7 +15,7 @@ test("services are grouped by category", async ({ page }) => {
   await expect(platform).toContainText("Harbor");
   const tools = page.getByRole("region", { name: "Outils" });
   await expect(tools.getByRole("article")).toHaveCount(1);
-  await expect(tools).toContainText("Dépôt d'artefacts");
+  await expect(tools).toContainText("Artifact repository");
 });
 
 test("every service link opens its tool in a new tab", async ({ page }) => {
@@ -35,9 +36,9 @@ test("every service link opens its tool in a new tab", async ({ page }) => {
 test("the top bar search filters the services", async ({ page }) => {
   await page.goto("/");
   await page
-    .getByRole("searchbox", { name: "Rechercher un service" })
+    .getByRole("searchbox", { name: t("topbar.search") })
     .fill("harbor");
-  await page.getByRole("button", { name: "Rechercher" }).click();
+  await page.getByRole("button", { name: t("topbar.searchSubmit") }).click();
   await expect(page).toHaveURL(/\/services\?.*harbor/i);
   const cards = page.getByRole("main").getByRole("article");
   await expect(cards).toHaveCount(1);

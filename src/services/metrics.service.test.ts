@@ -20,7 +20,7 @@ describe("getMetrics", () => {
     vi.unstubAllGlobals();
   });
 
-  it("interroge GET /api/metrics avec les paramètres de la requête", async () => {
+  it("calls GET /api/metrics with the request parameters", async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(EMPTY_RESPONSE));
     vi.stubGlobal("fetch", fetchMock);
 
@@ -36,7 +36,7 @@ describe("getMetrics", () => {
     );
   });
 
-  it("ajoute le nom seulement quand il est fourni", async () => {
+  it("adds the name only when given", async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(EMPTY_RESPONSE));
     vi.stubGlobal("fetch", fetchMock);
 
@@ -54,7 +54,7 @@ describe("getMetrics", () => {
     expect(url.searchParams.get("range")).toBe("6h");
   });
 
-  it("renvoie la réponse telle que l'API la donne", async () => {
+  it("returns the answer as the API gives it", async () => {
     const body: MetricsResponse = {
       metric: "cpu",
       unit: "percent",
@@ -77,7 +77,7 @@ describe("getMetrics", () => {
     expect(result).toEqual(body);
   });
 
-  it("propage ForbiddenError sur une 403", async () => {
+  it("passes ForbiddenError on a 403", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(jsonResponse({ error: "forbidden" }, 403)),
@@ -88,7 +88,7 @@ describe("getMetrics", () => {
     ).rejects.toBeInstanceOf(ForbiddenError);
   });
 
-  it("propage ApiError avec le statut sur une requête invalide", async () => {
+  it("passes ApiError with the status on an invalid request", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(jsonResponse({ error: "bad_request" }, 400)),

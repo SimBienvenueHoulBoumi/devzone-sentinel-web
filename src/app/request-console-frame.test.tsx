@@ -6,6 +6,7 @@ import { createServerApiClient } from "@/services/http/server";
 import { getPlatformStatus } from "@/services/platform-status.service";
 import { getSetupStatus } from "@/services/setup.service";
 import { RequestConsoleFrame } from "./request-console-frame";
+import { t } from "@/i18n/testing";
 
 // Les lectures côté serveur sont simulées : la garde ne doit décider que sur clusterConnected.
 vi.mock("next/navigation", async (importOriginal) => ({
@@ -34,11 +35,11 @@ async function renderFrame(connected: boolean, canSupervise: boolean) {
   });
   vi.mocked(getSetupStatus).mockResolvedValue({ clusterConnected: connected });
   return render(
-    await RequestConsoleFrame({ children: <p>Contenu protégé</p> }),
+    await RequestConsoleFrame({ children: <p>Protected content</p> }),
   );
 }
 
-describe("RequestConsoleFrame (garde du cluster)", () => {
+describe("RequestConsoleFrame (cluster guard)", () => {
   beforeEach(() => {
     vi.mocked(createServerApiClient).mockResolvedValue({
       get: vi.fn(),
@@ -55,47 +56,43 @@ describe("RequestConsoleFrame (garde du cluster)", () => {
     vi.restoreAllMocks();
   });
 
-  it("bloque la console sur l'écran de connexion quand aucun cluster n'est connecté", async () => {
+  it("blocks the console on the connection screen when no cluster is connected", async () => {
     await renderFrame(false, true);
 
     expect(
       screen.getByRole("heading", {
-        name: "Connecter votre cluster",
+        name: t("setup.title"),
         level: 1,
       }),
     ).toBeDefined();
-    expect(screen.queryByText("Contenu protégé")).toBeNull();
+    expect(screen.queryByText("Protected content")).toBeNull();
     expect(screen.queryByRole("navigation")).toBeNull();
     expect(screen.queryByRole("banner")).not.toBeNull();
   });
 
-  it("laisse passer la console quand un cluster est connecté", async () => {
+  it("lets the console through when a cluster is connected", async () => {
     await renderFrame(true, true);
 
-    expect(screen.getByText("Contenu protégé")).toBeDefined();
+    expect(screen.getByText("Protected content")).toBeDefined();
     expect(
-      screen.getByRole("navigation", { name: "Navigation principale" }),
+      screen.getByRole("navigation", { name: t("nav.main") }),
     ).toBeDefined();
     expect(
-      screen.queryByRole("heading", { name: "Connecter votre cluster" }),
+      screen.queryByRole("heading", { name: t("setup.title") }),
     ).toBeNull();
   });
 
-  it("n'affiche aux autres rôles que le message de configuration", async () => {
+  it("shows other roles only the configuration message", async () => {
     await renderFrame(false, false);
 
+    expect(screen.getByText(t("setup.configRequiredText"))).toBeDefined();
     expect(
-      screen.getByText(
-        "La plateforme n'est connectée à aucun cluster. Un administrateur doit la configurer.",
-      ),
-    ).toBeDefined();
-    expect(
-      screen.queryByRole("button", { name: "Générer la commande" }),
+      screen.queryByRole("button", { name: t("setup.generate") }),
     ).toBeNull();
-    expect(screen.queryByText("Contenu protégé")).toBeNull();
+    expect(screen.queryByText("Protected content")).toBeNull();
   });
 
-  it("ferme la console quand l'état du cluster ne peut pas être lu", async () => {
+  it("closes the console when the cluster state cannot be read", async () => {
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
@@ -110,15 +107,15 @@ describe("RequestConsoleFrame (garde du cluster)", () => {
     });
     vi.mocked(getSetupStatus).mockRejectedValue(new ForbiddenError());
 
-    render(await RequestConsoleFrame({ children: <p>Contenu protégé</p> }));
+    render(await RequestConsoleFrame({ children: <p>Protected content</p> }));
 
     expect(
       screen.getByRole("heading", {
-        name: "Connecter votre cluster",
+        name: t("setup.title"),
         level: 1,
       }),
     ).toBeDefined();
-    expect(screen.queryByText("Contenu protégé")).toBeNull();
+    expect(screen.queryByText("Protected content")).toBeNull();
     expect(consoleError).toHaveBeenCalled();
   });
 });

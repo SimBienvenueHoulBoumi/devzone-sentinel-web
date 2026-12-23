@@ -2,6 +2,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Cluster } from "@/models";
 import { ClusterDetailDrawer } from "./ClusterDetailDrawer";
+import { t } from "@/i18n/testing";
 
 // Instant de référence fixe, pour la durée du dernier contact.
 const NOW = new Date("2026-12-16T12:00:00Z");
@@ -24,7 +25,7 @@ afterEach(() => {
 });
 
 describe("ClusterDetailDrawer", () => {
-  it("ne montre rien quand aucun cluster n'est ouvert", () => {
+  it("shows nothing when no cluster is open", () => {
     render(
       <ClusterDetailDrawer cluster={undefined} now={NOW} onClose={vi.fn()} />,
     );
@@ -32,7 +33,7 @@ describe("ClusterDetailDrawer", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("affiche l'identifiant, les faits et la liste des nœuds avec leur état", () => {
+  it("shows the ID, the facts and the node list with their state", () => {
     render(
       <ClusterDetailDrawer cluster={cluster} now={NOW} onClose={vi.fn()} />,
     );
@@ -41,17 +42,19 @@ describe("ClusterDetailDrawer", () => {
     expect(within(dialog).getByText("0f3c9a1e-cluster")).toBeDefined();
     expect(within(dialog).getByText("1.31")).toBeDefined();
     expect(within(dialog).getByText("il y a 12 s")).toBeDefined();
-    expect(within(dialog).getByText("Connecté")).toBeDefined();
+    expect(
+      within(dialog).getByText(t("clusters.status.connected")),
+    ).toBeDefined();
 
     const nodes = within(dialog).getAllByRole("listitem");
     expect(nodes).toHaveLength(2);
     expect(within(nodes[0]).getByText("node-1")).toBeDefined();
-    expect(within(nodes[0]).getByText("Prêt")).toBeDefined();
+    expect(within(nodes[0]).getByText(t("clusters.ready"))).toBeDefined();
     expect(within(nodes[1]).getByText("node-2")).toBeDefined();
-    expect(within(nodes[1]).getByText("Non prêt")).toBeDefined();
+    expect(within(nodes[1]).getByText(t("clusters.notReady"))).toBeDefined();
   });
 
-  it("dit qu'aucun nœud n'est remonté quand la liste est vide", () => {
+  it("says no node is reported when the list is empty", () => {
     render(
       <ClusterDetailDrawer
         cluster={{ ...cluster, nodes: [] }}
@@ -60,7 +63,7 @@ describe("ClusterDetailDrawer", () => {
       />,
     );
 
-    expect(screen.getByText("Aucun nœud remonté")).toBeDefined();
+    expect(screen.getByText(t("clusters.noNode"))).toBeDefined();
   });
 
   it("forwards the audit state and launch action to the audit section", () => {
@@ -107,10 +110,12 @@ describe("ClusterDetailDrawer", () => {
 
     const dialog = screen.getByRole("dialog", { name: "dev-1" });
     expect(
-      within(dialog).getByRole("heading", { name: "Dernier audit" }),
+      within(dialog).getByRole("heading", { name: t("audit.title") }),
     ).toBeDefined();
     expect(within(dialog).getByText('image "nginx" has no tag')).toBeDefined();
-    within(dialog).getByRole("button", { name: "Lancer un audit" }).click();
+    within(dialog)
+      .getByRole("button", { name: t("audit.launch") })
+      .click();
     expect(onLaunch).toHaveBeenCalledTimes(1);
   });
 });

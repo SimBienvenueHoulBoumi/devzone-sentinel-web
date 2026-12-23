@@ -1,3 +1,6 @@
+"use client";
+
+import { useI18n } from "@/i18n/provider";
 import type { Link } from "@/models";
 
 // Props de la carte : un lien de service, affichage seulement.
@@ -8,6 +11,7 @@ export interface LinkCardProps {
 // Carte d'un service : le lien ouvre l'URL dans un nouvel onglet ; le nom accessible l'annonce.
 // Pourquoi le texte masqué : un lecteur d'écran doit savoir que le lien ouvre un autre onglet.
 export function LinkCard({ link }: LinkCardProps) {
+  const { t } = useI18n();
   return (
     <article className="border-line h-full rounded-md border p-4">
       <h3 className="font-semibold">
@@ -19,7 +23,7 @@ export function LinkCard({ link }: LinkCardProps) {
         >
           {link.name}
           {/* L'espace doit être un nœud texte explicite : un espace dans le span masqué est perdu dans le nom accessible. */}{" "}
-          <span className="sr-only">(s&apos;ouvre dans un nouvel onglet)</span>
+          <span className="sr-only">{t("common.newTab")}</span>
         </a>
       </h3>
       {link.description ? (

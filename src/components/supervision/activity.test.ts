@@ -28,13 +28,13 @@ function repair(time: string): HistoryRecord {
     kind: "Deployment",
     action: "restart",
     reason: "crashloop",
-    result: "réussi",
+    result: "ok",
     dryRun: false,
   };
 }
 
 describe("mergeActivity", () => {
-  it("fusionne événements et réparations du plus récent au plus ancien", () => {
+  it("merges events and repairs, newest first", () => {
     const entries = mergeActivity(
       [
         event("1", "2026-12-16T10:00:00Z", "critical"),
@@ -55,7 +55,7 @@ describe("mergeActivity", () => {
     ]);
   });
 
-  it("donne la gravité neutre « info » à une réparation", () => {
+  it("gives a repair the neutral info severity", () => {
     const [entry] = mergeActivity([], [repair("2026-12-16T10:05:00Z")]);
 
     expect(entry?.severity).toBe("info");
@@ -84,7 +84,7 @@ describe("filterActivity", () => {
     ).toEqual(["repair"]);
   });
 
-  it("filtre par gravité", () => {
+  it("filters by severity", () => {
     expect(
       filterActivity(entries, { type: "all", severity: "critical" }),
     ).toHaveLength(1);
@@ -96,7 +96,7 @@ describe("filterActivity", () => {
     ).toHaveLength(1);
   });
 
-  it("combine les deux filtres", () => {
+  it("combines both filters", () => {
     expect(
       filterActivity(entries, { type: "event", severity: "critical" }),
     ).toHaveLength(1);
@@ -107,10 +107,10 @@ describe("filterActivity", () => {
 });
 
 describe("repairSeverity", () => {
-  it("déduit la gravité du résultat de la réparation", () => {
+  it("derives the severity from the repair result", () => {
     expect(repairSeverity("ok")).toBe("info");
     expect(repairSeverity("dry-run")).toBe("info");
     expect(repairSeverity("abandoned")).toBe("warning");
-    expect(repairSeverity("error: patch refusé")).toBe("critical");
+    expect(repairSeverity("error: patch refused")).toBe("critical");
   });
 });

@@ -9,23 +9,23 @@ const APPS = [
 ];
 
 describe("unhealthyApps", () => {
-  it("ne garde que les applications en erreur", () => {
+  it("keeps only the failing applications", () => {
     expect(unhealthyApps(APPS)).toEqual([APPS[1]]);
   });
 });
 
 describe("HOME_ANOMALY_ROWS", () => {
-  it("limite le tableau court à cinq applications", () => {
+  it("limits the short table to five applications", () => {
     expect(HOME_ANOMALY_ROWS).toBe(5);
   });
 });
 
 describe("healthCounts", () => {
-  it("renvoie zéro partout sans application", () => {
+  it("returns zero everywhere without applications", () => {
     expect(healthCounts([])).toEqual({ healthy: 0, total: 0, unhealthy: 0 });
   });
 
-  it("compte toutes les applications saines quand aucune n'est en erreur", () => {
+  it("counts all applications healthy when none is failing", () => {
     expect(healthCounts([APPS[0], APPS[2]])).toEqual({
       healthy: 2,
       total: 2,
@@ -33,7 +33,7 @@ describe("healthCounts", () => {
     });
   });
 
-  it("sépare les applications saines et celles en erreur", () => {
+  it("splits healthy and failing applications", () => {
     expect(healthCounts(APPS)).toEqual({ healthy: 2, total: 3, unhealthy: 1 });
   });
 });

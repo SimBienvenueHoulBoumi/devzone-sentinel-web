@@ -15,6 +15,7 @@ import {
   formatSeriesLabel,
   gaugeLevel,
 } from "./metrics-format";
+import { t } from "@/i18n/testing";
 
 // Instant de départ à la minute pile ; les points suivants sont espacés d'une minute (heures distinctes).
 const T0 = 1767229200;
@@ -71,13 +72,13 @@ describe("ResourceChart", () => {
     cleanup();
   });
 
-  it("pose une étiquette par série avec son nom et sa dernière valeur", () => {
+  it("puts one label per series with its name and latest value", () => {
     const { container } = render(
       <ResourceChart
-        title="Processeur"
+        title={t("appDetail.cpu")}
         unit="percent"
         series={TWO_SERIES}
-        periodLabel="1 h"
+        periodLabel={t("resources.periods.1h")}
       />,
     );
 
@@ -87,13 +88,13 @@ describe("ResourceChart", () => {
     expect(screen.getByRole("img", { name: "Processeur, 1 h" })).toBeDefined();
   });
 
-  it("n'affiche plus de légende sous le graphique", () => {
+  it("no longer shows a legend under the chart", () => {
     const { container } = render(
       <ResourceChart
-        title="Processeur"
+        title={t("appDetail.cpu")}
         unit="percent"
         series={TWO_SERIES}
-        periodLabel="1 h"
+        periodLabel={t("resources.periods.1h")}
       />,
     );
 
@@ -101,7 +102,7 @@ describe("ResourceChart", () => {
     expect(container.querySelector("li")).toBeNull();
   });
 
-  it("limite les étiquettes aux 8 séries dont la dernière valeur est la plus forte", () => {
+  it("limits the labels to the 8 series with the highest latest value", () => {
     const many: MetricSeries[] = Array.from({ length: 10 }, (_, index) => ({
       labels: { scope: "node", name: `s${index}` },
       points: [[T0, index * 5]] as [number, number][],
@@ -109,10 +110,10 @@ describe("ResourceChart", () => {
 
     const { container } = render(
       <ResourceChart
-        title="Processeur"
+        title={t("appDetail.cpu")}
         unit="percent"
         series={many}
-        periodLabel="1 h"
+        periodLabel={t("resources.periods.1h")}
       />,
     );
 
@@ -125,13 +126,13 @@ describe("ResourceChart", () => {
     expect(screen.queryByText("s0 · 0 %")).toBeNull();
   });
 
-  it("affiche au survol une info-bulle avec la valeur de chaque série et l'heure", () => {
+  it("shows on hover a tooltip with each series value and the time", () => {
     const { container } = render(
       <ResourceChart
-        title="Processeur"
+        title={t("appDetail.cpu")}
         unit="percent"
         series={TWO_SERIES}
-        periodLabel="1 h"
+        periodLabel={t("resources.periods.1h")}
       />,
     );
     const svg = screen.getByRole("img");
@@ -153,13 +154,13 @@ describe("ResourceChart", () => {
     expect(screen.queryByText("60 %")).toBeNull();
   });
 
-  it("navigue au clavier avec les flèches quand le graphique a le focus", () => {
+  it("moves with the arrow keys when the chart has the focus", () => {
     render(
       <ResourceChart
-        title="Processeur"
+        title={t("appDetail.cpu")}
         unit="percent"
         series={TWO_SERIES}
-        periodLabel="1 h"
+        periodLabel={t("resources.periods.1h")}
       />,
     );
     const svg = screen.getByRole("img");
@@ -175,19 +176,19 @@ describe("ResourceChart", () => {
     expect(screen.queryByText("60 %")).toBeNull();
   });
 
-  it("met en avant la courbe d'une étiquette survolée et atténue les autres", () => {
+  it("highlights the curve of a hovered label and dims the others", () => {
     const { container } = render(
       <ResourceChart
-        title="Processeur"
+        title={t("appDetail.cpu")}
         unit="percent"
         series={TWO_SERIES}
-        periodLabel="1 h"
+        periodLabel={t("resources.periods.1h")}
       />,
     );
     const polylines = container.querySelectorAll("polyline");
     const label = screen.getByText("node-b · 70 %").closest("g");
     if (!label) {
-      throw new Error("étiquette attendue");
+      throw new Error("label expected");
     }
 
     fireEvent.mouseEnter(label);
@@ -200,13 +201,13 @@ describe("ResourceChart", () => {
     expect(polylines[0].getAttribute("class")).toContain("opacity-100");
   });
 
-  it("nomme le graphique par son titre et sa période", () => {
+  it("names the chart with its title and period", () => {
     render(
       <ResourceChart
-        title="Processeur"
+        title={t("appDetail.cpu")}
         unit="percent"
         series={SERIES}
-        periodLabel="1 h"
+        periodLabel={t("resources.periods.1h")}
       />,
     );
 
@@ -214,25 +215,27 @@ describe("ResourceChart", () => {
     expect(screen.getByText("node-1 · 30 %")).toBeDefined();
   });
 
-  it("affiche un état vide quand aucune série n'a de point", () => {
+  it("shows an empty state when no series has a point", () => {
     render(
       <ResourceChart
-        title="Mémoire"
+        title={t("appDetail.memory")}
         unit="bytes"
         series={[]}
-        periodLabel="6 h"
+        periodLabel={t("resources.periods.6h")}
       />,
     );
 
     expect(screen.queryByRole("img")).toBeNull();
     expect(
-      screen.getByText("Aucune donnée sur la période (6 h)."),
+      screen.getByText(
+        t("charts.noData", { period: t("resources.periods.6h") }),
+      ),
     ).toBeDefined();
   });
 });
 
 describe("formatSeriesLabel", () => {
-  it("tronque un nom trop long et garde la valeur", () => {
+  it("truncates a name too long and keeps the value", () => {
     expect(formatSeriesLabel("node-1", "30 %")).toBe("node-1 · 30 %");
     expect(formatSeriesLabel("shop/api-gateway-long", "30 %")).toBe(
       "shop/api-ga… · 30 %",
@@ -241,19 +244,19 @@ describe("formatSeriesLabel", () => {
 });
 
 describe("formatMetricValue", () => {
-  it("écrit les pourcentages et les millicores avec leur unité", () => {
+  it("writes percentages and millicores with their unit", () => {
     expect(formatMetricValue(41.5, "percent")).toBe("41,5 %");
     expect(formatMetricValue(250, "millicores")).toBe("250 m");
   });
 
-  it("convertit les octets en unités binaires", () => {
+  it("converts bytes to binary units", () => {
     expect(formatBytes(512)).toBe("512 o");
     expect(formatBytes(1024 * 1024 * 1536)).toBe("1,5 Gio");
   });
 });
 
 describe("gaugeLevel", () => {
-  it("passe de sain à attention puis critique avec un niveau sans couleur seule", () => {
+  it("goes from healthy to warning then critical with a level not shown by color only", () => {
     expect(gaugeLevel(null)).toBe("unknown");
     expect(gaugeLevel(50)).toBe("ok");
     expect(gaugeLevel(75)).toBe("warning");

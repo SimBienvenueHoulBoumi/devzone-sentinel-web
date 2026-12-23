@@ -2,6 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ResourceValues } from "./ResourceValues";
 import type { ResourceRow } from "./resource-rows";
+import { t } from "@/i18n/testing";
 
 const ROW: ResourceRow = {
   name: "node-1",
@@ -20,16 +21,16 @@ describe("ResourceValues", () => {
     cleanup();
   });
 
-  it("déclare les colonnes numériques alignées à droite, et seulement celles-là", () => {
+  it("declares the numeric columns right-aligned, and only those", () => {
     render(
       <ResourceValues rows={[ROW]} cpuUnit="millicores" memoryUnit="bytes" />,
     );
 
     const alignedHeaders = [
-      "CPU actuel",
-      "CPU min – max",
-      "Mémoire actuelle",
-      "Mémoire min – max",
+      t("resources.values.cpuLast"),
+      t("resources.values.cpuRange"),
+      t("resources.values.memLast"),
+      t("resources.values.memRange"),
     ];
     for (const name of alignedHeaders) {
       const header = screen.getByRole("columnheader", {
@@ -38,11 +39,13 @@ describe("ResourceValues", () => {
       expect(header.classList.contains("text-right")).toBe(true);
     }
 
-    const elementHeader = screen.getByRole("columnheader", { name: /Élément/ });
+    const elementHeader = screen.getByRole("columnheader", {
+      name: new RegExp(t("resources.values.element")),
+    });
     expect(elementHeader.classList.contains("text-right")).toBe(false);
   });
 
-  it("n'utilise plus de div text-right interne dans les cellules", () => {
+  it("no longer uses an inner text-right div in the cells", () => {
     const { container } = render(
       <ResourceValues rows={[ROW]} cpuUnit="millicores" memoryUnit="bytes" />,
     );
@@ -50,7 +53,7 @@ describe("ResourceValues", () => {
     expect(container.querySelectorAll("div.text-right").length).toBe(0);
   });
 
-  it("affiche le badge « Attention » à côté de la valeur CPU saturée", () => {
+  it("shows the warning badge next to a saturated CPU value", () => {
     render(
       <ResourceValues
         rows={[{ ...ROW, cpuSaturated: true }]}
@@ -59,8 +62,8 @@ describe("ResourceValues", () => {
       />,
     );
 
-    const cell = screen.getByText("Attention").closest("td");
+    const cell = screen.getByText(t("tone.warning")).closest("td");
     expect(cell?.textContent).toContain("250 m");
-    expect(cell?.textContent).toContain("Attention");
+    expect(cell?.textContent).toContain(t("tone.warning"));
   });
 });

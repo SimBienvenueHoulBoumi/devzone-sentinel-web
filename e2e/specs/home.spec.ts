@@ -1,43 +1,47 @@
 // Accueil du superadmin : état global, raccourcis vers les services, santé, alertes et erreurs.
 import { expect, test } from "../support/fixtures.ts";
+import { t } from "../support/i18n.ts";
+
+// Libellé de l'état de la plateforme attendu pour les données simulées (1 application en défaut sur 14).
+const DEGRADED = t("platform.counts", {
+  label: t("platform.warning"),
+  unhealthy: 1,
+  total: 14,
+});
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
 test("platform status counts the applications in error", async ({ page }) => {
-  const status = page.getByRole("region", { name: "État de la plateforme" });
-  await expect(status).toContainText("Plateforme dégradée (1/14 en défaut)");
-  await expect(page.getByRole("banner")).toContainText(
-    "Plateforme dégradée (1/14 en défaut)",
-  );
+  const status = page.getByRole("region", { name: t("home.platformState") });
+  await expect(status).toContainText(DEGRADED);
+  await expect(page.getByRole("banner")).toContainText(DEGRADED);
   // Valeur visible et description pour les lecteurs d'écran sont deux éléments distincts.
   await expect(page.getByRole("main")).toContainText(
-    /13\/14\s*applications en bon état/,
+    new RegExp(`13/14\\s*${t("home.healthyApps")}`),
   );
 });
 
 test("service shortcuts open the tools in a new tab", async ({ page }) => {
-  const services = page.getByRole("region", { name: "Services" });
+  const services = page.getByRole("region", { name: t("nav.services") });
   const argo = services.getByRole("link", {
-    name: "Argo CD (s'ouvre dans un nouvel onglet)",
+    name: `Argo CD ${t("common.newTab")}`,
   });
   await expect(argo).toHaveAttribute("href", "https://argocd.devzone.internal");
   await expect(argo).toHaveAttribute("target", "_blank");
   await expect(argo).toHaveAttribute("rel", /noopener/);
-  await services.getByRole("link", { name: "Tous les services" }).click();
+  await services.getByRole("link", { name: t("home.allServices") }).click();
   await expect(page).toHaveURL(/\/services$/);
 });
 
 test("latest alerts come from the live feed and link to the application", async ({
   page,
 }) => {
-  const alerts = page.getByRole("region", { name: "Dernières alertes" });
-  await expect(
-    alerts.getByText(/Connexion\s*:\s*Flux en direct/),
-  ).toBeVisible();
-  const feed = alerts.getByRole("log", { name: "Fil des événements" });
-  await expect(feed).toContainText("Application en erreur : CrashLoopBackOff");
+  const alerts = page.getByRole("region", { name: t("home.latestAlerts") });
+  await expect(alerts.getByText(t("events.live"))).toBeVisible();
+  const feed = alerts.getByRole("log", { name: t("events.feed") });
+  await expect(feed).toContainText("Deployment failing: CrashLoopBackOff");
   await feed.getByRole("link", { name: "boutique/panier" }).click();
   await expect(page).toHaveURL(/\/applications\/boutique\/panier$/);
   await expect(
@@ -46,14 +50,12 @@ test("latest alerts come from the live feed and link to the application", async 
 });
 
 test("errors table lists the failing application", async ({ page }) => {
-  const errors = page.getByRole("table", { name: "Erreurs" });
+  const errors = page.getByRole("table", { name: t("apps.failingTitle") });
   await expect(errors.getByRole("row")).toHaveCount(2);
   await expect(errors.getByRole("row").nth(1)).toContainText("boutique");
   await expect(errors.getByRole("row").nth(1)).toContainText(
     "CrashLoopBackOff",
   );
-  await page
-    .getByRole("link", { name: "Voir toutes les applications" })
-    .click();
+  await page.getByRole("link", { name: t("home.allApps") }).click();
   await expect(page).toHaveURL(/\/applications$/);
 });

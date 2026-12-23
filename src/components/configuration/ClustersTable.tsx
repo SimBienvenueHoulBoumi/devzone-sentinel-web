@@ -1,6 +1,7 @@
 "use client";
 
 import { Button, StatusBadge, Table, type TableColumn } from "@/components/ui";
+import { useI18n } from "@/i18n/provider";
 import type { Cluster } from "@/models";
 import {
   clusterStatusView,
@@ -26,10 +27,11 @@ export function ClustersTable({
   loading,
   onSelect,
 }: ClustersTableProps) {
+  const { t } = useI18n();
   const columns: TableColumn<Cluster>[] = [
     {
       key: "name",
-      header: "Nom",
+      header: t("clusters.name"),
       cell: (cluster) => (
         <Button
           variant="ghost"
@@ -44,41 +46,41 @@ export function ClustersTable({
     },
     {
       key: "environment",
-      header: "Environnement",
+      header: t("clusters.environment"),
       cell: (cluster) => cluster.environment,
       sortValue: (cluster) => cluster.environment,
     },
     {
       key: "status",
-      header: "État",
+      header: t("clusters.state"),
       cell: (cluster) => {
         const view = clusterStatusView(cluster.status);
-        return <StatusBadge level={view.level} label={view.label} />;
+        return <StatusBadge level={view.level} label={t(view.labelKey)} />;
       },
       sortValue: (cluster) => clusterStatusView(cluster.status).rank,
     },
     {
       key: "kubeVersion",
-      header: "Version Kubernetes",
-      cell: (cluster) => cluster.kubeVersion || "Inconnue",
+      header: t("clusters.kubeVersion"),
+      cell: (cluster) => cluster.kubeVersion || t("clusters.unknownVersion"),
       sortValue: (cluster) => cluster.kubeVersion,
     },
     {
       key: "nodes",
-      header: "Nœuds prêts",
+      header: t("clusters.readyNodes"),
       cell: (cluster) => {
         const { ready, total } = countReadyNodes(cluster.nodes);
-        return `${ready} / ${total}`;
+        return t("clusters.readyCount", { ready, total });
       },
       sortValue: (cluster) => countReadyNodes(cluster.nodes).ready,
       align: "right",
     },
     {
       key: "lastSeen",
-      header: "Dernier contact",
+      header: t("clusters.lastContact"),
       cell: (cluster) => (
         <time dateTime={cluster.lastSeen ?? undefined}>
-          {formatLastSeen(cluster.lastSeen, now)}
+          {formatLastSeen(cluster.lastSeen, now, t)}
         </time>
       ),
       // Pourquoi 0 pour « jamais » : au tri croissant, les clusters sans contact remontent en tête.
@@ -88,7 +90,7 @@ export function ClustersTable({
 
   return (
     <Table
-      caption="Clusters connectés"
+      caption={t("clusters.caption")}
       columns={columns}
       rows={clusters}
       getRowKey={(cluster) => cluster.id}
@@ -96,8 +98,8 @@ export function ClustersTable({
         `${cluster.name} ${cluster.environment} ${cluster.kubeVersion}`
       }
       loading={loading}
-      emptyTitle="Aucun cluster connecté"
-      emptyDescription="Connectez un cluster pour voir son état et ses nœuds."
+      emptyTitle={t("clusters.none")}
+      emptyDescription={t("clusters.noneText")}
     />
   );
 }

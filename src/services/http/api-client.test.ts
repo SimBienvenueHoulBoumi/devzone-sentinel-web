@@ -20,7 +20,7 @@ describe("createApiClient", () => {
     vi.unstubAllGlobals();
   });
 
-  it("renvoie le JSON parsé pour une réponse 200", async () => {
+  it("returns the parsed JSON for a 200 answer", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValue(jsonResponse(200, { canPortal: true }));
@@ -36,7 +36,7 @@ describe("createApiClient", () => {
     );
   });
 
-  it("utilise une base vide pour un chemin relatif à la même origine", async () => {
+  it("uses an empty base for a path relative to the same origin", async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, []));
     vi.stubGlobal("fetch", fetchMock);
 
@@ -45,7 +45,7 @@ describe("createApiClient", () => {
     expect(fetchMock.mock.calls[0][0]).toBe("/api/links");
   });
 
-  it("relaie l'en-tête des groupes quand il est fourni", async () => {
+  it("relays the groups header when given", async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, {}));
     vi.stubGlobal("fetch", fetchMock);
 
@@ -61,7 +61,7 @@ describe("createApiClient", () => {
     });
   });
 
-  it("n'ajoute aucun en-tête sans groupes", async () => {
+  it("adds no header without groups", async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, {}));
     vi.stubGlobal("fetch", fetchMock);
 
@@ -75,7 +75,7 @@ describe("createApiClient", () => {
     expect(init.headers).toEqual({});
   });
 
-  it("lève ForbiddenError pour une 403", async () => {
+  it("throws ForbiddenError for a 403", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(jsonResponse(403, { error: "forbidden" })),
@@ -90,7 +90,7 @@ describe("createApiClient", () => {
     expect((error as ApiError).status).toBe(403);
   });
 
-  it("lève ForbiddenError pour une 401", async () => {
+  it("throws ForbiddenError for a 401", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(401, {})));
 
     await expect(
@@ -98,7 +98,7 @@ describe("createApiClient", () => {
     ).rejects.toBeInstanceOf(ForbiddenError);
   });
 
-  it("lève NotFoundError pour une 404", async () => {
+  it("throws NotFoundError for a 404", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(jsonResponse(404, { error: "not_found" })),
@@ -109,7 +109,7 @@ describe("createApiClient", () => {
     ).rejects.toBeInstanceOf(NotFoundError);
   });
 
-  it("lève ApiError avec le statut pour une 500", async () => {
+  it("throws ApiError with the status for a 500", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(500, {})));
 
     const error = await createApiClient({ baseUrl: "" })
@@ -121,7 +121,7 @@ describe("createApiClient", () => {
     expect((error as ApiError).status).toBe(500);
   });
 
-  it("transforme un échec réseau en ApiError de statut 0", async () => {
+  it("turns a network failure into an ApiError with status 0", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockRejectedValue(new TypeError("fetch failed")),
@@ -135,7 +135,7 @@ describe("createApiClient", () => {
     expect((error as ApiError).status).toBe(0);
   });
 
-  it("envoie un POST avec un corps JSON et renvoie la réponse parsée", async () => {
+  it("sends a POST with a JSON body and returns the parsed answer", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValue(jsonResponse(201, { registrationId: "r1" }));
@@ -154,7 +154,7 @@ describe("createApiClient", () => {
     expect(init.headers).toEqual({ "Content-Type": "application/json" });
   });
 
-  it("lève ForbiddenError pour un POST refusé (403)", async () => {
+  it("throws ForbiddenError for a refused POST (403)", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(jsonResponse(403, { error: "forbidden" })),

@@ -1,48 +1,73 @@
 import type { MetricSeries, MetricUnit } from "@/models";
 import type { StatusLevel } from "@/components/ui";
+import { createTranslator, DEFAULT_LOCALE, type Locale } from "@/i18n";
 
 // Seuils d'une jauge de nœud (en %) : au-delà, la ressource est tendue puis saturée.
 // Pourquoi ces seuils : 70 % laisse une marge avant le blocage, 90 % annonce une saturation imminente.
 export const GAUGE_WARNING_PERCENT = 70;
 export const GAUGE_CRITICAL_PERCENT = 90;
 
-// Formate une valeur de métrique selon son unité, en français (« 41,5 % », « 250 m », « 1,2 Gio »).
+// Formate une valeur de métrique selon son unité, dans la langue donnée (« 41,5 % », « 250 m », « 1,2 Gio » en français).
 // Pourquoi une fonction pure : le même rendu partout (jauges, courbes, Top) et testable sans DOM.
-export function formatMetricValue(value: number, unit: MetricUnit): string {
+export function formatMetricValue(
+  value: number,
+  unit: MetricUnit,
+  locale: Locale = DEFAULT_LOCALE,
+): string {
+  const { t } = createTranslator(locale);
   if (unit === "percent") {
-    return `${formatNumber(value)} %`;
+    return t("units.percent", { value: formatNumber(value, locale) });
   }
   if (unit === "millicores") {
-    return `${formatNumber(value)} m`;
+    return t("units.millicores", { value: formatNumber(value, locale) });
   }
-  return formatBytes(value);
+  return formatBytes(value, locale);
 }
 
 // Nombre au format français, une décimale au plus : lisible sans faux précision.
 // Pourquoi une décimale : l'opérateur compare des ordres de grandeur, pas des millièmes.
-export function formatNumber(value: number): string {
-  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(
-    value,
-  );
+export function formatNumber(
+  value: number,
+  locale: Locale = DEFAULT_LOCALE,
+): string {
+  return new Intl.NumberFormat(createTranslator(locale).tag, {
+    maximumFractionDigits: 1,
+  }).format(value);
 }
 
 // Octets en unités binaires lisibles (Mio, Gio), car les limites Kubernetes se lisent ainsi.
 // Pourquoi 1024 : la mémoire d'un conteneur se compte en puissances de deux.
-export function formatBytes(bytes: number): string {
-  const units = ["o", "Kio", "Mio", "Gio", "Tio"];
+export function formatBytes(
+  bytes: number,
+  locale: Locale = DEFAULT_LOCALE,
+): string {
+  const { t } = createTranslator(locale);
+  const units = [
+    t("units.byte"),
+    t("units.kib"),
+    t("units.mib"),
+    t("units.gib"),
+    t("units.tib"),
+  ];
   let value = bytes;
   let index = 0;
   while (value >= 1024 && index < units.length - 1) {
     value /= 1024;
     index += 1;
   }
-  return `${formatNumber(value)} ${units[index]}`;
+  return t("units.bytes", {
+    value: formatNumber(value, locale),
+    unit: units[index],
+  });
 }
 
 // Heure seule d'un point de courbe (« 14:05 »), à partir d'un instant Unix en secondes.
 // Pourquoi l'heure seule : la période est affichée à côté, l'heure suffit pour repérer un pic.
-export function formatChartTime(unixSeconds: number): string {
-  return new Intl.DateTimeFormat("fr-FR", {
+export function formatChartTime(
+  unixSeconds: number,
+  locale: Locale = DEFAULT_LOCALE,
+): string {
+  return new Intl.DateTimeFormat(createTranslator(locale).tag, {
     hour: "2-digit",
     minute: "2-digit",
   }).format(new Date(unixSeconds * 1000));
@@ -89,6 +114,7 @@ export interface SeriesSummary {
 export function summarizeSeries(
   series: MetricSeries,
   unit: MetricUnit,
+  locale: Locale = DEFAULT_LOCALE,
 ): SeriesSummary | null {
   const values = series.points.map((point) => point[1]);
   const last = latestValue(series);
@@ -97,9 +123,9 @@ export function summarizeSeries(
   }
   return {
     name: seriesName(series),
-    last: formatMetricValue(last, unit),
-    min: formatMetricValue(Math.min(...values), unit),
-    max: formatMetricValue(Math.max(...values), unit),
+    last: formatMetricValue(last, unit, locale),
+    min: formatMetricValue(Math.min(...values), unit, locale),
+    max: formatMetricValue(Math.max(...values), unit, locale),
   };
 }
 

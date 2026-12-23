@@ -9,6 +9,7 @@ import {
   type NavEntry,
   type NavRights,
 } from "./navigation";
+import { useI18n } from "@/i18n/provider";
 
 // Props de la navigation latérale : droits, chemin courant, repli, et actions optionnelles.
 export interface SideNavProps {
@@ -30,13 +31,14 @@ export function SideNav({
   onToggle,
   onNavigate,
 }: SideNavProps) {
+  const { t } = useI18n();
   const navId = useId();
   const entries = getNavEntries(rights);
 
   return (
     <nav
       id={navId}
-      aria-label="Navigation principale"
+      aria-label={t("nav.main")}
       className="flex h-full flex-col gap-4 overflow-y-auto py-3"
     >
       {onToggle ? (
@@ -50,9 +52,7 @@ export function SideNav({
             onClick={onToggle}
             aria-expanded={!collapsed}
             aria-controls={navId}
-            aria-label={
-              collapsed ? "Déployer la navigation" : "Replier la navigation"
-            }
+            aria-label={collapsed ? t("nav.expand") : t("nav.collapse")}
             className="text-muted hover:bg-mist hover:text-graphite focus-visible:outline-signal rounded-md p-1.5 focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             {collapsed ? (
@@ -90,7 +90,9 @@ interface NavItemProps {
 // Entrée de navigation : icône toujours présente, libellé masqué visuellement quand la barre est repliée.
 // Pourquoi le libellé reste dans le DOM : le nom accessible ne doit pas disparaître avec le repli.
 function NavItem({ entry, active, collapsed, onNavigate }: NavItemProps) {
+  const { t } = useI18n();
   const Icon = entry.icon;
+  const label = t(entry.labelKey);
   const layout = `flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium ${
     collapsed ? "justify-center" : ""
   }`;
@@ -100,13 +102,13 @@ function NavItem({ entry, active, collapsed, onNavigate }: NavItemProps) {
       href={entry.href}
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
-      title={collapsed ? entry.label : undefined}
+      title={collapsed ? label : undefined}
       className={`${layout} focus-visible:outline-signal focus-visible:outline-2 focus-visible:outline-offset-2 ${
         active ? "bg-lagoon text-paper" : "text-graphite hover:bg-mist"
       }`}
     >
       <Icon aria-hidden="true" size={20} className="shrink-0" />
-      <span className={collapsed ? "sr-only" : "truncate"}>{entry.label}</span>
+      <span className={collapsed ? "sr-only" : "truncate"}>{label}</span>
     </Link>
   );
 }

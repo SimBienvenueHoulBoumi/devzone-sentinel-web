@@ -38,12 +38,13 @@ La suite pilote un vrai navigateur sur la console construite comme l'image (`nex
 devant un relais qui joue l'ingress et le SSO, branchée sur un faux serveur sentinel aux données fixes. Chaque test
 échoue aussi sur une erreur de la console du navigateur.
 
-| Dossier                   | Rôle                                                                                                                                                                       |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `e2e/specs/`              | un fichier par fonctionnalité : droits, écran sans cluster, accueil, services, applications, ressources, activité, configuration, navigation, pannes de l'API, kit, mobile |
-| `e2e/support/fixtures.ts` | rôle de l'utilisateur, pilotage du faux serveur, garde des erreurs du navigateur                                                                                           |
-| `e2e/mock-api/`           | faux serveur sentinel : mêmes routes, formats et rôles que l'API (`/__mock/*` pour les tests)                                                                              |
-| `e2e/edge/server.ts`      | relais d'entrée : `/api` vers le faux serveur, le reste vers la console, groupes posés depuis un cookie                                                                    |
+| Dossier                   | Rôle                                                                                                                                                                               |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `e2e/specs/`              | un fichier par fonctionnalité : droits, écran sans cluster, accueil, services, applications, ressources, activité, configuration, navigation, pannes de l'API, kit, mobile, langue |
+| `e2e/support/fixtures.ts` | rôle de l'utilisateur, pilotage du faux serveur, garde des erreurs du navigateur                                                                                                   |
+| `e2e/mock-api/`           | faux serveur sentinel : mêmes routes, formats et rôles que l'API (`/__mock/*` pour les tests)                                                                                      |
+| `e2e/support/i18n.ts`     | textes attendus, lus dans les dictionnaires : aucun test ne dépend d'une langue                                                                                                    |
+| `e2e/edge/server.ts`      | relais d'entrée : `/api` vers le faux serveur, le reste vers la console, groupes posés depuis un cookie                                                                            |
 
 ### Tester en local, sans SSO
 
@@ -58,3 +59,20 @@ devant un relais qui joue l'ingress et le SSO, branchée sur un faux serveur sen
 `DEV_GROUPS` remplace l'en-tête des groupes du SSO (`X-Auth-Request-Groups`) : `src/proxy.ts` le pose sur chaque page et
 relaie les appels `/api` du navigateur vers `SENTINEL_API_URL`. Il n'agit qu'en mode développement (`npm run dev`) :
 une image construite par `next build` l'ignore.
+
+## Langues
+
+La console est en français par défaut ; le sélecteur FR/EN de la barre haute change la langue de toute la console
+(pages, alertes, fenêtres, notifications, dates et nombres). Le choix est gardé dans le cookie `devzone-locale`
+(un an) et survit au rechargement ; l'adresse ne change pas.
+
+- Textes : `src/i18n/messages/fr.ts` est la référence, chaque autre langue a le même type (`Messages`) — une clé
+  manquante ou en trop casse `npm run typecheck`.
+- Composants client : `const { t, tp } = useI18n()` ; pages serveur : `translatorFor(params)` et `titleMetadata(clé)`.
+- Aucun texte en dur : `src/i18n/no-hardcoded-text.test.ts` refuse tout texte affiché écrit hors des dictionnaires.
+- Tests : les textes attendus viennent de `@/i18n/testing` (unitaires) et `e2e/support/i18n.ts` (bout en bout).
+- Fonctionnement : `src/proxy.ts` sert chaque page sous un segment interne `/[locale]` (une coque statique par langue) ;
+  une adresse préfixée (`/en/services`) enregistre la langue puis redirige vers l'adresse sans préfixe.
+
+Ajouter une langue : copier `en.ts` en `<code>.ts` et le traduire, puis ajouter le code à `LOCALES` et `LOCALE_TAGS`
+(`src/i18n/config.ts`), à `dictionaries` (`src/i18n/messages/index.ts`) et son nom à `languages` dans chaque dictionnaire.

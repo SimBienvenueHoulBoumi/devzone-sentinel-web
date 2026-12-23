@@ -1,3 +1,6 @@
+"use client";
+
+import { useI18n } from "@/i18n/provider";
 import { TONE_META, type StatusLevel } from "./tones";
 
 // Props de la pastille : un niveau d'état et, si besoin, un libellé plus précis que celui par défaut.
@@ -15,9 +18,10 @@ export function StatusBadge({
   label,
   compact = false,
 }: StatusBadgeProps) {
+  const { t } = useI18n();
   const meta = TONE_META[level];
   const Icon = meta.icon;
-  const text = label ?? meta.label;
+  const text = label ?? t(meta.labelKey);
   return (
     <span
       title={compact ? text : undefined}

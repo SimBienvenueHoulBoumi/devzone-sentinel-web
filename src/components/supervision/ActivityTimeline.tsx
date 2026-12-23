@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useI18n } from "@/i18n/provider";
 import { EmptyState, StatusBadge } from "@/components/ui";
 import { appDetailPath } from "./app-links";
 import type { ActivityEntry } from "./activity";
@@ -19,17 +22,23 @@ export interface ActivityTimelineProps {
 export function ActivityTimeline({
   entries,
   now,
-  emptyTitle = "Aucune activité",
-  emptyDescription = "Les événements et les réparations apparaissent ici dès que la plateforme en signale.",
+  emptyTitle,
+  emptyDescription,
 }: ActivityTimelineProps) {
+  const { t, locale } = useI18n();
   if (entries.length === 0) {
-    return <EmptyState title={emptyTitle} description={emptyDescription} />;
+    return (
+      <EmptyState
+        title={emptyTitle ?? t("activity.none")}
+        description={emptyDescription ?? t("activity.noneText")}
+      />
+    );
   }
 
   return (
     <ol
       role="log"
-      aria-label="Chronologie de l'activité"
+      aria-label={t("activity.timeline")}
       aria-live="polite"
       className="divide-line flex flex-col divide-y"
     >
@@ -40,7 +49,7 @@ export function ActivityTimeline({
               <>
                 <StatusBadge level={SEVERITY_LEVEL[entry.severity]} />
                 <span className="font-medium">
-                  {KIND_LABELS[entry.event.kind]}
+                  {t(KIND_LABELS[entry.event.kind])}
                 </span>
                 <span className="text-muted">
                   <EventSubject subject={entry.event.subject} />
@@ -49,7 +58,7 @@ export function ActivityTimeline({
             ) : (
               <>
                 <StatusBadge level="info" />
-                <span className="font-medium">Réparation</span>
+                <span className="font-medium">{t("activity.repair")}</span>
                 <span className="text-muted">
                   <Link
                     href={appDetailPath(
@@ -65,20 +74,22 @@ export function ActivityTimeline({
             )}
             <time
               dateTime={entry.time.toISOString()}
-              title={formatExactDate(entry.time)}
+              title={formatExactDate(entry.time, locale)}
               className="text-muted ml-auto tabular-nums"
             >
-              {formatRelativeTime(entry.time, now)}
+              {formatRelativeTime(entry.time, now, locale)}
             </time>
           </div>
           {entry.type === "event" ? (
             <p>{entry.event.message}</p>
           ) : (
             <p>
-              {entry.repair.action}
-              {entry.repair.dryRun ? " (essai)" : ""} : {entry.repair.result}
-              {" — "}
-              {entry.repair.reason || "Aucune raison renseignée"}
+              {t("activity.repairLine", {
+                action: entry.repair.action,
+                dryRun: entry.repair.dryRun ? t("activity.dryRun") : "",
+                result: entry.repair.result,
+                reason: entry.repair.reason || t("activity.noReason"),
+              })}
             </p>
           )}
         </li>

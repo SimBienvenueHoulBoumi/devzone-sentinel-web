@@ -1,7 +1,11 @@
+"use client";
+
 import { Loader2 } from "lucide-react";
+import { useI18n } from "@/i18n/provider";
 
 // Attente de la connexion de l'agent : annoncée comme état ; l'animation n'est jouée que si l'utilisateur accepte le mouvement.
 export function WaitingForAgent() {
+  const { t } = useI18n();
   return (
     <div
       role="status"
@@ -12,7 +16,7 @@ export function WaitingForAgent() {
         size={18}
         className="text-signal-strong motion-safe:animate-spin"
       />
-      <span>En attente de l&apos;agent…</span>
+      <span>{t("setup.waitingAgent")}</span>
     </div>
   );
 }

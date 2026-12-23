@@ -1,5 +1,6 @@
 // Affichage mobile (projet « mobile ») : menu repliable et pages lisibles sur un petit écran.
 import { expect, test } from "../support/fixtures.ts";
+import { t } from "../support/i18n.ts";
 
 test("the menu opens from the top bar and leads to a page", async ({
   page,
@@ -7,20 +8,20 @@ test("the menu opens from the top bar and leads to a page", async ({
   await page.goto("/");
   await expect(async () => {
     await page
-      .getByRole("button", { name: "Ouvrir la navigation" })
+      .getByRole("button", { name: t("nav.open") })
       .click({ timeout: 1_000 });
     await expect(
       page
-        .getByRole("navigation", { name: "Navigation principale" })
-        .getByRole("link", { name: "Applications" }),
+        .getByRole("navigation", { name: t("nav.main") })
+        .getByRole("link", { name: t("nav.applications") }),
     ).toBeVisible({ timeout: 1_000 });
   }).toPass();
   await page
-    .getByRole("navigation", { name: "Navigation principale" })
-    .getByRole("link", { name: "Applications" })
+    .getByRole("navigation", { name: t("nav.main") })
+    .getByRole("link", { name: t("nav.applications") })
     .click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Applications" }),
+    page.getByRole("heading", { level: 1, name: t("nav.applications") }),
   ).toBeVisible();
 });
 

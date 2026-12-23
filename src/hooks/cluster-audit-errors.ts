@@ -1,26 +1,27 @@
+import type { MessageKey } from "@/i18n";
 import { ApiError, ForbiddenError, NotFoundError } from "@/services/http";
 
 // Maps a GET failure to the message shown in place of the report.
-export function loadFailureMessage(error: unknown): string {
+export function loadFailureMessage(error: unknown): MessageKey {
   if (error instanceof ForbiddenError) {
-    return "Accès refusé : l’audit de ce cluster n’est pas accessible.";
+    return "audit.errors.loadForbidden";
   }
   if (error instanceof ApiError && error.status === 503) {
-    return "Le cluster est injoignable ou l’audit est indisponible pour le moment.";
+    return "audit.errors.loadUnavailable";
   }
-  return "Le dernier audit n’a pas pu être chargé. Réessayez plus tard.";
+  return "audit.errors.loadFailed";
 }
 
 // Maps a POST or polling failure to the message shown under the launch action.
-export function launchFailureMessage(error: unknown): string {
+export function launchFailureMessage(error: unknown): MessageKey {
   if (error instanceof ForbiddenError) {
-    return "Le lancement d’un audit est réservé au superadmin.";
+    return "audit.errors.launchForbidden";
   }
   if (error instanceof NotFoundError) {
-    return "Ce cluster est inconnu.";
+    return "audit.errors.launchUnknown";
   }
   if (error instanceof ApiError && error.status === 503) {
-    return "Le cluster est injoignable : aucun agent connecté ou plateforme indisponible. Réessayez quand le cluster sera connecté.";
+    return "audit.errors.launchUnavailable";
   }
-  return "L’audit n’a pas pu être lancé. Réessayez plus tard.";
+  return "audit.errors.launchFailed";
 }

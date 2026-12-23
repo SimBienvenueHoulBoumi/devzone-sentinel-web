@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { COPIED_FEEDBACK_MS, CommandBlock } from "./CommandBlock";
+import { t } from "@/i18n/testing";
 
 const COMMAND =
   "devzonectl agent install --platform https://devzone.internal --token t0k3n";
@@ -30,39 +31,43 @@ describe("CommandBlock", () => {
     vi.restoreAllMocks();
   });
 
-  it("affiche la commande dans un bloc de code", () => {
+  it("shows the command in a code block", () => {
     render(<CommandBlock command={COMMAND} />);
 
     expect(screen.getByText(COMMAND).tagName).toBe("CODE");
   });
 
-  it("copie la commande et affiche « Copié », puis revient à « Copier »", async () => {
+  it("copies the command and shows copied, then back to copy", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     stubClipboard(writeText);
     render(<CommandBlock command={COMMAND} />);
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Copier" }));
+      fireEvent.click(screen.getByRole("button", { name: t("setup.copy") }));
     });
 
     expect(writeText).toHaveBeenCalledWith(COMMAND);
-    expect(screen.getByRole("button", { name: "Copié" })).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: t("setup.copied") }),
+    ).toBeDefined();
 
     act(() => {
       vi.advanceTimersByTime(COPIED_FEEDBACK_MS);
     });
-    expect(screen.getByRole("button", { name: "Copier" })).toBeDefined();
+    expect(screen.getByRole("button", { name: t("setup.copy") })).toBeDefined();
   });
 
-  it("signale l'échec de copie sans afficher « Copié »", async () => {
-    stubClipboard(vi.fn().mockRejectedValue(new Error("refusé")));
+  it("reports a copy failure without showing copied", async () => {
+    stubClipboard(vi.fn().mockRejectedValue(new Error(t("topbar.deniedM"))));
     render(<CommandBlock command={COMMAND} />);
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Copier" }));
+      fireEvent.click(screen.getByRole("button", { name: t("setup.copy") }));
     });
 
-    expect(screen.queryByRole("button", { name: "Copié" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: t("setup.copied") }),
+    ).toBeNull();
     expect(screen.getByRole("alert").textContent).toContain("Copie impossible");
   });
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import type { MessageKey } from "@/i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ClusterAuditState } from "@/models";
 import { getClusterAudit, requestClusterAudit } from "@/services/audit.service";
@@ -17,7 +18,7 @@ export interface ClusterAuditController {
   audit: ClusterAuditState;
   launching: boolean;
   waiting: boolean;
-  launchError: string | null;
+  launchError: MessageKey | null;
   launch: () => void;
 }
 
@@ -34,7 +35,7 @@ interface LaunchSnapshot {
   selectionKey: string | number | null;
   launching: boolean;
   waiting: boolean;
-  launchError: string | null;
+  launchError: MessageKey | null;
 }
 
 const EMPTY_LAUNCH: LaunchSnapshot = {
@@ -175,8 +176,7 @@ export function useClusterAudit(
           selectionKey,
           launching: false,
           waiting: false,
-          launchError:
-            "L’agent n’a pas répondu avant l’expiration de la demande. Vérifiez qu’il est connecté puis réessayez.",
+          launchError: "audit.errors.timeout",
         });
         return;
       }
