@@ -179,6 +179,7 @@ describe("ConfigurationPage", () => {
       clusterConnected: backend.some(
         (cluster) => cluster.status === "connected",
       ),
+      baseReady: true,
     }));
   });
 

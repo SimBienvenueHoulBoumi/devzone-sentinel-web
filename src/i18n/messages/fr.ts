@@ -102,6 +102,10 @@ export const fr = {
         "Branche invalide : lettres, chiffres, « . », « _ », « - » et « / », sans « .. ».",
       repoPathFormat:
         "Chemin invalide : relatif au dépôt, sans « .. » qui en sortirait.",
+      repoNamespacesFormat:
+        "Namespaces invalides : noms en minuscules, chiffres et tirets, séparés par des virgules, sans argocd ni doublon, 10 au plus.",
+      repoCredentialFileFormat:
+        "Chemin invalide : un fichier de votre poste (~ accepté), sans espace ni « .. ».",
       forbidden:
         "Vous n'avez pas le droit de générer une commande d'installation.",
       failed: "La commande n'a pas pu être générée. Réessayez.",
@@ -667,8 +671,17 @@ export const fr = {
     repoBranchPlaceholder: "main",
     repoPathPlaceholder: ".",
     repoPath: "Chemin dans le dépôt",
+    repoNamespaces: "Applications dans d'autres namespaces",
+    repoNamespacesPlaceholder: "devzone-argocd",
+    repoNamespacesHint:
+      "Facultatif : namespaces où votre dépôt déclare ses Applications, séparés par des virgules.",
+    repoAccess: "Accès au dépôt",
+    repoAccessPublic: "Public",
+    repoAccessToken: "Jeton d'accès (fichier)",
+    repoAccessSsh: "Clé SSH (fichier)",
+    repoCredentialFile: "Fichier sur votre poste",
     repoPrivate:
-      "Dépôt privé : ajoutez sur votre poste, à la commande, --config-repo-token-file <fichier> ou --config-repo-ssh-key <fichier>. Ces identifiants ne sont jamais transmis à la plateforme.",
+      "Le fichier reste sur votre poste : devzonectl le lit et le range dans le cluster. Ni le jeton ni la clé ne sont transmis à la plateforme.",
     generate: "Générer la commande",
     copied: "Copié",
     copy: "Copier",
@@ -766,6 +779,13 @@ export const fr = {
     confirm: "Redémarrer",
   },
   onboarding: {
+    servicesTitle: "Choisir les services",
+    servicesText:
+      "Votre cluster est connecté et Argo CD est installé. Choisissez les services à installer : la console s'ouvre quand ils sont prêts.",
+    servicesWaiting:
+      "Un administrateur termine la configuration du cluster. La console s'ouvre quand les services sont prêts.",
+    servicesLoading: "Lecture du cluster…",
+    servicesReady: "Services installés. La console s'ouvre.",
     systemLabel: "Votre système",
     detected: "détecté",
     step1: "1. Ouvrir un terminal sur un poste qui a accès au cluster",

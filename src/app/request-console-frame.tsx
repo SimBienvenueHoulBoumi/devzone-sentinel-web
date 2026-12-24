@@ -1,6 +1,11 @@
 import { unstable_rethrow } from "next/navigation";
 import type { ReactNode } from "react";
-import { ClusterGate } from "@/app/cluster-gate";
+import {
+  ClusterGate,
+  GATE_CONNECT,
+  GATE_SERVICES,
+  type GateStep,
+} from "@/app/cluster-gate";
 import { ConsoleFrame } from "@/app/console-frame";
 import type { PlatformStatus } from "@/models";
 import { getAccess, type Access } from "@/services/access.service";
@@ -45,21 +50,30 @@ async function loadPlatformStatus(): Promise<PlatformStatus> {
   }
 }
 
-// Lit si un cluster est connecté (GET /api/setup). Toute erreur ferme la console (repli sûr).
+// Lit si un cluster est connecté et son socle installé (GET /api/setup). Toute erreur ferme la console (repli sûr).
 // Pourquoi fermée en cas d'échec : une console ouverte sans cluster donnerait accès à des pages vides ou en erreur.
 // Pourquoi unstable_rethrow : les erreurs internes de Next remontent au lieu d'être avalées.
-async function loadClusterConnected(): Promise<boolean> {
+// baseReady absent (API antérieure) vaut vrai : la console reste ouvrable pendant une mise à jour décalée.
+async function loadSetup(): Promise<{ connected: boolean; ready: boolean }> {
   try {
     const status = await getSetupStatus(await createServerApiClient());
-    return status.clusterConnected;
+    return {
+      connected: status.clusterConnected,
+      ready: status.baseReady !== false,
+    };
   } catch (error) {
     unstable_rethrow(error);
     console.error(
       "Cannot read the cluster state, console closed:",
       error instanceof Error ? error.message : "unknown error",
     );
-    return false;
+    return { connected: false, ready: false };
   }
+}
+
+// Étape de l'onboarding : connexion du cluster, puis choix des services une fois connecté.
+function gateStep(connected: boolean): GateStep {
+  return connected ? GATE_SERVICES : GATE_CONNECT;
 }
 
 // Coque lue à la requête : droits, état global et garde du cluster sont lus en parallèle.
@@ -70,13 +84,18 @@ export async function RequestConsoleFrame({
 }: {
   children: ReactNode;
 }) {
-  const [access, platformStatus, clusterConnected] = await Promise.all([
+  const [access, platformStatus, setup] = await Promise.all([
     loadAccess(),
     loadPlatformStatus(),
-    loadClusterConnected(),
+    loadSetup(),
   ]);
-  if (!clusterConnected) {
-    return <ClusterGate canRegister={access.canSupervise} />;
+  if (!setup.connected || !setup.ready) {
+    return (
+      <ClusterGate
+        canRegister={access.canSupervise}
+        step={gateStep(setup.connected)}
+      />
+    );
   }
   return (
     <ConsoleFrame access={access} platformStatus={platformStatus}>

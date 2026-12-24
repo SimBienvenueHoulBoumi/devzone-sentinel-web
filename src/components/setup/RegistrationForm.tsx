@@ -6,7 +6,10 @@ import type { MessageKey } from "@/i18n";
 import { useI18n } from "@/i18n/provider";
 import {
   CLUSTER_ENVIRONMENTS,
+  DEFAULT_CREDENTIAL_FILES,
+  parseNamespaces,
   validateRegistration,
+  type RepoAccess,
   type ClusterEnvironment,
   type ClusterRegistrationRequest,
   type RegistrationErrors,
@@ -41,14 +44,25 @@ export function RegistrationForm({
   const [repoUrl, setRepoUrl] = useState("");
   const [repoBranch, setRepoBranch] = useState("");
   const [repoPath, setRepoPath] = useState("");
+  const [repoNamespaces, setRepoNamespaces] = useState("");
+  const [repoAccess, setRepoAccess] = useState<RepoAccess | "">("");
+  const [credentialFile, setCredentialFile] = useState("");
+  const accessId = useId();
   const [errors, setErrors] = useState<RegistrationErrors>({});
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    const namespaces = parseNamespaces(repoNamespaces);
     const request: ClusterRegistrationRequest = {
       name: name.trim(),
       environment,
-      configRepo: { url: repoUrl, branch: repoBranch, path: repoPath },
+      configRepo: {
+        url: repoUrl,
+        branch: repoBranch,
+        path: repoPath,
+        ...(namespaces.length > 0 ? { appNamespaces: namespaces } : {}),
+        ...(repoAccess ? { access: repoAccess, credentialFile } : {}),
+      },
     };
     const found = validateRegistration(request);
     setErrors(found);
@@ -145,7 +159,56 @@ export function RegistrationForm({
             className={inputClass}
           />
         </div>
-        <p className="text-muted text-sm">{t("setup.repoPrivate")}</p>
+        <TextField
+          id={`${repoId}-namespaces`}
+          label={t("setup.repoNamespaces")}
+          value={repoNamespaces}
+          onChange={setRepoNamespaces}
+          placeholder={t("setup.repoNamespacesPlaceholder")}
+          hint={t("setup.repoNamespacesHint")}
+          error={errors.repoNamespaces ? t(errors.repoNamespaces) : undefined}
+          className={inputClass}
+        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1">
+            <label htmlFor={accessId} className="font-medium">
+              {t("setup.repoAccess")}
+            </label>
+            <select
+              id={accessId}
+              value={repoAccess}
+              onChange={(event) => {
+                const next = event.target.value as RepoAccess | "";
+                setRepoAccess(next);
+                // Un fichier par défaut à chaque accès, modifiable ensuite.
+                setCredentialFile(next ? DEFAULT_CREDENTIAL_FILES[next] : "");
+              }}
+              className={inputClass}
+            >
+              <option value="">{t("setup.repoAccessPublic")}</option>
+              <option value="token">{t("setup.repoAccessToken")}</option>
+              <option value="ssh">{t("setup.repoAccessSsh")}</option>
+            </select>
+          </div>
+          {repoAccess ? (
+            <TextField
+              id={`${repoId}-credential`}
+              label={t("setup.repoCredentialFile")}
+              value={credentialFile}
+              onChange={setCredentialFile}
+              placeholder={DEFAULT_CREDENTIAL_FILES[repoAccess]}
+              error={
+                errors.repoCredentialFile
+                  ? t(errors.repoCredentialFile)
+                  : undefined
+              }
+              className={inputClass}
+            />
+          ) : null}
+        </div>
+        {repoAccess ? (
+          <p className="text-muted text-sm">{t("setup.repoPrivate")}</p>
+        ) : null}
       </fieldset>
 
       {error ? (
@@ -170,6 +233,7 @@ function TextField({
   value,
   onChange,
   placeholder,
+  hint,
   error,
   className,
 }: {
@@ -178,10 +242,15 @@ function TextField({
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
+  hint?: string;
   error: string | undefined;
   className: string;
 }) {
   const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
+  const describedBy =
+    [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(" ") ||
+    undefined;
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="font-medium">
@@ -194,11 +263,16 @@ function TextField({
         placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
+        aria-describedby={describedBy}
         autoComplete="off"
         spellCheck={false}
         className={`${className} ${error ? "border-critical" : ""}`}
       />
+      {hint ? (
+        <p id={hintId} className="text-muted text-sm">
+          {hint}
+        </p>
+      ) : null}
       {error ? (
         <p id={errorId} className="text-critical text-sm">
           {error}
