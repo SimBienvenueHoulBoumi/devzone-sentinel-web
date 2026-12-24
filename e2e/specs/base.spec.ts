@@ -145,6 +145,7 @@ test("the admin access of generated modules stays in the cluster", async ({
     modules: [
       { name: "zitadel", sync: "Synced", health: "Healthy" },
       { name: "monitoring", sync: "Synced", health: "Healthy" },
+      { name: "gitlab", sync: "Synced", health: "Healthy" },
     ],
   });
   const card = await openCard(page);
@@ -154,6 +155,9 @@ test("the admin access of generated modules stays in the cluster", async ({
   ).toBeVisible();
   await expect(
     card.getByText("kubectl -n monitoring get secret grafana-admin -o yaml"),
+  ).toBeVisible();
+  await expect(
+    card.getByText("kubectl -n gitlab get secret gitlab-root -o yaml"),
   ).toBeVisible();
 });
 

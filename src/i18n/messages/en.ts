@@ -182,6 +182,7 @@ export const en: Messages = {
       nexus: "Artifact repository (Maven, npm, PyPI…).",
       monitoring:
         "Metrics and dashboards (Prometheus, Grafana under grafana.<domain>).",
+      gitlab: "Git repositories and CI (GitLab CE under gitlab.<domain>).",
       "devzone-org-operator":
         "Each Zitadel organization gets its own namespace, quotas and Argo CD project.",
     },
