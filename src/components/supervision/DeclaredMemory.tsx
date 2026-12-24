@@ -1,6 +1,6 @@
 "use client";
 
-import { EmptyState, Panel } from "@/components/ui";
+import { EmptyState, Panel, StatusBadge } from "@/components/ui";
 import type { MetricSeries } from "@/models";
 import { useI18n } from "@/i18n/provider";
 import { buildDeclaredMemory } from "./declared-memory";
@@ -10,6 +10,8 @@ import { formatMetricValue } from "./metrics-format";
 export interface DeclaredMemoryProps {
   usedSeries: MetricSeries[];
   declaredSeries: MetricSeries[];
+  // Recommandations du VPA (metric=memory_recommended) ; vide sans VPA.
+  recommendedSeries?: MetricSeries[];
 }
 
 // Mémoire utilisée contre mémoire déclarée, par namespace : barre grise de l'usage, trait de la mémoire déclarée.
@@ -19,9 +21,14 @@ export interface DeclaredMemoryProps {
 export function DeclaredMemory({
   usedSeries,
   declaredSeries,
+  recommendedSeries = [],
 }: DeclaredMemoryProps) {
   const { t, locale } = useI18n();
-  const summary = buildDeclaredMemory(usedSeries, declaredSeries);
+  const summary = buildDeclaredMemory(
+    usedSeries,
+    declaredSeries,
+    recommendedSeries,
+  );
   const bytes = (v: number) => formatMetricValue(v, "bytes", locale);
   const width = (v: number | null) =>
     summary.max > 0 && v !== null ? `${(v / summary.max) * 100}%` : "0%";
@@ -40,7 +47,7 @@ export function DeclaredMemory({
   return (
     <Panel title={t("declaredMemory.title")}>
       <div className="flex flex-col gap-4 px-5 py-4">
-        <dl className="grid gap-4 sm:grid-cols-3">
+        <dl className="grid gap-4 sm:grid-cols-4">
           <div>
             <dt className="text-muted text-sm">{t("declaredMemory.used")}</dt>
             <dd className="text-2xl font-semibold tabular-nums">
@@ -63,6 +70,14 @@ export function DeclaredMemory({
               {summary.undeclared}
             </dd>
           </div>
+          <div>
+            <dt className="text-muted text-sm">
+              {t("declaredMemory.pressured")}
+            </dt>
+            <dd className="text-2xl font-semibold tabular-nums">
+              {summary.pressured}
+            </dd>
+          </div>
         </dl>
         <ul
           aria-label={t("declaredMemory.caption")}
@@ -70,7 +85,16 @@ export function DeclaredMemory({
         >
           {summary.rows.map((row) => (
             <li key={row.name} className="grid gap-1 sm:grid-cols-[10rem_1fr]">
-              <span className="truncate text-sm font-medium">{row.name}</span>
+              <span className="flex items-center gap-2 truncate text-sm font-medium">
+                {row.name}
+                {row.pressure ? (
+                  <StatusBadge
+                    level="warning"
+                    label={t("declaredMemory.pressure")}
+                    compact
+                  />
+                ) : null}
+              </span>
               <div className="flex flex-col gap-1">
                 <div
                   aria-hidden="true"
@@ -86,6 +110,12 @@ export function DeclaredMemory({
                       style={{ left: width(row.declared) }}
                     />
                   ) : null}
+                  {row.recommended ? (
+                    <div
+                      className="border-graphite absolute -top-1 h-5 w-0 border-l-2 border-dashed"
+                      style={{ left: width(row.recommended) }}
+                    />
+                  ) : null}
                 </div>
                 <span className="text-muted text-xs tabular-nums">
                   {row.declared
@@ -96,6 +126,11 @@ export function DeclaredMemory({
                     : t("declaredMemory.rowUndeclared", {
                         used: row.used === null ? "—" : bytes(row.used),
                       })}
+                  {row.recommended
+                    ? ` · ${t("declaredMemory.rowRecommended", {
+                        recommended: bytes(row.recommended),
+                      })}`
+                    : ""}
                 </span>
               </div>
             </li>

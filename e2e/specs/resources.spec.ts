@@ -92,6 +92,10 @@ test("declared memory panel compares used and declared memory per namespace", as
   await expect(list).not.toContainText(
     t("declaredMemory.rowUndeclared", { used: "" }).trim(),
   );
+  // Le faux serveur fournit aussi la recommandation du VPA (metric=memory_recommended).
+  await expect(list).toContainText(
+    t("declaredMemory.rowRecommended", { recommended: "" }).trim(),
+  );
 });
 
 test("a saturation event refreshes the measurements at once", async ({

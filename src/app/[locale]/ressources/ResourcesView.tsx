@@ -84,6 +84,11 @@ export function ResourcesView() {
     scope: "namespace",
     ...GAUGE_RANGE,
   });
+  const namespaceRecommended = useMetrics({
+    metric: "memory_recommended",
+    scope: "namespace",
+    ...GAUGE_RANGE,
+  });
   const stream = useEventStream();
 
   const states = [
@@ -95,6 +100,7 @@ export function ResourcesView() {
     topAppsMemory,
     namespaceMemory,
     namespaceDeclared,
+    namespaceRecommended,
   ];
   // Rafraîchit tout dès qu'un événement de saturation arrive par le flux, sans attendre les 30 s du rafraîchissement.
   // Pourquoi ignorer la première valeur : elle vient du chargement initial, les mesures sont déjà fraîches.
@@ -233,6 +239,7 @@ export function ResourcesView() {
           <DeclaredMemory
             usedSeries={data.series}
             declaredSeries={namespaceDeclared.data?.series ?? []}
+            recommendedSeries={namespaceRecommended.data?.series ?? []}
           />
         )}
       </MetricBlock>

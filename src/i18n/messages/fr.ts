@@ -581,8 +581,11 @@ export const fr = {
     caption: "Mémoire utilisée et déclarée par namespace",
     row: "{used} utilisés, {declared} déclarés",
     rowUndeclared: "{used} utilisés, rien de déclaré",
+    pressured: "Au-delà de 80 % du déclaré",
+    pressure: "Mémoire bientôt insuffisante",
+    rowRecommended: "{recommended} recommandés",
     legend:
-      "Barre : mémoire utilisée. Trait : mémoire déclarée, la seule que l'ordonnanceur réserve.",
+      "Barre : mémoire utilisée. Trait plein : mémoire déclarée, la seule que l'ordonnanceur réserve. Trait pointillé : recommandation du VPA.",
   },
   topApps: {
     title: "Applications les plus gourmandes",
