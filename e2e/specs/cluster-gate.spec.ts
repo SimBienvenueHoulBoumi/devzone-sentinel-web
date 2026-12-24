@@ -30,6 +30,9 @@ test.describe("without a connected cluster", () => {
     await page.goto("/");
     const form = page.getByRole("form", { name: t("clusters.connect") });
     await form.getByRole("textbox", { name: t("setup.name") }).fill("");
+    await form
+      .getByRole("textbox", { name: t("setup.repoUrl") })
+      .fill("https://github.com/team/config.git");
     await form.getByRole("button", { name: t("setup.generate") }).click();
     await expect(
       form.getByText(t("registration.errors.nameRequired")),
@@ -38,6 +41,9 @@ test.describe("without a connected cluster", () => {
     await form
       .getByRole("textbox", { name: t("setup.name") })
       .fill("Mon Cluster");
+    await form
+      .getByRole("textbox", { name: t("setup.repoUrl") })
+      .fill("https://github.com/team/config.git");
     await form.getByRole("button", { name: t("setup.generate") }).click();
     await expect(
       form.getByText(t("registration.errors.nameFormat")),
@@ -57,6 +63,9 @@ test.describe("without a connected cluster", () => {
     await form
       .getByRole("combobox", { name: t("clusters.environment") })
       .selectOption("recette");
+    await form
+      .getByRole("textbox", { name: t("setup.repoUrl") })
+      .fill("https://github.com/team/config.git");
     await form.getByRole("button", { name: t("setup.generate") }).click();
 
     await expect(
@@ -71,6 +80,7 @@ test.describe("without a connected cluster", () => {
     expect(registration?.body).toEqual({
       name: "lab-2",
       environment: "recette",
+      configRepo: { url: "https://github.com/team/config.git" },
     });
 
     // L'agent avance étape par étape : chaque étape franchie est cochée, la console attend le premier inventaire.
@@ -112,6 +122,9 @@ test.describe("without a connected cluster", () => {
   }) => {
     await page.goto("/");
     const form = page.getByRole("form", { name: t("clusters.connect") });
+    await form
+      .getByRole("textbox", { name: t("setup.repoUrl") })
+      .fill("https://github.com/team/config.git");
     await form.getByRole("button", { name: t("setup.generate") }).click();
 
     const picker = page.getByRole("group", {

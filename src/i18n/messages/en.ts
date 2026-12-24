@@ -96,6 +96,14 @@ export const en: Messages = {
       nameFormat:
         "Use 63 characters at most: lowercase letters, digits and hyphens, with no hyphen at the start or the end.",
       environmentRequired: "Choose an environment.",
+      repoUrlRequired:
+        "Enter the configuration repository Argo CD will follow.",
+      repoUrlFormat:
+        "Use an https://, ssh:// or user@host:path address, without spaces.",
+      repoBranchFormat:
+        "Invalid branch: letters, digits, “.”, “_”, “-” and “/”, without “..”.",
+      repoPathFormat:
+        "Invalid path: relative to the repository, without “..” leaving it.",
       forbidden: "You are not allowed to generate an install command.",
       failed: "The command could not be generated. Try again.",
     },
@@ -635,6 +643,17 @@ export const en: Messages = {
     form: "Connect a cluster",
     name: "Cluster name",
     environment: "Environment",
+    repo: "Configuration repository",
+    repoText:
+      "Argo CD, installed as soon as the cluster connects, follows this Git repository: it is the source of truth of your ecosystem.",
+    repoUrl: "Repository address",
+    repoUrlPlaceholder: "https://github.com/team/config.git",
+    repoBranch: "Branch",
+    repoBranchPlaceholder: "main",
+    repoPathPlaceholder: ".",
+    repoPath: "Path in the repository",
+    repoPrivate:
+      "Private repository: on your machine, add --config-repo-token-file <file> or --config-repo-ssh-key <file> to the command. These credentials are never sent to the platform.",
     generate: "Generate the command",
     copied: "Copied",
     copy: "Copy",

@@ -38,6 +38,34 @@ describe("createRegistration", () => {
     });
   });
 
+  it("sends the config repository without empty branch or path", async () => {
+    const post = vi.fn().mockResolvedValue({
+      registrationId: "r1",
+      token: "jeton",
+      expiresAt: "2026-12-17T11:00:00Z",
+      command: "devzonectl agent install --token jeton",
+    });
+
+    await createRegistration(
+      {
+        name: "devzone",
+        environment: "dev",
+        configRepo: {
+          url: " git@github.com:team/config.git ",
+          branch: " ",
+          path: "envs/dev",
+        },
+      },
+      fakeApi({ post }),
+    );
+
+    expect(post).toHaveBeenCalledWith("/api/clusters/registrations", {
+      name: "devzone",
+      environment: "dev",
+      configRepo: { url: "git@github.com:team/config.git", path: "envs/dev" },
+    });
+  });
+
   it("converts the expiry to a Date and keeps the command and the token", async () => {
     const post = vi.fn().mockResolvedValue({
       registrationId: "r1",

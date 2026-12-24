@@ -195,6 +195,15 @@ export interface Cluster {
 export interface ClusterRegistrationRequest {
   name: string;
   environment: ClusterEnvironment;
+  // Dépôt de configuration que suit Argo CD sur le cluster ; aucun identifiant ne passe par la console.
+  configRepo?: ConfigRepo;
+}
+
+// Dépôt Git suivi par Argo CD (application racine) : branche et chemin facultatifs (main et . par défaut).
+export interface ConfigRepo {
+  url: string;
+  branch?: string;
+  path?: string;
 }
 
 // Réponse 201 de POST /api/clusters/registrations : le jeton n'est montré qu'une seule fois.
@@ -227,8 +236,58 @@ const CLUSTER_NAME_PATTERN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 // Erreurs de saisie par champ ; un champ absent est valide.
 // Valeurs : clés des messages dans les dictionnaires, traduites à l'affichage.
 export type RegistrationErrors = Partial<
-  Record<keyof ClusterRegistrationRequest, MessageKey>
+  Record<
+    "name" | "environment" | "repoUrl" | "repoBranch" | "repoPath",
+    MessageKey
+  >
 >;
+
+// Règles du dépôt de configuration, identiques à celles de l'API et de devzonectl : la commande générée doit
+// être acceptée telle quelle. Caractères sûrs dans une commande shell copiée, sans guillemet ni espace.
+const REPO_URL_CHARS = /^[A-Za-z0-9._~:/@%+-]{1,512}$/;
+const REPO_SCP_LIKE = /^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:[A-Za-z0-9._/~-]+$/;
+const REPO_BRANCH = /^[A-Za-z0-9._/-]{1,255}$/;
+const REPO_PATH = /^[A-Za-z0-9._/-]{1,255}$/;
+
+// URL acceptée : https://hôte/chemin, ssh://hôte/chemin ou utilisateur@hôte:chemin.
+export function validRepoUrl(raw: string): boolean {
+  if (!REPO_URL_CHARS.test(raw)) {
+    return false;
+  }
+  if (REPO_SCP_LIKE.test(raw)) {
+    return true;
+  }
+  try {
+    const url = new URL(raw);
+    return (
+      (url.protocol === "https:" || url.protocol === "ssh:") &&
+      url.host !== "" &&
+      url.pathname !== "" &&
+      url.pathname !== "/"
+    );
+  } catch {
+    return false;
+  }
+}
+
+// Chemin relatif qui reste dans le dépôt (aucun segment .. qui en sortirait).
+function validRepoPath(raw: string): boolean {
+  if (!REPO_PATH.test(raw) || raw.startsWith("/")) {
+    return false;
+  }
+  let depth = 0;
+  for (const part of raw.split("/")) {
+    if (part === "..") {
+      depth -= 1;
+    } else if (part !== "" && part !== ".") {
+      depth += 1;
+    }
+    if (depth < 0) {
+      return false;
+    }
+  }
+  return true;
+}
 
 // Règle de saisie du formulaire d'enregistrement (pure : testable sans rendu).
 // Pourquoi ici et non dans un composant : les composants n'ont pas de logique métier.
@@ -247,6 +306,21 @@ export function validateRegistration(
   }
   if (!CLUSTER_ENVIRONMENTS.includes(input.environment)) {
     errors.environment = "registration.errors.environmentRequired";
+  }
+  const repo = input.configRepo;
+  const url = repo?.url.trim() ?? "";
+  if (url === "") {
+    errors.repoUrl = "registration.errors.repoUrlRequired";
+  } else if (!validRepoUrl(url)) {
+    errors.repoUrl = "registration.errors.repoUrlFormat";
+  }
+  const branch = repo?.branch?.trim() ?? "";
+  if (branch !== "" && (!REPO_BRANCH.test(branch) || branch.includes(".."))) {
+    errors.repoBranch = "registration.errors.repoBranchFormat";
+  }
+  const path = repo?.path?.trim() ?? "";
+  if (path !== "" && !validRepoPath(path)) {
+    errors.repoPath = "registration.errors.repoPathFormat";
   }
   return errors;
 }

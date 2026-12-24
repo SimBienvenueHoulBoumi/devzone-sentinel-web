@@ -3,6 +3,7 @@ import type {
   ClusterRegistration,
   ClusterRegistrationRequest,
   ClusterRegistrationResponse,
+  ConfigRepo,
 } from "@/models";
 import { createBrowserApiClient, type ApiClient } from "@/services/http";
 
@@ -16,13 +17,30 @@ export function toClusterRegistration(
 
 // Demande une commande d'installation d'agent (POST /api/clusters/registrations, superadmin).
 // Le jeton renvoyé ne doit jamais être conservé au-delà de l'écran qui l'affiche.
+// Corps du dépôt : valeurs nettoyées, branche et chemin vides omis (l'outil applique main et .).
+function toConfigRepoBody(repo: ConfigRepo): ConfigRepo {
+  const branch = repo.branch?.trim();
+  const path = repo.path?.trim();
+  return {
+    url: repo.url.trim(),
+    ...(branch ? { branch } : {}),
+    ...(path ? { path } : {}),
+  };
+}
+
 export async function createRegistration(
   request: ClusterRegistrationRequest,
   api: ApiClient = createBrowserApiClient(),
 ): Promise<ClusterRegistration> {
   const response = await api.post<ClusterRegistrationResponse>(
     "/api/clusters/registrations",
-    { name: request.name.trim(), environment: request.environment },
+    {
+      name: request.name.trim(),
+      environment: request.environment,
+      ...(request.configRepo
+        ? { configRepo: toConfigRepoBody(request.configRepo) }
+        : {}),
+    },
   );
   return toClusterRegistration(response);
 }

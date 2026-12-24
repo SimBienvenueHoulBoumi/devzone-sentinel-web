@@ -84,6 +84,9 @@ test.describe("clusters", () => {
     await dialog
       .getByRole("combobox", { name: t("clusters.environment") })
       .selectOption("prod");
+    await dialog
+      .getByRole("textbox", { name: t("setup.repoUrl") })
+      .fill("https://github.com/team/config.git");
     await dialog.getByRole("button", { name: t("setup.generate") }).click();
     await expect(dialog).toContainText(
       "devzonectl agent install --platform https://devzone.internal --token e2e-token",
@@ -94,6 +97,7 @@ test.describe("clusters", () => {
     expect(registration?.body).toEqual({
       name: "prod-eu",
       environment: "prod",
+      configRepo: { url: "https://github.com/team/config.git" },
     });
   });
 
@@ -106,6 +110,9 @@ test.describe("clusters", () => {
     await dialog
       .getByRole("textbox", { name: t("setup.name") })
       .fill("prod-eu");
+    await dialog
+      .getByRole("textbox", { name: t("setup.repoUrl") })
+      .fill("https://github.com/team/config.git");
     await dialog.getByRole("button", { name: t("setup.generate") }).click();
     await expect(dialog).toContainText("e2e-token");
     // lab-1 est déjà connecté : l'attente continue tant que prod-eu ne l'est pas.

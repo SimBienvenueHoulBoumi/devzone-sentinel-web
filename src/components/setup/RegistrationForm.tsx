@@ -22,7 +22,8 @@ export interface RegistrationFormProps {
   onSubmit: (request: ClusterRegistrationRequest) => void;
 }
 
-// Formulaire « Connecter votre cluster » : nom (prérempli) et environnement, puis génération de la commande.
+// Formulaire « Connecter votre cluster » : nom (prérempli), environnement et dépôt de configuration d'Argo CD,
+// puis génération de la commande.
 // Pourquoi la validation avant l'envoi : une erreur de saisie s'affiche sur le champ, sans aller-retour réseau.
 export function RegistrationForm({
   submitting,
@@ -33,8 +34,13 @@ export function RegistrationForm({
   const nameId = useId();
   const nameErrorId = useId();
   const environmentId = useId();
+  const repoId = useId();
+  const repoTextId = useId();
   const [name, setName] = useState(DEFAULT_CLUSTER_NAME);
   const [environment, setEnvironment] = useState<ClusterEnvironment>("dev");
+  const [repoUrl, setRepoUrl] = useState("");
+  const [repoBranch, setRepoBranch] = useState("");
+  const [repoPath, setRepoPath] = useState("");
   const [errors, setErrors] = useState<RegistrationErrors>({});
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -42,6 +48,7 @@ export function RegistrationForm({
     const request: ClusterRegistrationRequest = {
       name: name.trim(),
       environment,
+      configRepo: { url: repoUrl, branch: repoBranch, path: repoPath },
     };
     const found = validateRegistration(request);
     setErrors(found);
@@ -101,6 +108,46 @@ export function RegistrationForm({
         </select>
       </div>
 
+      <fieldset
+        aria-describedby={repoTextId}
+        className="border-line flex flex-col gap-4 rounded-md border p-4"
+      >
+        <legend className="px-1 font-medium">{t("setup.repo")}</legend>
+        <p id={repoTextId} className="text-muted text-sm">
+          {t("setup.repoText")}
+        </p>
+        <TextField
+          id={`${repoId}-url`}
+          label={t("setup.repoUrl")}
+          value={repoUrl}
+          onChange={setRepoUrl}
+          placeholder={t("setup.repoUrlPlaceholder")}
+          error={errors.repoUrl ? t(errors.repoUrl) : undefined}
+          className={inputClass}
+        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField
+            id={`${repoId}-branch`}
+            label={t("setup.repoBranch")}
+            value={repoBranch}
+            onChange={setRepoBranch}
+            placeholder={t("setup.repoBranchPlaceholder")}
+            error={errors.repoBranch ? t(errors.repoBranch) : undefined}
+            className={inputClass}
+          />
+          <TextField
+            id={`${repoId}-path`}
+            label={t("setup.repoPath")}
+            value={repoPath}
+            onChange={setRepoPath}
+            placeholder={t("setup.repoPathPlaceholder")}
+            error={errors.repoPath ? t(errors.repoPath) : undefined}
+            className={inputClass}
+          />
+        </div>
+        <p className="text-muted text-sm">{t("setup.repoPrivate")}</p>
+      </fieldset>
+
       {error ? (
         <p role="alert" className="text-critical text-sm">
           {t(error)}
@@ -113,5 +160,50 @@ export function RegistrationForm({
         </Button>
       </div>
     </form>
+  );
+}
+
+// Champ texte du dépôt : libellé, valeur et message d'erreur reliés pour les lecteurs d'écran.
+function TextField({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  error,
+  className,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  error: string | undefined;
+  className: string;
+}) {
+  const errorId = `${id}-error`;
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="font-medium">
+        {label}
+      </label>
+      <input
+        id={id}
+        type="text"
+        value={value}
+        placeholder={placeholder}
+        onChange={(event) => onChange(event.target.value)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+        autoComplete="off"
+        spellCheck={false}
+        className={`${className} ${error ? "border-critical" : ""}`}
+      />
+      {error ? (
+        <p id={errorId} className="text-critical text-sm">
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }

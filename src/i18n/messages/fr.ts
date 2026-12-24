@@ -95,6 +95,13 @@ export const fr = {
       nameFormat:
         "Utilisez 63 caractères au plus : minuscules, chiffres et tirets, sans tiret au début ni à la fin.",
       environmentRequired: "Choisissez un environnement.",
+      repoUrlRequired: "Indiquez le dépôt de configuration que suivra Argo CD.",
+      repoUrlFormat:
+        "Utilisez une adresse https://, ssh:// ou utilisateur@hôte:chemin, sans espace.",
+      repoBranchFormat:
+        "Branche invalide : lettres, chiffres, « . », « _ », « - » et « / », sans « .. ».",
+      repoPathFormat:
+        "Chemin invalide : relatif au dépôt, sans « .. » qui en sortirait.",
       forbidden:
         "Vous n'avez pas le droit de générer une commande d'installation.",
       failed: "La commande n'a pas pu être générée. Réessayez.",
@@ -651,6 +658,17 @@ export const fr = {
     form: "Connecter un cluster",
     name: "Nom du cluster",
     environment: "Environnement",
+    repo: "Dépôt de configuration",
+    repoText:
+      "Argo CD, installé dès la connexion du cluster, suit ce dépôt Git : c'est la source de vérité de votre écosystème.",
+    repoUrl: "Adresse du dépôt",
+    repoUrlPlaceholder: "https://github.com/equipe/config.git",
+    repoBranch: "Branche",
+    repoBranchPlaceholder: "main",
+    repoPathPlaceholder: ".",
+    repoPath: "Chemin dans le dépôt",
+    repoPrivate:
+      "Dépôt privé : ajoutez sur votre poste, à la commande, --config-repo-token-file <fichier> ou --config-repo-ssh-key <fichier>. Ces identifiants ne sont jamais transmis à la plateforme.",
     generate: "Générer la commande",
     copied: "Copié",
     copy: "Copier",
