@@ -233,7 +233,18 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     return send(res, 200, { activity: { retentionDays } });
   }
   if (path === "/api/clusters/registrations" && method === "POST") {
-    const request = body as { name: string; environment: string };
+    const request = body as {
+      name: string;
+      environment: string;
+      configRepo?: { url: string; branch?: string; path?: string };
+    };
+    // Même forme que la commande de l'API : opt-in toujours présent, options du dépôt quand il est donné.
+    const repo = request.configRepo;
+    const repoFlags = repo
+      ? ` --config-repo ${repo.url}` +
+        (repo.branch ? ` --config-branch ${repo.branch}` : "") +
+        (repo.path ? ` --config-path ${repo.path}` : "")
+      : "";
     registered.push({
       name: request.name,
       environment: request.environment,
@@ -243,8 +254,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       registrationId: "f9a3768d0367175f9d5ff11c",
       token: "e2e-token",
       expiresAt: new Date(data.NOW() + 3_600_000).toISOString(),
-      command:
-        "devzonectl agent install --platform https://devzone.internal --token e2e-token",
+      command: `devzonectl agent install --platform https://devzone.internal --token e2e-token --allow-bootstrap${repoFlags}`,
     });
   }
   const audit = path.match(/^\/api\/clusters\/([^/]+)\/audit$/);

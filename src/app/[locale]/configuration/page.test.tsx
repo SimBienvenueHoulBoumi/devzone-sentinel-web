@@ -282,6 +282,9 @@ describe("ConfigurationPage", () => {
     expect(within(dialog).getByLabelText(t("setup.name"))).toBeDefined();
 
     // Formulaire : le nom est prérempli, la commande est générée et affichée une seule fois.
+    fireEvent.change(within(dialog).getByLabelText(t("setup.repoUrl")), {
+      target: { value: "https://github.com/team/config.git" },
+    });
     await act(async () => {
       fireEvent.click(
         within(dialog).getByRole("button", { name: t("setup.generate") }),
@@ -290,6 +293,11 @@ describe("ConfigurationPage", () => {
     expect(createRegistration).toHaveBeenCalledWith({
       name: "devzone",
       environment: "dev",
+      configRepo: {
+        url: "https://github.com/team/config.git",
+        branch: "",
+        path: "",
+      },
     });
     expect(within(dialog).getByText(t("setup.tokenOnce"))).toBeDefined();
     expect(within(dialog).getByText(/--token jeton-r1/)).toBeDefined();
@@ -326,6 +334,9 @@ describe("ConfigurationPage", () => {
       screen.getByRole("button", { name: t("clusters.connect") }),
     );
     const dialog = screen.getByRole("dialog", { name: t("clusters.connect") });
+    fireEvent.change(within(dialog).getByLabelText(t("setup.repoUrl")), {
+      target: { value: "https://github.com/team/config.git" },
+    });
     await act(async () => {
       fireEvent.click(
         within(dialog).getByRole("button", { name: t("setup.generate") }),
