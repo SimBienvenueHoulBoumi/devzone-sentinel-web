@@ -137,7 +137,9 @@ export function metrics(
         ? 512 * 1024 * 1024
         : metric === "memory_request"
           ? 384 * 1024 * 1024
-          : 250;
+          : metric === "memory_recommended"
+            ? 448 * 1024 * 1024
+            : 250;
   // Étiquettes au format de l'API (docs/api.md de devzone-sentinel) : { scope, name }.
   const names =
     scope === "node"
