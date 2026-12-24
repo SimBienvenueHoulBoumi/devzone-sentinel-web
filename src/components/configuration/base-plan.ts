@@ -19,6 +19,7 @@ export const MODULE_DESCRIPTIONS: Readonly<Record<string, MessageKey>> = {
   zitadel: "base.modules.zitadel",
   nexus: "base.modules.nexus",
   monitoring: "base.modules.monitoring",
+  "devzone-org-operator": "base.modules.devzone-org-operator",
 };
 
 // Commandes qui lisent les accès d'administration générés dans le cluster ; la plateforme ne les voit jamais.
