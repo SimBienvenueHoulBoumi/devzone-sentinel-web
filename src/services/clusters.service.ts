@@ -30,7 +30,11 @@ function toConfigRepoBody(repo: ConfigRepo): ConfigRepo {
       ? { appNamespaces: repo.appNamespaces }
       : {}),
     ...(repo.access && credentialFile
-      ? { access: repo.access, credentialFile }
+      ? {
+          access: repo.access,
+          credentialFile,
+          ...(repo.credsPrefix ? { credsPrefix: repo.credsPrefix } : {}),
+        }
       : {}),
   };
 }

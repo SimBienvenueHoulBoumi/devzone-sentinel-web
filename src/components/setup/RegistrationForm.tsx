@@ -7,6 +7,7 @@ import { useI18n } from "@/i18n/provider";
 import {
   CLUSTER_ENVIRONMENTS,
   DEFAULT_CREDENTIAL_FILES,
+  ownerPrefix,
   parseNamespaces,
   validateRegistration,
   type RepoAccess,
@@ -47,6 +48,8 @@ export function RegistrationForm({
   const [repoNamespaces, setRepoNamespaces] = useState("");
   const [repoAccess, setRepoAccess] = useState<RepoAccess | "">("");
   const [credentialFile, setCredentialFile] = useState("");
+  const [shareCredentials, setShareCredentials] = useState(false);
+  const prefix = ownerPrefix(repoUrl);
   const accessId = useId();
   const [errors, setErrors] = useState<RegistrationErrors>({});
 
@@ -61,7 +64,13 @@ export function RegistrationForm({
         branch: repoBranch,
         path: repoPath,
         ...(namespaces.length > 0 ? { appNamespaces: namespaces } : {}),
-        ...(repoAccess ? { access: repoAccess, credentialFile } : {}),
+        ...(repoAccess
+          ? {
+              access: repoAccess,
+              credentialFile,
+              ...(shareCredentials && prefix ? { credsPrefix: prefix } : {}),
+            }
+          : {}),
       },
     };
     const found = validateRegistration(request);
@@ -206,6 +215,17 @@ export function RegistrationForm({
             />
           ) : null}
         </div>
+        {repoAccess && prefix ? (
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={shareCredentials}
+              onChange={(event) => setShareCredentials(event.target.checked)}
+              className="mt-1"
+            />
+            <span>{t("setup.repoShareCredentials", { prefix })}</span>
+          </label>
+        ) : null}
         {repoAccess ? (
           <p className="text-muted text-sm">{t("setup.repoPrivate")}</p>
         ) : null}
