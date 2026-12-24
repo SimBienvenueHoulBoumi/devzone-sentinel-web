@@ -18,6 +18,9 @@ test("from connecting a cluster to running then removing its services", async ({
   ).toBeVisible();
   const form = page.getByRole("form", { name: t("clusters.connect") });
   await form.getByRole("textbox", { name: t("setup.name") }).fill("lab-2");
+  await form
+    .getByRole("textbox", { name: t("setup.repoUrl") })
+    .fill("https://github.com/team/config.git");
   await form.getByRole("button", { name: t("setup.generate") }).click();
   await expect(
     page.getByText(/devzonectl agent install --platform \S+ --token e2e-token/),

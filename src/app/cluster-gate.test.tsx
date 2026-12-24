@@ -69,6 +69,9 @@ function setConnected(connected: boolean): void {
 
 // Clique sur « Générer la commande » du formulaire, avec le nom prérempli.
 async function generate(): Promise<void> {
+  fireEvent.change(screen.getByLabelText(t("setup.repoUrl")), {
+    target: { value: "https://github.com/team/config.git" },
+  });
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: t("setup.generate") }));
   });
@@ -132,6 +135,11 @@ describe("ClusterGate", () => {
     expect(vi.mocked(createRegistration).mock.calls[1][0]).toEqual({
       name: "devzone",
       environment: "dev",
+      configRepo: {
+        url: "https://github.com/team/config.git",
+        branch: "",
+        path: "",
+      },
     });
     expect(screen.getByText(t("setup.tokenOnce"))).toBeDefined();
     expect(screen.getByText(/--token jeton-r2/)).toBeDefined();

@@ -37,12 +37,45 @@ describe("RegistrationForm", () => {
     fireEvent.change(screen.getByLabelText(t("clusters.environment")), {
       target: { value: "prod" },
     });
+    fireEvent.change(screen.getByLabelText(t("setup.repoUrl")), {
+      target: { value: "https://github.com/team/config.git" },
+    });
+    fireEvent.change(screen.getByLabelText(t("setup.repoPath")), {
+      target: { value: "envs/prod" },
+    });
     fireEvent.click(screen.getByRole("button", { name: t("setup.generate") }));
 
     expect(onSubmit).toHaveBeenCalledWith({
       name: "prod-1",
       environment: "prod",
+      configRepo: {
+        url: "https://github.com/team/config.git",
+        branch: "",
+        path: "envs/prod",
+      },
     });
+  });
+
+  it("requires the configuration repository and refuses an unsafe one", () => {
+    const onSubmit = vi.fn();
+    render(
+      <RegistrationForm submitting={false} error={null} onSubmit={onSubmit} />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: t("setup.generate") }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(t("registration.errors.repoUrlRequired")),
+    ).toBeDefined();
+
+    fireEvent.change(screen.getByLabelText(t("setup.repoUrl")), {
+      target: { value: "http://github.com/team/config.git" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: t("setup.generate") }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(
+      screen.getByLabelText(t("setup.repoUrl")).getAttribute("aria-invalid"),
+    ).toBe("true");
   });
 
   it("shows the field error and sends nothing when the name is invalid", () => {
