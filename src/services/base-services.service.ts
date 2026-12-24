@@ -1,4 +1,9 @@
-import { BASE_ENTRY_POINTS, type BaseService, type Cluster } from "@/models";
+import {
+  BASE_ENTRY_POINTS,
+  type BaseService,
+  type Cluster,
+  isOperational,
+} from "@/models";
 import { createServerApiClient } from "@/services/http/server";
 
 // Garde les modules opérationnels (synchronisés et sains) des clusters connectés, triés par cluster puis module.
@@ -9,8 +14,8 @@ export function toBaseServices(clusters: Cluster[]): BaseService[] {
       continue;
     }
     for (const status of cluster.base?.modules ?? []) {
-      // Même règle que l'état « Opérationnel » du tiroir : synchronisé et sain pour Argo CD.
-      if (status.sync !== "Synced" || status.health !== "Healthy") {
+      // Même règle que l'état « Opérationnel » du tiroir (isOperational).
+      if (!isOperational(status)) {
         continue;
       }
       out.push({

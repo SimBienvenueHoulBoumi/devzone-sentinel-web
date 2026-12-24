@@ -20,6 +20,17 @@ export interface BaseModuleStatus {
   health?: string;
 }
 
+// Synchronisation rapportée par l'agent pour un module déjà installé hors devzone (sans Application Argo CD).
+export const SYNC_EXTERNAL = "External";
+
+// Module opérationnel : sain, et synchronisé par Argo CD ou installé hors devzone.
+export function isOperational(status: BaseModuleStatus): boolean {
+  return (
+    status.health === "Healthy" &&
+    (status.sync === "Synced" || status.sync === SYNC_EXTERNAL)
+  );
+}
+
 // État du socle rapporté dans chaque battement de l'agent (GET /api/clusters, champ base).
 export interface ClusterBase {
   allowed: boolean;

@@ -57,6 +57,17 @@ describe("base-services.service", () => {
     ]);
   });
 
+  it("keeps modules installed outside devzone when they are healthy", () => {
+    const services = toBaseServices([
+      cluster("mac", "connected", [
+        { name: "traefik", sync: "External", health: "Healthy" },
+        { name: "zitadel", sync: "External", health: "Degraded" },
+      ]),
+    ]);
+
+    expect(services.map((s) => s.module)).toEqual(["traefik"]);
+  });
+
   it("filters by module or cluster name", () => {
     const services = toBaseServices([
       cluster("lab-1", "connected", [
