@@ -182,6 +182,8 @@ export const en: Messages = {
       nexus: "Artifact repository (Maven, npm, PyPI…).",
       monitoring:
         "Metrics and dashboards (Prometheus, Grafana under grafana.<domain>).",
+      "devzone-org-operator":
+        "Each Zitadel organization gets its own namespace, quotas and Argo CD project.",
     },
     requires: "Also installs: {modules}",
     domain: "Domain",

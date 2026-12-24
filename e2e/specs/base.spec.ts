@@ -44,6 +44,13 @@ test("the base is prepared and followed module by module", async ({
     card.getByRole("checkbox", { name: /^cert-manager/ }),
   ).toBeChecked();
   await expect(card.getByRole("checkbox", { name: /^harbor/ })).toBeDisabled();
+  // L'opérateur d'organisations est proposé, décrit, et ne tient pas avec Zitadel dans 3 Gio.
+  await expect(
+    card.getByText(t("base.modules.devzone-org-operator")),
+  ).toBeVisible();
+  await expect(
+    card.getByRole("checkbox", { name: /^devzone-org-operator/ }),
+  ).toBeDisabled();
   await card.getByRole("checkbox", { name: /^kyverno/ }).check();
 
   await card.getByRole("button", { name: t("base.prepare") }).click();
