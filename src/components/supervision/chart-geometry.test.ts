@@ -3,6 +3,8 @@ import {
   CHART_SIZE,
   LABEL_STYLE,
   computeDomain,
+  xTicks,
+  yTicks,
   indexAtSvgX,
   labeledIndexes,
   nearestPoint,
@@ -115,5 +117,43 @@ describe("computeDomain", () => {
   it("returns null without any point", () => {
     const empty: MetricSeries[] = [{ labels: { name: "a" }, points: [] }];
     expect(computeDomain(empty, "percent")).toBeNull();
+  });
+});
+
+describe("axis ticks", () => {
+  it("rounds the top of the scale and keeps percentages at 100", () => {
+    const series: MetricSeries[] = [
+      {
+        labels: { name: "a" },
+        points: [
+          [0, 0],
+          [60, 87],
+        ],
+      },
+    ];
+    expect(computeDomain(series, "bytes")?.yMax).toBe(100);
+    expect(computeDomain(series, "percent")?.yMax).toBe(100);
+  });
+
+  it("gives round values from 0 to the top", () => {
+    expect(yTicks({ xMin: 0, xMax: 1, yMin: 0, yMax: 100 })).toEqual([
+      0, 20, 40, 60, 80, 100,
+    ]);
+  });
+
+  it("places the time ticks on round instants inside the window", () => {
+    const ticks = xTicks({
+      xMin: 1_000,
+      xMax: 1_000 + 3_600,
+      yMin: 0,
+      yMax: 1,
+    });
+    expect(ticks.length).toBeGreaterThan(0);
+    expect(ticks.length).toBeLessThanOrEqual(5);
+    for (const tick of ticks) {
+      expect(tick % 900).toBe(0);
+      expect(tick).toBeGreaterThanOrEqual(1_000);
+      expect(tick).toBeLessThanOrEqual(4_600);
+    }
   });
 });
