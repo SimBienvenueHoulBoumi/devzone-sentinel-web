@@ -1,9 +1,10 @@
 import type { MessageKey, Translator } from "@/i18n";
-import type {
-  BaseModule,
-  BaseModuleStatus,
-  ClusterBase,
-  ClusterProfile,
+import {
+  type BaseModule,
+  type BaseModuleStatus,
+  type ClusterBase,
+  type ClusterProfile,
+  isOperational,
 } from "@/models";
 
 // Commande d'accord, lancée par le propriétaire du cluster depuis une machine qui y a accès.
@@ -164,7 +165,7 @@ export function moduleProgress(
   if (status.health === "Degraded" || status.health === "Missing") {
     return "degraded";
   }
-  if (status.health === "Healthy" && status.sync === "Synced") {
+  if (isOperational(status)) {
     return "healthy";
   }
   return "syncing";
