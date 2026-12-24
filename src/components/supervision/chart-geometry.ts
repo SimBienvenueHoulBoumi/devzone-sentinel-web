@@ -1,4 +1,9 @@
+import { scaleLinear } from "d3-scale";
+import { curveMonotoneX, line } from "d3-shape";
 import type { MetricSeries, MetricUnit } from "@/models";
+
+// Nombre de graduations visé par axe : d3 choisit des valeurs rondes autour de ce nombre.
+export const TICK_COUNT = 4;
 
 // Dimensions du graphique en repère SVG : la zone de tracé laisse la place aux graduations à gauche et en bas,
 // et une colonne à droite pour les étiquettes au bout des courbes.
@@ -51,8 +56,61 @@ export function computeDomain(
   // Pourquoi +1 si la fenêtre est un seul instant : évite une division par zéro au tracé.
   const xMax = Math.max(...xs) === xMin ? xMin + 1 : Math.max(...xs);
   const maxValue = Math.max(...points.map((point) => point[1]));
-  const yMax = unit === "percent" ? 100 : maxValue > 0 ? maxValue : 1;
+  // Pourquoi nice : le haut de l'échelle tombe sur une valeur ronde, qui sert aussi de dernière graduation.
+  const yMax =
+    unit === "percent"
+      ? 100
+      : maxValue > 0
+        ? scaleLinear().domain([0, maxValue]).nice(TICK_COUNT).domain()[1]
+        : 1;
   return { xMin, xMax, yMin: 0, yMax };
+}
+
+// Graduations de l'axe Y : valeurs rondes de 0 au haut de l'échelle.
+export function yTicks(domain: ChartDomain): number[] {
+  return scaleLinear().domain([domain.yMin, domain.yMax]).ticks(TICK_COUNT);
+}
+
+// Pas ronds de l'axe X, en secondes : de la minute à la semaine.
+const TIME_STEPS = [
+  60,
+  300,
+  900,
+  1_800,
+  3_600,
+  3 * 3_600,
+  6 * 3_600,
+  12 * 3_600,
+  86_400,
+  2 * 86_400,
+  7 * 86_400,
+] as const;
+
+// Graduations de l'axe X : instants ronds de la fenêtre (multiples d'un pas rond), en secondes Unix.
+// Pourquoi pas scaleTime de d3 : il embarque le formatage des dates (5 ko) pour quatre graduations.
+export function xTicks(domain: ChartDomain): number[] {
+  const span = domain.xMax - domain.xMin;
+  const step =
+    TIME_STEPS.find((candidate) => span / candidate <= TICK_COUNT) ??
+    TIME_STEPS[TIME_STEPS.length - 1];
+  const ticks: number[] = [];
+  for (
+    let tick = Math.ceil(domain.xMin / step) * step;
+    tick <= domain.xMax;
+    tick += step
+  ) {
+    ticks.push(tick);
+  }
+  return ticks;
+}
+
+// Tracé SVG d'une série, lissé sans dépasser les valeurs réelles (monotone : aucun faux pic entre deux points).
+export function buildPath(
+  points: [number, number][],
+  domain: ChartDomain,
+): string {
+  const projected = points.map(([x, y]) => projectPoint(x, y, domain));
+  return line().curve(curveMonotoneX)(projected) ?? "";
 }
 
 // Projette un point de donnée dans le repère SVG (l'axe Y est inversé : 0 en bas).
@@ -72,15 +130,6 @@ export function projectPoint(
     plotHeight -
     ((y - domain.yMin) / (domain.yMax - domain.yMin)) * plotHeight;
   return [round(px), round(py)];
-}
-
-// Chaîne « x,y x,y … » attendue par l'élément polyline du SVG.
-// Pourquoi arrondir : deux décimales suffisent à l'œil et allègent le balisage.
-export function buildPolyline(
-  points: [number, number][],
-  domain: ChartDomain,
-): string {
-  return points.map(([x, y]) => projectPoint(x, y, domain).join(",")).join(" ");
 }
 
 // Largeur estimée d'une étiquette, marges comprises.
