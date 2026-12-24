@@ -202,8 +202,13 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
             "base" in cluster &&
             cluster.base !== undefined &&
             (cluster.base.phase === "done" ||
-              (cluster.base.phase === undefined &&
-                cluster.base.modules.length > 0)),
+              cluster.base.phase === undefined) &&
+            cluster.base.modules.length > 0 &&
+            cluster.base.modules.every(
+              (m) =>
+                m.health === "Healthy" &&
+                (m.sync === "Synced" || m.sync === "External"),
+            ),
         );
       return send(res, 200, { clusterConnected: connected, baseReady: ready });
     }
