@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MetricSeries } from "@/models";
 import {
@@ -16,6 +22,15 @@ import {
   gaugeLevel,
 } from "./metrics-format";
 import { t } from "@/i18n/testing";
+
+// Info-bulle du survol : les graduations des axes portent aussi des heures et des pourcentages.
+function tooltip(): HTMLElement {
+  const element = document.querySelector<HTMLElement>('[aria-live="polite"]');
+  if (!element) {
+    throw new Error("info-bulle attendue");
+  }
+  return element;
+}
 
 // Instant de départ à la minute pile ; les points suivants sont espacés d'une minute (heures distinctes).
 const T0 = 1767229200;
@@ -145,13 +160,13 @@ describe("ResourceChart", () => {
 
     fireEvent.mouseMove(svg, { clientX: middleX });
 
-    expect(screen.getByText(formatChartTime(T0 + 60))).toBeDefined();
-    expect(screen.getByText("20 %")).toBeDefined();
-    expect(screen.getByText("60 %")).toBeDefined();
+    expect(within(tooltip()).getByText(formatChartTime(T0 + 60))).toBeDefined();
+    expect(within(tooltip()).getByText("20 %")).toBeDefined();
+    expect(within(tooltip()).getByText("60 %")).toBeDefined();
     expect(container.querySelectorAll("[data-series-label]")).toHaveLength(2);
 
     fireEvent.mouseLeave(svg);
-    expect(screen.queryByText("60 %")).toBeNull();
+    expect(document.querySelector('[aria-live="polite"]')).toBeNull();
   });
 
   it("moves with the arrow keys when the chart has the focus", () => {
@@ -168,12 +183,12 @@ describe("ResourceChart", () => {
 
     // Le focus affiche le dernier instant ; la flèche gauche recule d'un pas.
     fireEvent.focus(svg);
-    expect(screen.getByText("30 %")).toBeDefined();
+    expect(within(tooltip()).getByText("30 %")).toBeDefined();
     fireEvent.keyDown(svg, { key: "ArrowLeft" });
-    expect(screen.getByText("20 %")).toBeDefined();
-    expect(screen.getByText("60 %")).toBeDefined();
+    expect(within(tooltip()).getByText("20 %")).toBeDefined();
+    expect(within(tooltip()).getByText("60 %")).toBeDefined();
     fireEvent.keyDown(svg, { key: "Escape" });
-    expect(screen.queryByText("60 %")).toBeNull();
+    expect(document.querySelector('[aria-live="polite"]')).toBeNull();
   });
 
   it("highlights the curve of a hovered label and dims the others", () => {
@@ -185,7 +200,7 @@ describe("ResourceChart", () => {
         periodLabel={t("resources.periods.1h")}
       />,
     );
-    const polylines = container.querySelectorAll("polyline");
+    const polylines = container.querySelectorAll("path.chart-line");
     const label = screen.getByText("node-b · 70 %").closest("g");
     if (!label) {
       throw new Error("label expected");

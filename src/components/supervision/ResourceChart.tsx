@@ -9,7 +9,7 @@ import {
   CHART_SIZE,
   LABEL_STYLE,
   MAX_LABELED_SERIES,
-  buildPolyline,
+  buildPath,
   computeDomain,
   indexAtSvgX,
   labelWidth,
@@ -18,6 +18,8 @@ import {
   projectPoint,
   sampleTimes,
   stackLabelY,
+  xTicks,
+  yTicks,
   type ChartDomain,
 } from "./chart-geometry";
 import {
@@ -101,7 +103,8 @@ function buildEndLabels(
   }));
 }
 
-// Courbe en SVG (sans bibliothèque) : axes gradués, étiquettes au bout des courbes, survol et clavier.
+// Courbe en SVG : échelles et tracé lissé par d3 (d3-scale, d3-shape), rendu par React ; axes gradués, étiquettes au
+// bout des courbes, survol et clavier. Pourquoi pas d3 pour le DOM : React garde le rendu, d3 ne fait que les calculs.
 // Pourquoi une alternative textuelle : la courbe seule n'apprend rien à un lecteur d'écran ; la dernière valeur, le minimum et le maximum sont donnés dans la description du SVG.
 // Pourquoi role="img" : le SVG est une image pour l'accessibilité ; le détail est dans sa description, et l'info-bulle suit les flèches.
 export function ResourceChart({
@@ -203,41 +206,39 @@ export function ResourceChart({
                   .map((summary) => t("charts.summary", { ...summary }))
                   .join(". ")}
               </desc>
-              {/* Graduations de l'axe Y : bas, milieu et haut de l'échelle. */}
-              {[domain.yMin, (domain.yMin + domain.yMax) / 2, domain.yMax].map(
-                (value) => {
-                  const [, y] = projectPoint(domain.xMin, value, domain);
-                  return (
-                    <g key={value}>
-                      <line
-                        x1={CHART_SIZE.left}
-                        x2={CHART_SIZE.width - CHART_SIZE.right}
-                        y1={y}
-                        y2={y}
-                        className="stroke-line"
-                      />
-                      <text
-                        x={CHART_SIZE.left - 8}
-                        y={y}
-                        textAnchor="end"
-                        dominantBaseline="middle"
-                        className="fill-muted text-xs"
-                      >
-                        {formatMetricValue(value, unit, locale)}
-                      </text>
-                    </g>
-                  );
-                },
-              )}
-              {/* Graduations de l'axe X : début et fin de la fenêtre. */}
-              {[domain.xMin, domain.xMax].map((value) => {
+              {/* Graduations de l'axe Y : valeurs rondes choisies par d3. */}
+              {yTicks(domain).map((value) => {
+                const [, y] = projectPoint(domain.xMin, value, domain);
+                return (
+                  <g key={value}>
+                    <line
+                      x1={CHART_SIZE.left}
+                      x2={CHART_SIZE.width - CHART_SIZE.right}
+                      y1={y}
+                      y2={y}
+                      className="stroke-line"
+                    />
+                    <text
+                      x={CHART_SIZE.left - 8}
+                      y={y}
+                      textAnchor="end"
+                      dominantBaseline="middle"
+                      className="fill-muted text-xs"
+                    >
+                      {formatMetricValue(value, unit, locale)}
+                    </text>
+                  </g>
+                );
+              })}
+              {/* Graduations de l'axe X : instants ronds de la fenêtre, choisis par d3. */}
+              {xTicks(domain).map((value) => {
                 const [x] = projectPoint(value, domain.yMin, domain);
                 return (
                   <text
                     key={value}
                     x={x}
                     y={CHART_SIZE.height - 8}
-                    textAnchor={value === domain.xMin ? "start" : "end"}
+                    textAnchor="middle"
                     className="fill-muted text-xs"
                   >
                     {formatChartTime(value, locale)}
@@ -252,13 +253,14 @@ export function ResourceChart({
                 const focused = hoveredSeries === index;
                 const dimmed = hoveredSeries !== null && !focused;
                 return (
-                  <polyline
+                  <path
                     key={index}
-                    points={buildPolyline(item.points, domain)}
+                    d={buildPath(item.points, domain)}
                     fill="none"
                     strokeWidth={focused ? 3.5 : 2}
                     strokeLinejoin="round"
-                    className={`${STROKE_CLASSES[index % STROKE_CLASSES.length]} ${dimmed ? "opacity-30" : "opacity-100"}`}
+                    strokeLinecap="round"
+                    className={`chart-line ${STROKE_CLASSES[index % STROKE_CLASSES.length]} ${dimmed ? "opacity-30" : "opacity-100"}`}
                   />
                 );
               })}

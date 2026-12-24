@@ -63,7 +63,7 @@ export function OnboardingServices({
   }, [ready, onReady]);
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="fade-in flex flex-col gap-4">
       <h1 className="text-2xl font-semibold">
         {t("onboarding.servicesTitle")}
       </h1>

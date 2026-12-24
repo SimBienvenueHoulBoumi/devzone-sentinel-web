@@ -66,3 +66,26 @@
     }
   }
 }
+
+/* Animations sobres, seulement si le système ne demande pas de réduire les mouvements. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Courbes : d'un rafraîchissement à l'autre, le tracé glisse vers ses nouvelles valeurs. */
+  .chart-line {
+    transition:
+      d 400ms ease-out,
+      opacity 150ms ease-out,
+      stroke-width 150ms ease-out;
+  }
+
+  /* Étapes de l'onboarding et panneaux : apparition en fondu. */
+  .fade-in {
+    animation: fade-in 200ms ease-out both;
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+}
