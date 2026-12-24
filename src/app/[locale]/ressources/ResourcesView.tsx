@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { AccessDenied } from "@/components/common";
 import {
   DeclaredMemory,
@@ -12,6 +12,7 @@ import {
   SupervisionHeader,
   TopApps,
   buildResourceRows,
+  saturationKey,
   latestValue,
   seriesName,
 } from "@/components/supervision";
@@ -95,6 +96,24 @@ export function ResourcesView() {
     namespaceMemory,
     namespaceDeclared,
   ];
+  // Rafraîchit tout dès qu'un événement de saturation arrive par le flux, sans attendre les 30 s du rafraîchissement.
+  // Pourquoi ignorer la première valeur : elle vient du chargement initial, les mesures sont déjà fraîches.
+  // Pourquoi useEffectEvent : l'effet ne dépend que de la clé des saturations, il lit les états à jour.
+  const saturation = saturationKey(stream.events);
+  const seenSaturation = useRef<string | undefined>(undefined);
+  const refreshOnSaturation = useEffectEvent((key: string) => {
+    if (
+      seenSaturation.current !== undefined &&
+      key !== seenSaturation.current
+    ) {
+      states.forEach((state) => state.refresh());
+    }
+    seenSaturation.current = key;
+  });
+  useEffect(() => {
+    refreshOnSaturation(saturation);
+  }, [saturation]);
+
   if (states.some((state) => state.forbidden) || stream.forbidden) {
     return <AccessDenied />;
   }
