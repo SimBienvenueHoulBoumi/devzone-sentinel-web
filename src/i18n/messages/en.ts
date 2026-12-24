@@ -664,6 +664,8 @@ export const en: Messages = {
     repoAccessPublic: "Public",
     repoAccessToken: "Access token (file)",
     repoAccessSsh: "SSH key (file)",
+    repoShareCredentials:
+      "Also use these credentials for the other private repositories under {prefix} (charts pulled by your Applications).",
     repoCredentialFile: "File on your machine",
     repoPrivate:
       "The file stays on your machine: devzonectl reads it and stores it in the cluster. Neither the token nor the key is sent to the platform.",

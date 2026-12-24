@@ -209,6 +209,35 @@ export interface ConfigRepo {
   // Dépôt privé : jeton ou clé SSH, lus sur le poste ; seul le chemin du fichier entre dans la commande.
   access?: RepoAccess;
   credentialFile?: string;
+  // Préfixe (propriétaire) auquel les mêmes identifiants servent aussi ; seulement avec un accès privé.
+  credsPrefix?: string;
+}
+
+// Préfixe du propriétaire d'un dépôt : https://hôte/propriétaire/ ou utilisateur@hôte:propriétaire/ ;
+// null si l'adresse n'a pas de segment propriétaire distinct du dépôt.
+export function ownerPrefix(rawUrl: string): string | null {
+  const url = rawUrl.trim();
+  const scp = /^([A-Za-z0-9._-]+@[A-Za-z0-9.-]+:)([A-Za-z0-9._~-]+)\/[^/]/.exec(
+    url,
+  );
+  if (scp) {
+    return `${scp[1]}${scp[2]}/`;
+  }
+  try {
+    const parsed = new URL(url);
+    const owner = parsed.pathname.split("/").filter(Boolean);
+    if (
+      (parsed.protocol !== "https:" && parsed.protocol !== "ssh:") ||
+      owner.length < 2
+    ) {
+      return null;
+    }
+    // Le préfixe doit précéder l'adresse telle quelle : l'utilisateur (git@) est gardé.
+    const user = parsed.username ? `${parsed.username}@` : "";
+    return `${parsed.protocol}//${user}${parsed.host}/${owner[0]}/`;
+  } catch {
+    return null;
+  }
 }
 
 // Accès à un dépôt privé ; absent pour un dépôt public.

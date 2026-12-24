@@ -260,6 +260,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
         appNamespaces?: string[];
         access?: string;
         credentialFile?: string;
+        credsPrefix?: string;
       };
     };
     // Même forme que la commande de l'API : opt-in toujours présent, options du dépôt quand il est donné.
@@ -275,7 +276,10 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
           ? ` --config-repo-token-file ${repo.credentialFile}`
           : repo.access === "ssh"
             ? ` --config-repo-ssh-key ${repo.credentialFile}`
-            : "")
+            : "") +
+        (repo.credsPrefix
+          ? ` --config-repo-creds-prefix ${repo.credsPrefix}`
+          : "")
       : "";
     registered.push({
       name: request.name,

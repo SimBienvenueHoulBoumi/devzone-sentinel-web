@@ -149,10 +149,17 @@ test.describe("without a connected cluster", () => {
     await expect(
       form.getByRole("textbox", { name: t("setup.repoCredentialFile") }),
     ).toHaveValue("~/.devzone/config-repo-token");
+    await form
+      .getByRole("checkbox", {
+        name: t("setup.repoShareCredentials", {
+          prefix: "https://github.com/team/",
+        }),
+      })
+      .check();
     await form.getByRole("button", { name: t("setup.generate") }).click();
     await expect(
       page.getByText(
-        "--config-path apps --config-app-namespaces devzone-argocd --config-repo-token-file ~/.devzone/config-repo-token",
+        "--config-path apps --config-app-namespaces devzone-argocd --config-repo-token-file ~/.devzone/config-repo-token --config-repo-creds-prefix https://github.com/team/",
         { exact: false },
       ),
     ).toBeVisible();

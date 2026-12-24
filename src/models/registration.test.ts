@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ownerPrefix,
   validateRegistration,
   validRepoUrl,
   type ClusterEnvironment,
@@ -110,5 +111,25 @@ describe("validateRegistration", () => {
       "registration.errors.repoPathFormat",
     );
     expect(check("", "a/../b")).toEqual({});
+  });
+});
+
+describe("ownerPrefix", () => {
+  it("keeps the host and the owner of the repository", () => {
+    expect(ownerPrefix("https://github.com/team/config.git")).toBe(
+      "https://github.com/team/",
+    );
+    expect(ownerPrefix(" git@github.com:team/config.git ")).toBe(
+      "git@github.com:team/",
+    );
+    expect(ownerPrefix("ssh://git@gitlab.example/group/sub/config.git")).toBe(
+      "ssh://git@gitlab.example/group/",
+    );
+  });
+
+  it("gives nothing without an owner segment", () => {
+    expect(ownerPrefix("https://github.com/config.git")).toBeNull();
+    expect(ownerPrefix("git@github.com:config.git")).toBeNull();
+    expect(ownerPrefix("not a url")).toBeNull();
   });
 });

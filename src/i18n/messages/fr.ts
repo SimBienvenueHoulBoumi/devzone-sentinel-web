@@ -679,6 +679,8 @@ export const fr = {
     repoAccessPublic: "Public",
     repoAccessToken: "Jeton d'accès (fichier)",
     repoAccessSsh: "Clé SSH (fichier)",
+    repoShareCredentials:
+      "Utiliser aussi ces identifiants pour les autres dépôts privés de {prefix} (charts tirés par vos Applications).",
     repoCredentialFile: "Fichier sur votre poste",
     repoPrivate:
       "Le fichier reste sur votre poste : devzonectl le lit et le range dans le cluster. Ni le jeton ni la clé ne sont transmis à la plateforme.",
