@@ -185,6 +185,8 @@ export const fr = {
       nexus: "Dépôt d'artefacts (Maven, npm, PyPI…).",
       monitoring:
         "Métriques et tableaux de bord (Prometheus, Grafana sous grafana.<domaine>).",
+      "devzone-org-operator":
+        "Chaque organisation Zitadel obtient son namespace, ses quotas et son projet Argo CD.",
     },
     requires: "Installe aussi : {modules}",
     domain: "Domaine",

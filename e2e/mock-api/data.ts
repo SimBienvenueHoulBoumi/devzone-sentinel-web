@@ -233,6 +233,12 @@ export function bootstrapCatalog() {
         requires: ["traefik"],
         needsDomain: true,
       },
+      {
+        name: "devzone-org-operator",
+        memoryBytes: 256 * 1024 * 1024,
+        requires: ["zitadel"],
+        needsDomain: true,
+      },
     ],
     argocdMemoryBytes: GIB,
   };
