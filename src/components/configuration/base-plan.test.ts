@@ -90,6 +90,7 @@ describe("moduleProgress", () => {
     [{ name: "m", sync: "OutOfSync", health: "Progressing" }, "syncing"],
     [{ name: "m", sync: "Synced", health: "Progressing" }, "syncing"],
     [{ name: "m", sync: "Synced", health: "Healthy" }, "healthy"],
+    [{ name: "m", sync: "External", health: "Healthy" }, "healthy"],
     [{ name: "m", sync: "Synced", health: "Degraded" }, "degraded"],
     [{ name: "m", health: "Missing" }, "degraded"],
   ] as const)("maps %j to %s", (status, expected) => {
