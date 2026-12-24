@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AccessDenied } from "@/components/common";
 import {
+  DeclaredMemory,
   MetricBlock,
   ResourceChart,
   ResourceGauge,
@@ -71,6 +72,17 @@ export function ResourcesView() {
     scope: "app",
     ...GAUGE_RANGE,
   });
+  // Mémoire utilisée et déclarée par namespace : toujours la dernière heure, comme les jauges.
+  const namespaceMemory = useMetrics({
+    metric: "memory",
+    scope: "namespace",
+    ...GAUGE_RANGE,
+  });
+  const namespaceDeclared = useMetrics({
+    metric: "memory_request",
+    scope: "namespace",
+    ...GAUGE_RANGE,
+  });
   const stream = useEventStream();
 
   const states = [
@@ -80,6 +92,8 @@ export function ResourcesView() {
     memoryChart,
     topApps,
     topAppsMemory,
+    namespaceMemory,
+    namespaceDeclared,
   ];
   if (states.some((state) => state.forbidden) || stream.forbidden) {
     return <AccessDenied />;
@@ -194,6 +208,15 @@ export function ResourcesView() {
           )}
         </MetricBlock>
       </div>
+
+      <MetricBlock state={namespaceMemory} label={t("declaredMemory.caption")}>
+        {(data) => (
+          <DeclaredMemory
+            usedSeries={data.series}
+            declaredSeries={namespaceDeclared.data?.series ?? []}
+          />
+        )}
+      </MetricBlock>
 
       <MetricBlock state={topApps} label={t("resources.ranking")}>
         {(data) => (

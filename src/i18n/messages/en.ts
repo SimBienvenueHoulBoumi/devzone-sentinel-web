@@ -557,6 +557,19 @@ export const en: Messages = {
     none: "No recorded repair",
     noneText: "History shows up as soon as an application is repaired.",
   },
+  declaredMemory: {
+    title: "Declared and used memory",
+    none: "No namespace measured",
+    noneText: "Measurements appear once sentinel has read the cluster's pods.",
+    used: "Used",
+    declared: "Declared (requests)",
+    undeclared: "Namespaces declaring nothing",
+    caption: "Used and declared memory per namespace",
+    row: "{used} used, {declared} declared",
+    rowUndeclared: "{used} used, nothing declared",
+    legend:
+      "Bar: used memory. Mark: declared memory, the only memory the scheduler reserves.",
+  },
   topApps: {
     title: "Most demanding applications",
     none: "No measured application",

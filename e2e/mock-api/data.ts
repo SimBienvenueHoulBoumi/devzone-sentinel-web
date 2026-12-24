@@ -127,7 +127,7 @@ export function metrics(
   const step = Math.max(1, Math.floor(minutes / 30));
   // Unités de l'API : pourcentage de l'allouable pour un nœud, millicœurs ou octets sinon.
   const unit =
-    scope === "node" ? "percent" : metric === "memory" ? "bytes" : "millicores";
+    scope === "node" ? "percent" : metric === "cpu" ? "millicores" : "bytes";
   const base =
     scope === "node"
       ? metric === "memory"
@@ -135,7 +135,9 @@ export function metrics(
         : 40
       : metric === "memory"
         ? 512 * 1024 * 1024
-        : 250;
+        : metric === "memory_request"
+          ? 384 * 1024 * 1024
+          : 250;
   // Étiquettes au format de l'API (docs/api.md de devzone-sentinel) : { scope, name }.
   const names =
     scope === "node"

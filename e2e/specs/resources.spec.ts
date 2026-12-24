@@ -78,3 +78,18 @@ test("top applications link to their page", async ({ page }) => {
   await top.getByRole("link", { name: "cart" }).click();
   await expect(page).toHaveURL(/\/applications\/checkout\/cart/);
 });
+
+test("declared memory panel compares used and declared memory per namespace", async ({
+  page,
+}) => {
+  const panel = page.getByRole("region", { name: t("declaredMemory.title") });
+  await expect(panel).toBeVisible();
+  const list = panel.getByRole("list", { name: t("declaredMemory.caption") });
+  await expect(list.getByRole("listitem")).toHaveCount(2);
+  await expect(list).toContainText("checkout");
+  await expect(list).toContainText("payment");
+  // Les deux namespaces du faux serveur déclarent leur mémoire (metric=memory_request).
+  await expect(list).not.toContainText(
+    t("declaredMemory.rowUndeclared", { used: "" }).trim(),
+  );
+});
