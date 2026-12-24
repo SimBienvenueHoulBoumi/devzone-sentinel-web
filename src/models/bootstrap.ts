@@ -99,14 +99,14 @@ export type ClusterBootstrapState =
   | { status: "ready"; bootstrap: ClusterBootstrap }
   | { status: "error"; message: MessageKey };
 
-// Socle installé, même règle que GET /api/setup (baseReady) : phase done, ou modules rapportés sans phase
-// (l'agent a redémarré après l'installation).
+// Socle prêt, même règle que GET /api/setup (baseReady) : phase done (ou absente, après un redémarrage de
+// l'agent), au moins un module, et chacun opérationnel. Pourquoi tous : pas de console sur un service qui démarre.
 export function isBaseReady(base: ClusterBase | null | undefined): boolean {
-  if (!base) {
+  if (!base || base.modules.length === 0) {
     return false;
   }
   return (
-    base.phase === "done" ||
-    (base.phase === undefined && base.modules.length > 0)
+    (base.phase === "done" || base.phase === undefined) &&
+    base.modules.every(isOperational)
   );
 }
