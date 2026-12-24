@@ -570,6 +570,20 @@ export const fr = {
     none: "Aucune réparation enregistrée",
     noneText: "L'historique apparaît dès qu'une application est réparée.",
   },
+  declaredMemory: {
+    title: "Mémoire déclarée et utilisée",
+    none: "Aucun namespace mesuré",
+    noneText:
+      "Les mesures apparaissent dès que la sentinelle a lu les pods du cluster.",
+    used: "Utilisée",
+    declared: "Déclarée (requests)",
+    undeclared: "Namespaces sans déclaration",
+    caption: "Mémoire utilisée et déclarée par namespace",
+    row: "{used} utilisés, {declared} déclarés",
+    rowUndeclared: "{used} utilisés, rien de déclaré",
+    legend:
+      "Barre : mémoire utilisée. Trait : mémoire déclarée, la seule que l'ordonnanceur réserve.",
+  },
   topApps: {
     title: "Applications les plus gourmandes",
     none: "Aucune application mesurée",

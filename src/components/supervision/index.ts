@@ -72,3 +72,9 @@ export {
   type ServiceCriticalityRow,
   type SeverityCounts,
 } from "./service-criticality";
+export { DeclaredMemory, type DeclaredMemoryProps } from "./DeclaredMemory";
+export {
+  buildDeclaredMemory,
+  type DeclaredMemoryRow,
+  type DeclaredMemorySummary,
+} from "./declared-memory";
