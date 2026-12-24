@@ -78,3 +78,4 @@ export {
   type DeclaredMemoryRow,
   type DeclaredMemorySummary,
 } from "./declared-memory";
+export { saturationKey } from "./saturation-trigger";
