@@ -24,16 +24,27 @@ vi.mock("@/services/platform-status.service", async (importOriginal) => ({
 }));
 vi.mock("@/services/setup.service", () => ({ getSetupStatus: vi.fn() }));
 vi.mock("@/services/http/server", () => ({ createServerApiClient: vi.fn() }));
+vi.mock("@/services/clusters.service", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/services/clusters.service")>()),
+  getClusters: vi.fn(async () => []),
+}));
 
 // Rendu de la mise en page de console pour un état donné de la garde et des droits.
-async function renderFrame(connected: boolean, canSupervise: boolean) {
+async function renderFrame(
+  connected: boolean,
+  canSupervise: boolean,
+  baseReady = true,
+) {
   vi.mocked(getAccess).mockResolvedValue({ canPortal: true, canSupervise });
   vi.mocked(getPlatformStatus).mockResolvedValue({
     level: "healthy",
     unhealthyCount: 0,
     total: 0,
   });
-  vi.mocked(getSetupStatus).mockResolvedValue({ clusterConnected: connected });
+  vi.mocked(getSetupStatus).mockResolvedValue({
+    clusterConnected: connected,
+    baseReady,
+  });
   return render(
     await RequestConsoleFrame({ children: <p>Protected content</p> }),
   );
@@ -70,6 +81,19 @@ describe("RequestConsoleFrame (cluster guard)", () => {
     expect(screen.queryByText("Protected content")).toBeNull();
     expect(screen.queryByRole("navigation")).toBeNull();
     expect(screen.queryByRole("banner")).not.toBeNull();
+  });
+
+  it("keeps the onboarding on the services step until the base is installed", async () => {
+    await renderFrame(true, true, false);
+
+    expect(
+      screen.getByRole("heading", {
+        name: t("onboarding.servicesTitle"),
+        level: 1,
+      }),
+    ).toBeDefined();
+    expect(screen.queryByText("Protected content")).toBeNull();
+    expect(screen.queryByRole("navigation")).toBeNull();
   });
 
   it("lets the console through when a cluster is connected", async () => {

@@ -104,6 +104,10 @@ export const en: Messages = {
         "Invalid branch: letters, digits, “.”, “_”, “-” and “/”, without “..”.",
       repoPathFormat:
         "Invalid path: relative to the repository, without “..” leaving it.",
+      repoNamespacesFormat:
+        "Invalid namespaces: lowercase letters, digits and dashes, comma separated, without argocd or duplicates, 10 at most.",
+      repoCredentialFileFormat:
+        "Invalid path: a file on your machine (~ allowed), without spaces or “..”.",
       forbidden: "You are not allowed to generate an install command.",
       failed: "The command could not be generated. Try again.",
     },
@@ -652,8 +656,17 @@ export const en: Messages = {
     repoBranchPlaceholder: "main",
     repoPathPlaceholder: ".",
     repoPath: "Path in the repository",
+    repoNamespaces: "Applications in other namespaces",
+    repoNamespacesPlaceholder: "devzone-argocd",
+    repoNamespacesHint:
+      "Optional: namespaces where your repository declares its Applications, comma separated.",
+    repoAccess: "Repository access",
+    repoAccessPublic: "Public",
+    repoAccessToken: "Access token (file)",
+    repoAccessSsh: "SSH key (file)",
+    repoCredentialFile: "File on your machine",
     repoPrivate:
-      "Private repository: on your machine, add --config-repo-token-file <file> or --config-repo-ssh-key <file> to the command. These credentials are never sent to the platform.",
+      "The file stays on your machine: devzonectl reads it and stores it in the cluster. Neither the token nor the key is sent to the platform.",
     generate: "Generate the command",
     copied: "Copied",
     copy: "Copy",
@@ -749,6 +762,13 @@ export const en: Messages = {
     confirm: "Restart",
   },
   onboarding: {
+    servicesTitle: "Choose the services",
+    servicesText:
+      "Your cluster is connected and Argo CD is installed. Choose the services to install: the console opens once they are ready.",
+    servicesWaiting:
+      "An administrator is finishing the cluster configuration. The console opens once the services are ready.",
+    servicesLoading: "Reading the cluster…",
+    servicesReady: "Services installed. The console is opening.",
     systemLabel: "Your system",
     detected: "detected",
     step1: "1. Open a terminal on a machine with access to the cluster",

@@ -193,7 +193,19 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       const connected = clusterList().some(
         (cluster) => cluster.status === "connected",
       );
-      return send(res, 200, { clusterConnected: connected });
+      // lab-1 (scénario par défaut) est déjà configuré ; un cluster enregistré l'est quand son socle est installé.
+      const ready =
+        scenario.clusterConnected ||
+        clusterList().some(
+          (cluster) =>
+            cluster.status === "connected" &&
+            "base" in cluster &&
+            cluster.base !== undefined &&
+            (cluster.base.phase === "done" ||
+              (cluster.base.phase === undefined &&
+                cluster.base.modules.length > 0)),
+        );
+      return send(res, 200, { clusterConnected: connected, baseReady: ready });
     }
     return send(res, 200, clusterList());
   }
@@ -236,14 +248,29 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     const request = body as {
       name: string;
       environment: string;
-      configRepo?: { url: string; branch?: string; path?: string };
+      configRepo?: {
+        url: string;
+        branch?: string;
+        path?: string;
+        appNamespaces?: string[];
+        access?: string;
+        credentialFile?: string;
+      };
     };
     // Même forme que la commande de l'API : opt-in toujours présent, options du dépôt quand il est donné.
     const repo = request.configRepo;
     const repoFlags = repo
       ? ` --config-repo ${repo.url}` +
         (repo.branch ? ` --config-branch ${repo.branch}` : "") +
-        (repo.path ? ` --config-path ${repo.path}` : "")
+        (repo.path ? ` --config-path ${repo.path}` : "") +
+        (repo.appNamespaces?.length
+          ? ` --config-app-namespaces ${repo.appNamespaces.join(",")}`
+          : "") +
+        (repo.access === "token"
+          ? ` --config-repo-token-file ${repo.credentialFile}`
+          : repo.access === "ssh"
+            ? ` --config-repo-ssh-key ${repo.credentialFile}`
+            : "")
       : "";
     registered.push({
       name: request.name,
