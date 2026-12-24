@@ -98,3 +98,15 @@ export type ClusterBootstrapState =
   | { status: "loading" }
   | { status: "ready"; bootstrap: ClusterBootstrap }
   | { status: "error"; message: MessageKey };
+
+// Socle installé, même règle que GET /api/setup (baseReady) : phase done, ou modules rapportés sans phase
+// (l'agent a redémarré après l'installation).
+export function isBaseReady(base: ClusterBase | null | undefined): boolean {
+  if (!base) {
+    return false;
+  }
+  return (
+    base.phase === "done" ||
+    (base.phase === undefined && base.modules.length > 0)
+  );
+}

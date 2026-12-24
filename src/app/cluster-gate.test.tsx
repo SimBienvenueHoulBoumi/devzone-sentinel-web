@@ -6,7 +6,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ClusterRegistration } from "@/models";
+import type { ClusterBase, ClusterRegistration } from "@/models";
 import { createRegistration, getClusters } from "@/services/clusters.service";
 import { getSetupStatus } from "@/services/setup.service";
 import { REGISTRATION_POLL_INTERVAL_MS } from "@/hooks";
@@ -28,6 +28,14 @@ vi.mock("@/services/clusters.service", async (importOriginal) => ({
 vi.mock("@/services/setup.service", () => ({
   getSetupStatus: vi.fn(),
 }));
+vi.mock("@/services/bootstrap.service", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/services/bootstrap.service")>()),
+  getClusterBootstrap: vi.fn(async () => ({
+    catalog: [],
+    argocdMemoryBytes: 0,
+    request: null,
+  })),
+}));
 
 // Enregistrement renvoyé par la création : jeton valable `ttlMs`, commande contenant le jeton.
 function issue(ttlMs: number, id: string): ClusterRegistration {
@@ -47,8 +55,11 @@ async function advance(ms: number): Promise<void> {
 }
 
 // Simule l'état du cluster côté API : connecté ou non.
-function setConnected(connected: boolean): void {
-  vi.mocked(getSetupStatus).mockResolvedValue({ clusterConnected: connected });
+function setConnected(connected: boolean, base?: ClusterBase): void {
+  vi.mocked(getSetupStatus).mockResolvedValue({
+    clusterConnected: connected,
+    baseReady: base?.phase === "done",
+  });
   vi.mocked(getClusters).mockResolvedValue(
     connected
       ? [
@@ -61,6 +72,7 @@ function setConnected(connected: boolean): void {
             lastSeen: null,
             kubeVersion: "1.31",
             nodes: [],
+            base: base ?? { allowed: true, modules: [] },
           },
         ]
       : [],
@@ -97,7 +109,7 @@ describe("ClusterGate", () => {
     vi.restoreAllMocks();
   });
 
-  it("waits for the agent after the command, then shows the success and opens the console", async () => {
+  it("waits for the agent, then asks for the services and opens the console once the base is installed", async () => {
     vi.mocked(createRegistration).mockImplementation(async () =>
       issue(60_000, "r1"),
     );
@@ -113,7 +125,31 @@ describe("ClusterGate", () => {
     expect(refresh).not.toHaveBeenCalled();
 
     await advance(CONNECTED_HOLD_MS);
+    expect(
+      screen.getByRole("heading", { name: t("onboarding.servicesTitle") }),
+    ).toBeDefined();
+    expect(refresh).not.toHaveBeenCalled();
+
+    setConnected(true, {
+      allowed: true,
+      phase: "done",
+      modules: [{ name: "nexus", sync: "Synced", health: "Healthy" }],
+    });
+    await advance(3_000);
+    expect(screen.getByText(t("onboarding.servicesReady"))).toBeDefined();
+    await advance(CONNECTED_HOLD_MS);
     expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens directly on the services step when the cluster is connected but not configured", async () => {
+    setConnected(true);
+    render(<ClusterGate canRegister={false} step="services" />);
+    await advance(0);
+    expect(
+      screen.getByRole("heading", { name: t("onboarding.servicesTitle") }),
+    ).toBeDefined();
+    expect(screen.getByText(t("onboarding.servicesWaiting"))).toBeDefined();
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("moves to expired, then generates a new command", async () => {

@@ -1,5 +1,5 @@
-// Parcours complet du superadmin, d'un seul tenant : connecter son cluster, ouvrir la console, accepter le
-// socle, l'installer, retrouver ses services opérationnels, puis retirer un module.
+// Parcours complet du superadmin, d'un seul tenant : connecter son cluster, choisir et installer le socle
+// pendant l'onboarding, ouvrir la console, retrouver ses services opérationnels, puis retirer un module.
 // Pourquoi un seul test : chaque étape est couverte ailleurs isolément ; ici on vérifie qu'elles s'enchaînent.
 import { expect, test } from "../support/fixtures.ts";
 import { t } from "../support/i18n.ts";
@@ -26,32 +26,21 @@ test("from connecting a cluster to running then removing its services", async ({
     page.getByText(/devzonectl agent install --platform \S+ --token e2e-token/),
   ).toBeVisible();
 
-  // 2. The agent connects and sends its first inventory: the console opens.
+  // 2. The agent connects with the bootstrap consent: the onboarding asks for the services.
+  await mock.setBase({ allowed: true });
   for (const stage of ["tokenUsed", "connected", "inventory"] as const) {
     await mock.connectAgent("lab-2", stage);
   }
   await expect(
-    page.getByRole("navigation", { name: t("nav.main") }),
+    page.getByRole("heading", { name: t("onboarding.servicesTitle") }),
   ).toBeVisible({ timeout: 20_000 });
-
-  // 3. The cluster card shows what was detected and asks for the owner's consent.
-  await page.goto("/configuration");
-  await page.getByRole("button", { name: "lab-2" }).click();
-  let card = page.getByRole("dialog", { name: "lab-2" });
-  await expect(card.getByLabel(t("base.detected"))).toContainText(
+  await expect(page.getByLabel(t("base.detected"))).toContainText(
     "docker-desktop",
   );
-  await expect(
-    card.getByText("devzonectl agent allow-bootstrap"),
-  ).toBeVisible();
 
-  // 4. The owner ran allow-bootstrap: the base is chosen within the memory budget and installed.
-  await mock.setBase({ allowed: true });
-  await page.reload();
-  await page.getByRole("button", { name: "lab-2" }).click();
-  card = page.getByRole("dialog", { name: "lab-2" });
-  await card.getByRole("checkbox", { name: /^kyverno/ }).check();
-  await card.getByRole("button", { name: t("base.prepare") }).click();
+  // 3. The base is chosen within the memory budget and installed, still before the console.
+  await page.getByRole("checkbox", { name: /^kyverno/ }).check();
+  await page.getByRole("button", { name: t("base.prepare") }).click();
   await expect
     .poll(
       async () =>
@@ -62,6 +51,11 @@ test("from connecting a cluster to running then removing its services", async ({
         )?.body,
     )
     .toEqual({ modules: ["traefik", "cert-manager", "kyverno"] });
+  await expect(
+    page.getByRole("navigation", { name: t("nav.main") }),
+  ).toHaveCount(0);
+
+  // 4. The base is installed: the console opens.
   await mock.setBase({
     phase: "done",
     modules: [
@@ -70,10 +64,13 @@ test("from connecting a cluster to running then removing its services", async ({
       { name: "kyverno", sync: "Synced", health: "Healthy" },
     ],
   });
-  await expect(card.getByText(t("base.done"))).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: t("nav.main") }),
+  ).toBeVisible({ timeout: 20_000 });
 
   // 5. The installed modules are listed as operational services.
   await page.goto("/services");
+  let card = page.getByRole("dialog", { name: "lab-2" });
   const services = page.getByRole("region", {
     name: t("services.base.title"),
   });

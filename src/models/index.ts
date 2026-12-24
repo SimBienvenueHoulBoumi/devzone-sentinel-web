@@ -204,7 +204,25 @@ export interface ConfigRepo {
   url: string;
   branch?: string;
   path?: string;
+  // Namespaces dont Argo CD suit aussi les Applications (dépôt qui les déclare hors d'argocd).
+  appNamespaces?: string[];
+  // Dépôt privé : jeton ou clé SSH, lus sur le poste ; seul le chemin du fichier entre dans la commande.
+  access?: RepoAccess;
+  credentialFile?: string;
 }
+
+// Accès à un dépôt privé ; absent pour un dépôt public.
+export const REPO_ACCESSES = ["token", "ssh"] as const;
+export type RepoAccess = (typeof REPO_ACCESSES)[number];
+
+// Fichiers proposés par défaut sur le poste de l'utilisateur, selon l'accès choisi.
+export const DEFAULT_CREDENTIAL_FILES: Readonly<Record<RepoAccess, string>> = {
+  token: "~/.devzone/config-repo-token",
+  ssh: "~/.ssh/id_ed25519",
+};
+
+// Même borne que l'API et devzonectl.
+export const MAX_APP_NAMESPACES = 10;
 
 // Réponse 201 de POST /api/clusters/registrations : le jeton n'est montré qu'une seule fois.
 export interface ClusterRegistrationResponse {
@@ -225,6 +243,8 @@ export interface ClusterRegistration extends Omit<
 // Réponse de GET /api/setup : vrai dès qu'au moins un cluster est connecté.
 export interface SetupStatus {
   clusterConnected: boolean;
+  // Vrai quand le socle d'un cluster connecté est installé : la console ne s'ouvre qu'alors.
+  baseReady: boolean;
 }
 
 // Longueur maximale du nom d'un cluster : il sert d'étiquette dans la commande d'installation.
@@ -237,7 +257,13 @@ const CLUSTER_NAME_PATTERN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 // Valeurs : clés des messages dans les dictionnaires, traduites à l'affichage.
 export type RegistrationErrors = Partial<
   Record<
-    "name" | "environment" | "repoUrl" | "repoBranch" | "repoPath",
+    | "name"
+    | "environment"
+    | "repoUrl"
+    | "repoBranch"
+    | "repoPath"
+    | "repoNamespaces"
+    | "repoCredentialFile",
     MessageKey
   >
 >;
@@ -248,6 +274,25 @@ const REPO_URL_CHARS = /^[A-Za-z0-9._~:/@%+-]{1,512}$/;
 const REPO_SCP_LIKE = /^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:[A-Za-z0-9._/~-]+$/;
 const REPO_BRANCH = /^[A-Za-z0-9._/-]{1,255}$/;
 const REPO_PATH = /^[A-Za-z0-9._/-]{1,255}$/;
+const NAMESPACE = /^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/;
+// Chemin sur le poste : ~ accepté (développé par le shell), rien d'autre à interpréter.
+const CREDENTIAL_FILE = /^~?[A-Za-z0-9._/-]{1,255}$/;
+
+// Découpe la saisie « a, b » en noms de namespaces (vides ignorés).
+export function parseNamespaces(raw: string): string[] {
+  return raw
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part) => part !== "");
+}
+
+function validNamespaces(namespaces: string[]): boolean {
+  return (
+    namespaces.length <= MAX_APP_NAMESPACES &&
+    new Set(namespaces).size === namespaces.length &&
+    namespaces.every((ns) => NAMESPACE.test(ns) && ns !== "argocd")
+  );
+}
 
 // URL acceptée : https://hôte/chemin, ssh://hôte/chemin ou utilisateur@hôte:chemin.
 export function validRepoUrl(raw: string): boolean {
@@ -321,6 +366,13 @@ export function validateRegistration(
   const path = repo?.path?.trim() ?? "";
   if (path !== "" && !validRepoPath(path)) {
     errors.repoPath = "registration.errors.repoPathFormat";
+  }
+  if (!validNamespaces(repo?.appNamespaces ?? [])) {
+    errors.repoNamespaces = "registration.errors.repoNamespacesFormat";
+  }
+  const file = repo?.credentialFile?.trim() ?? "";
+  if (repo?.access && (!CREDENTIAL_FILE.test(file) || file.includes(".."))) {
+    errors.repoCredentialFile = "registration.errors.repoCredentialFileFormat";
   }
   return errors;
 }

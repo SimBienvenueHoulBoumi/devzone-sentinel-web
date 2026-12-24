@@ -21,10 +21,17 @@ export function toClusterRegistration(
 function toConfigRepoBody(repo: ConfigRepo): ConfigRepo {
   const branch = repo.branch?.trim();
   const path = repo.path?.trim();
+  const credentialFile = repo.credentialFile?.trim();
   return {
     url: repo.url.trim(),
     ...(branch ? { branch } : {}),
     ...(path ? { path } : {}),
+    ...(repo.appNamespaces?.length
+      ? { appNamespaces: repo.appNamespaces }
+      : {}),
+    ...(repo.access && credentialFile
+      ? { access: repo.access, credentialFile }
+      : {}),
   };
 }
 

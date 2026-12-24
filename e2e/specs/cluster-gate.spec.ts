@@ -53,7 +53,7 @@ test.describe("without a connected cluster", () => {
     expect(posts).toEqual([]);
   });
 
-  test("a valid registration shows the install command, then the console opens once the agent connects", async ({
+  test("a valid registration shows the install command, then the services step, then the console once the base is installed", async ({
     page,
     mock,
   }) => {
@@ -111,10 +111,51 @@ test.describe("without a connected cluster", () => {
       page.getByRole("navigation", { name: t("nav.main") }),
     ).toHaveCount(0);
 
+    // Premier inventaire : l'onboarding passe au choix des services, la console reste fermée.
     await mock.connectAgent("lab-2", "inventory");
+    await expect(
+      page.getByRole("heading", { name: t("onboarding.servicesTitle") }),
+    ).toBeVisible({ timeout: 20_000 });
+    await expect(
+      page.getByRole("navigation", { name: t("nav.main") }),
+    ).toHaveCount(0);
+
+    // Socle installé : la console s'ouvre.
+    await mock.setBase({
+      allowed: true,
+      phase: "done",
+      modules: [{ name: "traefik", sync: "Synced", health: "Healthy" }],
+    });
     await expect(
       page.getByRole("navigation", { name: t("nav.main") }),
     ).toBeVisible({ timeout: 20_000 });
+  });
+
+  test("a private repository with Applications elsewhere is written into the command", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const form = page.getByRole("form", { name: t("clusters.connect") });
+    await form
+      .getByRole("textbox", { name: t("setup.repoUrl") })
+      .fill("https://github.com/team/devzone-argocd.git");
+    await form.getByRole("textbox", { name: t("setup.repoPath") }).fill("apps");
+    await form
+      .getByRole("textbox", { name: t("setup.repoNamespaces") })
+      .fill("devzone-argocd");
+    await form
+      .getByRole("combobox", { name: t("setup.repoAccess") })
+      .selectOption("token");
+    await expect(
+      form.getByRole("textbox", { name: t("setup.repoCredentialFile") }),
+    ).toHaveValue("~/.devzone/config-repo-token");
+    await form.getByRole("button", { name: t("setup.generate") }).click();
+    await expect(
+      page.getByText(
+        "--config-path apps --config-app-namespaces devzone-argocd --config-repo-token-file ~/.devzone/config-repo-token",
+        { exact: false },
+      ),
+    ).toBeVisible();
   });
 
   test("the install instructions follow the detected system, which can be changed", async ({
