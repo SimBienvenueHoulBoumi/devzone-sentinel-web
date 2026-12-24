@@ -19,6 +19,7 @@ export const MODULE_DESCRIPTIONS: Readonly<Record<string, MessageKey>> = {
   zitadel: "base.modules.zitadel",
   nexus: "base.modules.nexus",
   monitoring: "base.modules.monitoring",
+  gitlab: "base.modules.gitlab",
   "devzone-org-operator": "base.modules.devzone-org-operator",
 };
 
@@ -27,6 +28,7 @@ export const ADMIN_SECRET_COMMANDS: Readonly<Record<string, string>> = {
   zitadel: "kubectl -n zitadel get secret zitadel-admin -o yaml",
   nexus: "kubectl -n nexus get secret nexus-root -o yaml",
   monitoring: "kubectl -n monitoring get secret grafana-admin -o yaml",
+  gitlab: "kubectl -n gitlab get secret gitlab-root -o yaml",
 };
 
 // Domaine d'exemple de l'aide du champ, tant que rien n'est saisi (nom réservé à la documentation).

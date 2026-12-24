@@ -234,6 +234,12 @@ export function bootstrapCatalog() {
         needsDomain: true,
       },
       {
+        name: "gitlab",
+        memoryBytes: 5 * GIB,
+        requires: ["traefik", "cloudnative-pg"],
+        needsDomain: true,
+      },
+      {
         name: "devzone-org-operator",
         memoryBytes: 256 * 1024 * 1024,
         requires: ["zitadel"],
