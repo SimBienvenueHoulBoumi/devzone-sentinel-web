@@ -72,7 +72,8 @@ export interface HistoryRecord extends Omit<HistoryEntry, "time"> {
 export type MetricUnit = "percent" | "millicores" | "bytes";
 
 // Ressource mesurée (GET /api/metrics, paramètre metric).
-export type MetricName = "cpu" | "memory";
+// « memory_request » : mémoire déclarée (requests), portées namespace et app seulement.
+export type MetricName = "cpu" | "memory" | "memory_request";
 
 // Portée d'une mesure (GET /api/metrics, paramètre scope).
 export type MetricScope = "node" | "namespace" | "app";
