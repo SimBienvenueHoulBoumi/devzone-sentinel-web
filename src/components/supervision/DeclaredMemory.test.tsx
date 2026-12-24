@@ -30,9 +30,32 @@ describe("buildDeclaredMemory", () => {
   it("keeps a namespace known only by its declaration", () => {
     const summary = buildDeclaredMemory([], [series("idle", 64 * MIB)]);
     expect(summary.rows).toEqual([
-      { name: "idle", used: null, declared: 64 * MIB },
+      {
+        name: "idle",
+        used: null,
+        declared: 64 * MIB,
+        recommended: null,
+        pressure: false,
+      },
     ]);
     expect(summary.undeclared).toBe(0);
+  });
+
+  it("adds the VPA recommendation and flags namespaces above 80% of their declaration", () => {
+    const summary = buildDeclaredMemory(
+      [series("nexus", 900 * MIB), series("harbor", 100 * MIB)],
+      [series("nexus", 1024 * MIB), series("harbor", 512 * MIB)],
+      [series("nexus", 1100 * MIB), series("ghost", 64 * MIB)],
+    );
+    const nexus = summary.rows.find((row) => row.name === "nexus");
+    expect(nexus?.recommended).toBe(1100 * MIB);
+    expect(nexus?.pressure).toBe(true);
+    expect(summary.rows.find((row) => row.name === "harbor")?.pressure).toBe(
+      false,
+    );
+    expect(summary.rows.some((row) => row.name === "ghost")).toBe(false);
+    expect(summary.pressured).toBe(1);
+    expect(summary.max).toBe(1100 * MIB);
   });
 });
 
@@ -57,6 +80,23 @@ describe("DeclaredMemory", () => {
       t("declaredMemory.rowUndeclared", { used: "512 Mio" }),
     );
     expect(screen.getByText("1")).toBeDefined();
+  });
+
+  it("shows the recommendation and warns about a namespace short of memory", () => {
+    render(
+      <DeclaredMemory
+        usedSeries={[series("nexus", 900 * MIB)]}
+        declaredSeries={[series("nexus", 1024 * MIB)]}
+        recommendedSeries={[series("nexus", 1100 * MIB)]}
+      />,
+    );
+    const list = screen.getByRole("list", {
+      name: t("declaredMemory.caption"),
+    });
+    expect(list.textContent).toContain(
+      t("declaredMemory.rowRecommended", { recommended: "1,1 Gio" }),
+    );
+    expect(screen.getByText(t("declaredMemory.pressure"))).toBeDefined();
   });
 
   it("shows an empty state without measurements", () => {

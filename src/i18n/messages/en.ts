@@ -567,8 +567,11 @@ export const en: Messages = {
     caption: "Used and declared memory per namespace",
     row: "{used} used, {declared} declared",
     rowUndeclared: "{used} used, nothing declared",
+    pressured: "Above 80% of declared",
+    pressure: "Memory running short",
+    rowRecommended: "{recommended} recommended",
     legend:
-      "Bar: used memory. Mark: declared memory, the only memory the scheduler reserves.",
+      "Bar: used memory. Solid mark: declared memory, the only memory the scheduler reserves. Dashed mark: VPA recommendation.",
   },
   topApps: {
     title: "Most demanding applications",
