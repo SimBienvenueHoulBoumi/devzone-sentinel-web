@@ -8,6 +8,7 @@ import {
 import { createRegistration, getClusters } from "@/services/clusters.service";
 import { ForbiddenError } from "@/services/http";
 import {
+  findRegistered,
   progressOf,
   REGISTRATION_POLL_INTERVAL_MS,
   useRegistration,
@@ -77,6 +78,21 @@ function devzoneCluster(overrides: Partial<Cluster> = {}): Cluster {
     ...overrides,
   };
 }
+
+describe("findRegistered", () => {
+  it("ignores the console host cluster even when it bears the same name", () => {
+    // Entrée du cluster hôte : renvoyée en tête pour le superadmin, sans id ni état.
+    const host = {
+      name: "devzone",
+      kubeVersion: "v1.31.0",
+      nodes: [{ name: "devzone" }],
+    } as unknown as Cluster;
+
+    expect(findRegistered([host], "devzone")).toBeUndefined();
+    expect(progressOf(findRegistered([host], "devzone"))).toEqual(NO_PROGRESS);
+    expect(findRegistered([host, devzoneCluster()], "devzone")?.id).toBe("c1");
+  });
+});
 
 describe("progressOf", () => {
   it("reports nothing while the cluster is not listed", () => {
