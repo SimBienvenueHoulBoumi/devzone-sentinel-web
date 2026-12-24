@@ -93,3 +93,31 @@ test("declared memory panel compares used and declared memory per namespace", as
     t("declaredMemory.rowUndeclared", { used: "" }).trim(),
   );
 });
+
+test("a saturation event refreshes the measurements at once", async ({
+  page,
+  mock,
+}) => {
+  await expect(
+    page.getByRole("region", { name: t("declaredMemory.title") }),
+  ).toBeVisible();
+  await expect
+    .poll(() => mock.openStreams(), { timeout: 10_000 })
+    .toBeGreaterThan(0);
+  const before = (await metricCalls(mock)).length;
+  await mock.pushEvent({
+    id: "900",
+    time: new Date().toISOString(),
+    source: "probes",
+    kind: "saturation_start",
+    severity: "warning",
+    subject: "node:docker-desktop",
+    message: "disk almost full",
+  });
+  // Bien avant les 30 s du rafraîchissement périodique : les huit mesures de la page sont relues.
+  await expect
+    .poll(async () => (await metricCalls(mock)).length - before, {
+      timeout: 5_000,
+    })
+    .toBeGreaterThanOrEqual(8);
+});
