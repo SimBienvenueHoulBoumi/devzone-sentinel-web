@@ -36,9 +36,19 @@ export function progressOf(cluster: Cluster | undefined): RegistrationProgress {
 // Suit le cluster qui vient d'être enregistré, par son nom dans GET /api/clusters (#95).
 // Pourquoi pas /api/setup : il dit si un cluster quelconque est connecté ; depuis la configuration, un cluster
 // déjà connecté ferait annoncer le nouveau comme connecté avant même l'installation de son agent.
+// Pourquoi seulement les entrées avec un id : pour le superadmin, la liste commence par le cluster qui héberge la
+// console (sans id ni état) ; un cluster nommé comme lui serait annoncé connecté avant l'installation de son agent.
+export function findRegistered(
+  clusters: Cluster[],
+  name: string,
+): Cluster | undefined {
+  return clusters.find(
+    (cluster) => Boolean(cluster.id) && cluster.name === name,
+  );
+}
+
 async function loadProgress(name: string): Promise<RegistrationProgress> {
-  const clusters = await getClusters();
-  return progressOf(clusters.find((cluster) => cluster.name === name));
+  return progressOf(findRegistered(await getClusters(), name));
 }
 
 export interface RegistrationState {
