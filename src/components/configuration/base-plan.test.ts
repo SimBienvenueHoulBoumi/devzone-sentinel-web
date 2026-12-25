@@ -10,6 +10,7 @@ import {
   isValidDomain,
   moduleProgress,
   needsDomain,
+  needsIssuer,
   withDependencies,
   withoutDependents,
 } from "./base-plan";
@@ -187,5 +188,21 @@ describe("isValidDomain", () => {
     ["devzone.example.org.", false],
   ])("%s → %s", (domain, valid) => {
     expect(isValidDomain(domain)).toBe(valid);
+  });
+});
+
+describe("needsIssuer", () => {
+  const CATALOG = [
+    { name: "cert-manager", memoryBytes: 1 },
+    {
+      name: "sso",
+      memoryBytes: 1,
+      requires: ["cert-manager"],
+      needsIssuer: true,
+    },
+  ];
+  it("is true only when a chosen module requires the self-signed issuer", () => {
+    expect(needsIssuer(CATALOG, new Set(["cert-manager"]))).toBe(false);
+    expect(needsIssuer(CATALOG, new Set(["cert-manager", "sso"]))).toBe(true);
   });
 });

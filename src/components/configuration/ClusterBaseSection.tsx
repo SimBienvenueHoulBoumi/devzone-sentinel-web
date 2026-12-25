@@ -35,6 +35,7 @@ import {
   isValidDomain,
   moduleProgress,
   needsDomain,
+  needsIssuer,
   withDependencies,
   withoutDependents,
   type ModuleProgress,
@@ -220,6 +221,9 @@ function ModulePicker({
   const domainValid = cleanDomain === "" || isValidDomain(cleanDomain);
   const domainReady = domainNeeded ? isValidDomain(cleanDomain) : domainValid;
   const issuerAvailable = selected.has(ISSUER_MODULE);
+  // Un module qui exige l'émetteur le coche et le verrouille : la demande serait refusée sans lui.
+  const issuerRequired = needsIssuer(catalog, selected);
+  const issuerChosen = issuerRequired || (selfSigned && issuerAvailable);
 
   // Cocher un module coche ses dépendances ; décocher une dépendance décoche les modules qui en ont besoin.
   function toggle(name: string, checked: boolean) {
@@ -236,7 +240,7 @@ function ModulePicker({
     if (domainNeeded && cleanDomain) {
       options.domain = cleanDomain;
     }
-    if (selfSigned && issuerAvailable) {
+    if (issuerChosen) {
       options.issuer = "selfsigned";
     }
     onLaunch(
@@ -335,8 +339,8 @@ function ModulePicker({
           id={`${baseId}-selfsigned`}
           type="checkbox"
           className="mt-1"
-          checked={selfSigned && issuerAvailable}
-          disabled={busy || !issuerAvailable}
+          checked={issuerChosen}
+          disabled={busy || !issuerAvailable || issuerRequired}
           aria-describedby={`${baseId}-selfsigned-hint`}
           onChange={(e) => setSelfSigned(e.target.checked)}
         />
@@ -345,7 +349,11 @@ function ModulePicker({
             {t("base.selfSigned")}
           </label>
           <span id={`${baseId}-selfsigned-hint`} className="text-muted">
-            {t("base.selfSignedHint")}
+            {t(
+              issuerRequired
+                ? "base.selfSignedRequired"
+                : "base.selfSignedHint",
+            )}
           </span>
         </span>
       </div>
