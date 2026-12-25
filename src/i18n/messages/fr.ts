@@ -198,6 +198,7 @@ export const fr = {
         "Métriques et tableaux de bord (Prometheus, Grafana sous grafana.<domaine>).",
       gitlab:
         "Dépôts Git et intégration continue (GitLab CE sous gitlab.<domaine>).",
+      sso: "Connexion unique aux services par Zitadel (oauth2-proxy sous auth.<domaine>).",
       "devzone-org-operator":
         "Chaque organisation Zitadel obtient son namespace, ses quotas et son projet Argo CD.",
     },
@@ -208,6 +209,8 @@ export const fr = {
     domainInvalid:
       "Nom DNS en minuscules, au moins deux parties (ex. devzone.example.org).",
     selfSigned: "Certificats autosignés",
+    selfSignedRequired:
+      "Exigés par le SSO : oauth2-proxy vérifie Zitadel avec l'autorité de ces certificats.",
     selfSignedHint:
       "cert-manager délivre des certificats autosignés pour les adresses publiées. Exige cert-manager.",
     requestDomain: "Domaine demandé : {domain}",

@@ -195,6 +195,7 @@ export const en: Messages = {
       monitoring:
         "Metrics and dashboards (Prometheus, Grafana under grafana.<domain>).",
       gitlab: "Git repositories and CI (GitLab CE under gitlab.<domain>).",
+      sso: "Single sign-on to the services through Zitadel (oauth2-proxy under auth.<domain>).",
       "devzone-org-operator":
         "Each Zitadel organization gets its own namespace, quotas and Argo CD project.",
     },
@@ -205,6 +206,8 @@ export const en: Messages = {
     domainInvalid:
       "Lowercase DNS name with at least two parts (e.g. devzone.example.org).",
     selfSigned: "Self-signed certificates",
+    selfSignedRequired:
+      "Required by the SSO: oauth2-proxy checks Zitadel with the authority of these certificates.",
     selfSignedHint:
       "cert-manager issues self-signed certificates for the published addresses. Requires cert-manager.",
     requestDomain: "Requested domain: {domain}",

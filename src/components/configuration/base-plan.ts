@@ -22,6 +22,7 @@ export const MODULE_DESCRIPTIONS: Readonly<Record<string, MessageKey>> = {
   monitoring: "base.modules.monitoring",
   gitlab: "base.modules.gitlab",
   "devzone-org-operator": "base.modules.devzone-org-operator",
+  sso: "base.modules.sso",
 };
 
 // Commandes qui lisent les accès d'administration générés dans le cluster ; la plateforme ne les voit jamais.
@@ -97,6 +98,14 @@ export function needsDomain(
   selected: ReadonlySet<string>,
 ): boolean {
   return catalog.some((entry) => selected.has(entry.name) && entry.needsDomain);
+}
+
+// Vrai si l'un des modules choisis exige les certificats autosignés.
+export function needsIssuer(
+  catalog: BaseModule[],
+  selected: ReadonlySet<string>,
+): boolean {
+  return catalog.some((entry) => selected.has(entry.name) && entry.needsIssuer);
 }
 
 const MIB = 1024 * 1024;
