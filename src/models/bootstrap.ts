@@ -47,6 +47,8 @@ export interface BaseModule {
   requires?: string[];
   // Vrai si le module publie une adresse sous le domaine choisi (<module>.<domaine>).
   needsDomain?: boolean;
+  // Vrai si le module exige les certificats autosignés (sso vérifie Zitadel avec leur CA).
+  needsIssuer?: boolean;
 }
 
 // Émetteur de certificats proposé : ClusterIssuer autosigné de cert-manager.

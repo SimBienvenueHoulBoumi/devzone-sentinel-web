@@ -324,6 +324,48 @@ describe("ClusterBaseSection", () => {
     expect(screen.getByText(t("base.refusals.busy"))).toBeTruthy();
   });
 
+  it("locks the self-signed issuer when the SSO needs it", () => {
+    const onLaunch = vi.fn();
+    const catalog = [
+      { name: "traefik", memoryBytes: 256 * MIB, requires: [] },
+      { name: "cert-manager", memoryBytes: 256 * MIB, requires: [] },
+      {
+        name: "sso",
+        memoryBytes: 128 * MIB,
+        requires: ["traefik", "cert-manager"],
+        needsDomain: true,
+        needsIssuer: true,
+      },
+    ];
+    render(
+      <ClusterBaseSection
+        {...props({
+          onLaunch,
+          bootstrap: {
+            status: "ready",
+            bootstrap: { ...BOOTSTRAP, catalog },
+          },
+        })}
+      />,
+    );
+    fireEvent.click(screen.getByRole("checkbox", { name: /^sso/ }));
+    const issuer = screen.getByRole("checkbox", {
+      name: t("base.selfSigned"),
+    }) as HTMLInputElement;
+    expect(issuer.checked).toBe(true);
+    expect(issuer.disabled).toBe(true);
+    expect(screen.getByText(t("base.selfSignedRequired"))).toBeTruthy();
+    expect(screen.getByText(t("base.modules.sso"))).toBeTruthy();
+    fireEvent.change(screen.getByRole("textbox", { name: t("base.domain") }), {
+      target: { value: "lab.example.org" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: t("base.prepare") }));
+    expect(onLaunch).toHaveBeenCalledWith(["traefik", "cert-manager", "sso"], {
+      domain: "lab.example.org",
+      issuer: "selfsigned",
+    });
+  });
+
   it("checks dependencies, asks for a domain and sends the issuer", () => {
     const onLaunch = vi.fn();
     const catalog = [
