@@ -24,7 +24,9 @@ export default async function KitPage({ params }: { params: LocaleParams }) {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="text-2xl font-semibold">{t("kit.title")}</h1>
+        <h1 className="font-display text-3xl font-semibold">
+          {t("kit.title")}
+        </h1>
         <p className="text-muted mt-1 text-sm">{t("kit.subtitle")}</p>
       </div>
 

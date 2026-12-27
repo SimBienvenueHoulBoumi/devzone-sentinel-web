@@ -27,7 +27,9 @@ export default async function ConfigurationPage({
     }
     return (
       <section className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold">{t("nav.configuration")}</h1>
+        <h1 className="font-display text-3xl font-semibold">
+          {t("nav.configuration")}
+        </h1>
         <Alert level="critical" title={t("common.rightsUnavailable")}>
           {t("common.rightsUnavailableText")}
         </Alert>

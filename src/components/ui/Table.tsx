@@ -147,13 +147,13 @@ export function Table<T>({
           />
         </div>
       ) : null}
-      <div className="border-line bg-paper overflow-x-auto rounded-lg border">
+      <div className="overflow-x-auto">
         <table
           className="w-full border-collapse text-left text-sm"
           aria-busy={loading || undefined}
         >
           <caption className="sr-only">{caption}</caption>
-          <thead className="bg-mist text-muted">
+          <thead className="border-line text-muted border-b">
             <tr>
               {columns.map((column) => {
                 const active = sort?.key === column.key ? sort.direction : null;

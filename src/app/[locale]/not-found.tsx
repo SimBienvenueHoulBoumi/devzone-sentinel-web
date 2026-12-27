@@ -10,7 +10,9 @@ export default function NotFound() {
   const { t } = useI18n();
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">{t("notFound.title")}</h1>
+      <h1 className="font-display text-3xl font-semibold">
+        {t("notFound.title")}
+      </h1>
       <p>{t("notFound.text")}</p>
       <p>
         <Link href="/" className={PANEL_LINK_CLASS}>

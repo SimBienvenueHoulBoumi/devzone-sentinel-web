@@ -20,13 +20,13 @@ export function BaseServicesPanel({ services }: BaseServicesPanelProps) {
   return (
     <Panel title={t("services.base.title")}>
       <p className="text-muted mb-4 text-sm">{t("services.base.text")}</p>
-      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="divide-line divide-y">
         {services.map((service) => {
           const description = MODULE_DESCRIPTIONS[service.module];
           const view = MODULE_PROGRESS_VIEW[service.progress];
           return (
             <li key={`${service.clusterId}-${service.module}`}>
-              <article className="border-line bg-paper hover:border-signal h-full rounded-lg border p-4 transition-[border-color,box-shadow] hover:shadow-md">
+              <article className="py-3">
                 <div className="flex items-start justify-between gap-2">
                   <h3 className="font-semibold">{service.module}</h3>
                   <StatusBadge level={view.level} label={t(view.key)} />

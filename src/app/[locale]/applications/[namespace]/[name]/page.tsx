@@ -41,7 +41,9 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
     }
     return (
       <section className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold">{t("appDetail.application")}</h1>
+        <h1 className="font-display text-3xl font-semibold">
+          {t("appDetail.application")}
+        </h1>
         <Alert level="critical" title={t("common.rightsUnavailable")}>
           {t("common.rightsUnavailableText")}
         </Alert>
@@ -64,7 +66,9 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
     }
     return (
       <section className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold">{t("appDetail.application")}</h1>
+        <h1 className="font-display text-3xl font-semibold">
+          {t("appDetail.application")}
+        </h1>
         <Alert level="critical" title={t("appDetail.unavailable")}>
           {t("appDetail.unavailableText")}
         </Alert>

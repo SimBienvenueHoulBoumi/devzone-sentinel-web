@@ -98,7 +98,7 @@ export function HomeSupervision() {
   return (
     <>
       {counts ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="divide-line border-line grid grid-cols-1 gap-y-4 border-y py-5 sm:grid-cols-2 sm:divide-x sm:[&>*:not(:first-child)]:pl-6">
           <Stat
             label={t("home.health")}
             value={`${counts.healthy}/${counts.total}`}
