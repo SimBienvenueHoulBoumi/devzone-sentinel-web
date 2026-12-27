@@ -29,3 +29,6 @@ yarn-error.log*
 /test-results/
 /playwright-report/
 /blob-report/
+
+# Tests de contrat : outils compilés, cluster kwok et données de la sentinelle
+/.cache/

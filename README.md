@@ -46,6 +46,26 @@ devant un relais qui joue l'ingress et le SSO, branchée sur un faux serveur sen
 | `e2e/support/i18n.ts`     | textes attendus, lus dans les dictionnaires : aucun test ne dépend d'une langue                                                                                                    |
 | `e2e/edge/server.ts`      | relais d'entrée : `/api` vers le faux serveur, le reste vers la console, groupes posés depuis un cookie                                                                            |
 
+### Tests de contrat
+
+```bash
+npm run test:contract                  # build, cluster kwok, sentinelle réelle, puis la suite
+E2E_SKIP_BUILD=1 npm run test:contract # relance sans reconstruire
+```
+
+Le faux serveur peut mentir : les tests de bout en bout restent verts quand la sentinelle répond autrement. Les tests
+de contrat le vérifient face à la **sentinelle réelle**, à la version de `e2e/contract/versions.env`, sur un cluster
+kwok (vraie API Kubernetes, nœuds et pods simulés, sans Docker) chargé de `e2e/contract/fixtures.yaml`. Un agent
+minimal (`e2e/contract/agent.ts`) enregistre et connecte un cluster, et répond aux demandes d'audit.
+
+- `e2e/contract/specs/api-shape.spec.ts` : chaque route GET lue par la console a la même forme (champs et types)
+  sur les deux serveurs ; le catalogue du socle liste les mêmes modules.
+- `e2e/contract/specs/pages.spec.ts` : chaque page s'ouvre sur la sentinelle réelle, sans erreur du navigateur.
+
+Prérequis : Go et kubectl. Les outils sont compilés dans `.cache/contract/` au premier lancement. Une nouvelle
+version de la sentinelle se monte dans `versions.env` ; un écart se corrige dans le faux serveur, ou se signale à la
+sentinelle.
+
 ### Tester en local, sans SSO
 
 1. API : dans `devzone-sentinel`, `LISTEN_ADDR=127.0.0.1:8090 go run ./cmd/sentinel` (branchée sur le cluster du

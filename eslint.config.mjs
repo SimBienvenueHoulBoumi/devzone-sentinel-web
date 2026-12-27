@@ -15,7 +15,11 @@ const eslintConfig = defineConfig([
   ]),
   {
     // Tests de bout en bout (Playwright) : pas de React, le paramètre `use` des fixtures n'est pas un hook.
-    files: ["e2e/**/*.ts", "playwright.config.ts"],
+    files: [
+      "e2e/**/*.ts",
+      "playwright.config.ts",
+      "playwright.contract.config.ts",
+    ],
     rules: {
       "react-hooks/rules-of-hooks": "off",
     },
