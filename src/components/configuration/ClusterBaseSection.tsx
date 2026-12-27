@@ -144,13 +144,26 @@ function ModuleProgressList({
       className="divide-line flex flex-col divide-y text-sm"
     >
       {base.modules.map((entry) => {
-        const view = PROGRESS_VIEW[moduleProgress(entry)];
+        const progress = moduleProgress(entry);
+        const view = PROGRESS_VIEW[progress];
+        // Pourquoi seulement en échec ou en cours : un module sain ou en attente n'a pas de cause à montrer.
+        const cause =
+          entry.message && (progress === "degraded" || progress === "syncing")
+            ? entry.message
+            : null;
         return (
           <li
             key={entry.name}
             className="flex items-center justify-between gap-3 py-2"
           >
-            <span className="font-medium">{entry.name}</span>
+            <span className="flex min-w-0 flex-col">
+              <span className="font-medium">{entry.name}</span>
+              {cause ? (
+                <span className="text-muted text-xs break-words">
+                  {t("base.cause", { cause })}
+                </span>
+              ) : null}
+            </span>
             <span className="flex items-center gap-3">
               <StatusBadge level={view.level} label={t(view.key)} />
               {onAskRemove ? (

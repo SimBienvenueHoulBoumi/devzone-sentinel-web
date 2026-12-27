@@ -228,6 +228,7 @@ export const en: Messages = {
     failedText:
       "The agent could not install the base. Fix the cause, then try again.",
     modulesProgress: "Module progress",
+    cause: "Cause: {cause}",
     progress: {
       waiting: "Waiting",
       syncing: "In progress",
