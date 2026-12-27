@@ -51,6 +51,18 @@ export const STROKE_CLASSES = [
   "stroke-ok",
 ] as const;
 
+// Remplissage de même couleur que chaque trait, pour la pastille qui relie une ligne de tableau à sa courbe.
+// Pourquoi des noms écrits en entier : Tailwind ne génère que les classes qu'il trouve telles quelles dans le code.
+export const FILL_CLASSES: Readonly<
+  Record<(typeof STROKE_CLASSES)[number], string>
+> = {
+  "stroke-signal-strong": "bg-signal-strong",
+  "stroke-info": "bg-info",
+  "stroke-warning": "bg-warning",
+  "stroke-critical": "bg-critical",
+  "stroke-ok": "bg-ok",
+};
+
 // Étiquette posée au bout d'une courbe : texte et position déjà calculés.
 // Pourquoi calculer ici : la position dépend de tout l'ensemble (empilement), pas d'une seule série.
 interface EndLabel {

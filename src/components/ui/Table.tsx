@@ -164,11 +164,13 @@ export function Table<T>({
                   : "none";
                 // Pourquoi des constantes hors de className : le plugin Tailwind de Prettier réécrit les chaînes de className et retirerait l'espace de « justify-end ».
                 const right = column.align === "right";
+                // Pourquoi align-middle (cellule et contenu) : sans lui, la flèche d'un en-tête triable sert de ligne de
+                // base et remonte son libellé au-dessus des en-têtes simples.
                 const thClass = right
-                  ? "px-4 py-2 font-medium text-right"
-                  : "px-4 py-2 font-medium";
+                  ? "px-4 py-2 align-middle font-medium text-right"
+                  : "px-4 py-2 align-middle font-medium";
                 const buttonBase =
-                  "hover:text-graphite focus-visible:outline-signal inline-flex items-center gap-1 rounded-sm focus-visible:outline-2";
+                  "hover:text-graphite focus-visible:outline-signal inline-flex items-center gap-1 rounded-sm align-middle focus-visible:outline-2";
                 const buttonClass = right
                   ? `${buttonBase} justify-end`
                   : buttonBase;
@@ -207,7 +209,9 @@ export function Table<T>({
                         )}
                       </button>
                     ) : (
-                      column.header
+                      <span className="inline-flex items-center align-middle">
+                        {column.header}
+                      </span>
                     )}
                   </th>
                 );
