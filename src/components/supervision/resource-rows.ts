@@ -1,5 +1,5 @@
 import type { MetricSeries } from "@/models";
-import { STROKE_CLASSES } from "./ResourceChart";
+import { FILL_CLASSES, STROKE_CLASSES } from "./ResourceChart";
 import {
   GAUGE_WARNING_PERCENT,
   latestValue,
@@ -18,6 +18,7 @@ export interface ResourceValues {
 // mémoire, et la classe de couleur de sa courbe pour faire le lien avec le graphique.
 export interface ResourceRow {
   name: string;
+  // Classe de fond de la pastille, de la couleur de la courbe du même élément.
   colorClass: string;
   cpu: ResourceValues;
   memory: ResourceValues;
@@ -36,7 +37,7 @@ export function buildResourceRows(
   cpuSeries.forEach((item, index) => {
     colorByName.set(
       seriesName(item),
-      STROKE_CLASSES[index % STROKE_CLASSES.length],
+      FILL_CLASSES[STROKE_CLASSES[index % STROKE_CLASSES.length]],
     );
   });
 
@@ -54,7 +55,7 @@ export function buildResourceRows(
     const memLast = mem ? latestValue(mem) : null;
     return {
       name,
-      colorClass: colorByName.get(name) ?? STROKE_CLASSES[0],
+      colorClass: colorByName.get(name) ?? FILL_CLASSES[STROKE_CLASSES[0]],
       cpu: {
         last: cpuLast,
         min: cpuValues.length ? Math.min(...cpuValues) : null,
