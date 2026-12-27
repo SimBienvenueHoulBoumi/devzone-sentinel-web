@@ -20,7 +20,29 @@ export interface SideNavProps {
   onToggle?: () => void;
   // Appelé après un clic sur une entrée (ferme le tiroir mobile).
   onNavigate?: () => void;
+  // Sur l'aplat sarcelle de la coque (dark) ou sur fond blanc (tiroir mobile, light).
+  tone?: NavTone;
 }
+
+// Fond de la navigation : sarcelle profond sur grand écran, blanc dans le tiroir mobile.
+export type NavTone = "dark" | "light";
+
+// Classes par fond : entrée courante, entrée au repos, bouton de repli ; texte toujours AA sur son fond.
+const TONE_CLASSES: Record<
+  NavTone,
+  { active: string; idle: string; toggle: string }
+> = {
+  dark: {
+    active: "bg-lagoon-bright text-paper",
+    idle: "text-paper/80 hover:bg-lagoon-bright hover:text-paper",
+    toggle: "text-paper/70 hover:bg-lagoon-bright hover:text-paper",
+  },
+  light: {
+    active: "bg-signal-soft text-signal-strong",
+    idle: "text-graphite hover:bg-mist",
+    toggle: "text-muted hover:bg-mist hover:text-graphite",
+  },
+};
 
 // Navigation latérale : liste plate selon les droits, repliable, entrée courante signalée.
 // Pourquoi 'use client' : le lien courant et le repli dépendent du navigateur ; les données viennent des props.
@@ -30,6 +52,7 @@ export function SideNav({
   collapsed,
   onToggle,
   onNavigate,
+  tone = "light",
 }: SideNavProps) {
   const { t } = useI18n();
   const navId = useId();
@@ -53,7 +76,7 @@ export function SideNav({
             aria-expanded={!collapsed}
             aria-controls={navId}
             aria-label={collapsed ? t("nav.expand") : t("nav.collapse")}
-            className="text-muted hover:bg-mist hover:text-graphite focus-visible:outline-signal rounded-md p-1.5 focus-visible:outline-2 focus-visible:outline-offset-2"
+            className={`${TONE_CLASSES[tone].toggle} focus-visible:outline-signal rounded-md p-1.5 focus-visible:outline-2 focus-visible:outline-offset-2`}
           >
             {collapsed ? (
               <ChevronsRight aria-hidden="true" size={20} />
@@ -71,6 +94,7 @@ export function SideNav({
               active={isEntryActive(entry.href, currentPath)}
               collapsed={collapsed}
               onNavigate={onNavigate}
+              tone={tone}
             />
           </li>
         ))}
@@ -83,13 +107,14 @@ export function SideNav({
 interface NavItemProps {
   entry: NavEntry;
   active: boolean;
+  tone: NavTone;
   collapsed: boolean;
   onNavigate?: () => void;
 }
 
 // Entrée de navigation : icône toujours présente, libellé masqué visuellement quand la barre est repliée.
 // Pourquoi le libellé reste dans le DOM : le nom accessible ne doit pas disparaître avec le repli.
-function NavItem({ entry, active, collapsed, onNavigate }: NavItemProps) {
+function NavItem({ entry, active, collapsed, onNavigate, tone }: NavItemProps) {
   const { t } = useI18n();
   const Icon = entry.icon;
   const label = t(entry.labelKey);
@@ -104,9 +129,7 @@ function NavItem({ entry, active, collapsed, onNavigate }: NavItemProps) {
       aria-current={active ? "page" : undefined}
       title={collapsed ? label : undefined}
       className={`${layout} focus-visible:outline-signal focus-visible:outline-2 focus-visible:outline-offset-2 ${
-        active
-          ? "bg-signal-soft text-signal-strong shadow-[inset_3px_0_0_var(--color-coral)]"
-          : "text-graphite hover:bg-mist hover:text-signal-strong"
+        active ? TONE_CLASSES[tone].active : TONE_CLASSES[tone].idle
       }`}
     >
       <Icon aria-hidden="true" size={20} className="shrink-0" />

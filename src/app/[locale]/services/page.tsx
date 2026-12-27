@@ -45,7 +45,9 @@ export default async function ServicesPage({
     }
     return (
       <section className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold">{t("services.title")}</h1>
+        <h1 className="font-display text-3xl font-semibold">
+          {t("services.title")}
+        </h1>
         <Alert level="critical" title={t("services.unavailable")}>
           {t("services.unavailableText")}
         </Alert>
@@ -59,7 +61,9 @@ export default async function ServicesPage({
   return (
     <section className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold">{t("services.title")}</h1>
+        <h1 className="font-display text-3xl font-semibold">
+          {t("services.title")}
+        </h1>
         <p className="text-muted mt-1 text-sm">{t("services.subtitle")}</p>
       </div>
       {baseServices.length > 0 ? (

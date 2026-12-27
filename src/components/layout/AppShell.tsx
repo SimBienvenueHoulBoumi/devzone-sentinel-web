@@ -58,7 +58,7 @@ export function AppShell({
       />
       <div className="flex flex-1">
         <aside
-          className={`border-line bg-paper hidden shrink-0 border-r motion-safe:transition-[width] md:block ${
+          className={`bg-lagoon hidden shrink-0 motion-safe:transition-[width] md:block ${
             collapsed ? "w-16" : "w-60"
           }`}
         >
@@ -68,6 +68,7 @@ export function AppShell({
               currentPath={currentPath}
               collapsed={collapsed}
               onToggle={onToggleCollapsed}
+              tone="dark"
             />
           </div>
         </aside>

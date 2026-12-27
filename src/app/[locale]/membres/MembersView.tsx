@@ -89,7 +89,9 @@ export function MembersView() {
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">{t("nav.members")}</h1>
+          <h1 className="font-display text-3xl font-semibold">
+            {t("nav.members")}
+          </h1>
           <p className="text-muted mt-1 text-sm">{t("members.subtitle")}</p>
         </div>
         <Button
