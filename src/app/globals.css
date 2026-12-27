@@ -78,8 +78,10 @@
   }
 
   /* Étapes de l'onboarding et panneaux : apparition en fondu. */
+  /* Pourquoi backwards et non both : une animation qui reste appliquée fait du panneau une couche à part, et le
+     panneau suivant recouvre alors l'infobulle qui déborde du sien. */
   .fade-in {
-    animation: fade-in 200ms ease-out both;
+    animation: fade-in 200ms ease-out backwards;
   }
 
   @keyframes fade-in {

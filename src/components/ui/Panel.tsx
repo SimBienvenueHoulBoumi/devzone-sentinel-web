@@ -14,7 +14,7 @@ export function Panel({ title, actions, children }: PanelProps) {
   return (
     <section
       aria-labelledby={titleId}
-      className="border-line bg-paper fade-in rounded-lg border shadow-sm"
+      className="border-line bg-paper fade-in relative rounded-lg border shadow-sm focus-within:z-10 hover:z-10"
     >
       <div className="border-line flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
         <h2 id={titleId} className="text-lg font-semibold">
