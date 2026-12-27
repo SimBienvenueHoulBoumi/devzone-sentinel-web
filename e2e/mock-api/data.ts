@@ -284,8 +284,8 @@ export const SELF_MEMBER_ID = "m1";
 
 export function memberRoles() {
   return [
-    { key: "argocd-lecture", displayName: "Argo CD read-only" },
-    { key: "portail", displayName: "Service portal" },
+    { key: "argocd-read", displayName: "Argo CD read-only" },
+    { key: "portal", displayName: "Service portal" },
     { key: "superadmin", displayName: "Platform superadmin" },
   ];
 }
@@ -297,7 +297,7 @@ export function members() {
       userName: "ada@devzone.internal",
       email: "ada@devzone.internal",
       displayName: "Ada Lovelace",
-      roles: ["portail"],
+      roles: ["portal"],
       state: "active",
     },
     {
@@ -305,7 +305,7 @@ export function members() {
       userName: "bob@devzone.internal",
       email: "bob@devzone.internal",
       displayName: "Bob Martin",
-      roles: ["portail"],
+      roles: ["portal"],
       state: "invited",
     },
     {
@@ -313,7 +313,7 @@ export function members() {
       userName: "admin",
       email: "admin@devzone.internal",
       displayName: "Platform Admin",
-      roles: ["portail", "superadmin"],
+      roles: ["portal", "superadmin"],
       state: "active",
     },
   ];

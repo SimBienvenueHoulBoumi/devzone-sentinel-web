@@ -39,9 +39,9 @@ describe("proxy (DEV_GROUPS, #90)", () => {
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("DEV_GROUPS", "superadmin");
     const req = new NextRequest("http://localhost:3000/", {
-      headers: { "X-Auth-Request-Groups": "portail" },
+      headers: { "X-Auth-Request-Groups": "portal" },
     });
-    expect(forwarded(proxy(req))).toBe("portail");
+    expect(forwarded(proxy(req))).toBe("portal");
   });
 
   it("relays /api to SENTINEL_API_URL with the header", () => {

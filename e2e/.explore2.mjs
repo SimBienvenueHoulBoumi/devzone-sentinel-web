@@ -9,13 +9,13 @@ const mk = async (role) => {
   return c.newPage();
 };
 const errs = [];
-let page = await mk("portail");
+let page = await mk("portal");
 page.on("console", (m) => {
   if (m.type() === "error") errs.push(m.text());
 });
 await page.goto(base + "/");
 await page.waitForTimeout(1500);
-console.log("== portail nav+banner");
+console.log("== portal nav+banner");
 console.log(await page.locator("aside, header").first().ariaSnapshot());
 console.log(
   await page
@@ -25,7 +25,7 @@ console.log(
 await page.locator("header details summary").click();
 await page.waitForTimeout(300);
 console.log(await page.locator("details").ariaSnapshot());
-page = await mk("portail,superadmin");
+page = await mk("portal,superadmin");
 page.on("console", (m) => {
   if (m.type() === "error") errs.push(m.text());
 });
