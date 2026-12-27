@@ -394,7 +394,7 @@ export const en: Messages = {
     ungrouped: "Other",
     base: {
       title: "Base services",
-      text: "Operational base modules of the connected clusters. Addresses are reachable from inside the cluster.",
+      text: "Base modules of the connected clusters, with their state. A link opens the service; an address in code is reachable from inside the cluster only.",
       cluster: "Cluster {name}",
       noEntry: "Internal controller, no entry point",
     },
