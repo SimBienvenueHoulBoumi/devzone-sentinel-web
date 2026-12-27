@@ -3,7 +3,7 @@ import { test as base, expect, type APIRequestContext } from "@playwright/test";
 
 const MOCK_URL = `http://127.0.0.1:${process.env.MOCK_API_PORT ?? 4010}`;
 
-export type Role = "portail" | "superadmin" | "portail,superadmin" | "aucun";
+export type Role = "portal" | "superadmin" | "portal,superadmin" | "none";
 
 export interface MockCall {
   method: string;
@@ -76,7 +76,7 @@ interface Fixtures {
 }
 
 export const test = base.extend<Fixtures>({
-  role: ["portail,superadmin", { option: true }],
+  role: ["portal,superadmin", { option: true }],
   allowedConsoleErrors: [[], { option: true }],
 
   // Remis à zéro avant chaque test, même s'il ne le pilote pas : aucun scénario ne fuit d'un test à l'autre.
@@ -91,7 +91,7 @@ export const test = base.extend<Fixtures>({
 
   // Le rôle passe par le cookie lu par le relais d'entrée, comme une session SSO.
   context: async ({ context, role, baseURL }, use) => {
-    if (role !== "aucun") {
+    if (role !== "none") {
       await context.addCookies([
         { name: "e2e-groups", value: encodeURIComponent(role), url: baseURL! },
       ]);

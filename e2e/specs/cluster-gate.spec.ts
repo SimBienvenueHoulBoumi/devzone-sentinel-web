@@ -201,7 +201,7 @@ test.describe("without a connected cluster", () => {
   });
 
   test.describe("portal role", () => {
-    test.use({ role: "portail" });
+    test.use({ role: "portal" });
 
     test("asks an administrator instead of offering the form", async ({
       page,

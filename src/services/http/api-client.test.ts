@@ -72,12 +72,12 @@ describe("createApiClient", () => {
     await createApiClient({
       baseUrl: "http://sentinel",
       groupsHeader: "X-Forwarded-Groups",
-      groups: "portail,superadmin",
+      groups: "portal,superadmin",
     }).get("/api/me");
 
     const init = fetchMock.mock.calls[0][1] as RequestInit;
     expect(init.headers).toEqual({
-      "X-Forwarded-Groups": "portail,superadmin",
+      "X-Forwarded-Groups": "portal,superadmin",
     });
   });
 

@@ -11,7 +11,7 @@ const SUPERVISION_PAGES = [
 ];
 
 test.describe("portal role", () => {
-  test.use({ role: "portail" });
+  test.use({ role: "portal" });
 
   test("navigation offers only the portal pages", async ({ page }) => {
     await page.goto("/");
@@ -67,7 +67,7 @@ test.describe("portal role", () => {
 });
 
 test.describe("superadmin role", () => {
-  test.use({ role: "portail,superadmin" });
+  test.use({ role: "portal,superadmin" });
 
   test("navigation offers every page", async ({ page }) => {
     await page.goto("/");
@@ -108,12 +108,12 @@ test.describe("superadmin role", () => {
     );
     expect(apps.length).toBeGreaterThan(0);
     for (const call of apps)
-      expect(call.groups).toEqual(["portail", "superadmin"]);
+      expect(call.groups).toEqual(["portal", "superadmin"]);
   });
 });
 
 test.describe("no role", () => {
-  test.use({ role: "aucun" });
+  test.use({ role: "none" });
 
   test("the console stays closed with a message for the administrator", async ({
     page,
