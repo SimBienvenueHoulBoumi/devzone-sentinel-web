@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans } from "next/font/google";
+import { Inter, Inter_Tight } from "next/font/google";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import "../globals.css";
@@ -10,12 +10,19 @@ import { RequestConsoleFrame } from "@/app/request-console-frame";
 import { createTranslator, isLocale, LOCALES, resolveLocale } from "@/i18n";
 import { I18nProvider } from "@/i18n/provider";
 
-// Police unique de l'interface, auto-hébergée au build : aucune requête externe à l'exécution.
-// Pourquoi variable CSS : le jeton --font-sans du thème la référence, sans classe répétée partout.
-const plex = IBM_Plex_Sans({
+// Polices de l'interface, auto-hébergées au build : aucune requête externe à l'exécution.
+// Pourquoi deux : Inter pour le texte et les tableaux, Inter Tight (plus serrée) pour les titres.
+// Pourquoi variables CSS : les jetons --font-sans et --font-display du thème les référencent.
+const inter = Inter({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-plex",
+  variable: "--font-inter",
+  display: "swap",
+});
+const interTight = Inter_Tight({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  variable: "--font-inter-tight",
   display: "swap",
 });
 
@@ -53,8 +60,8 @@ export default async function RootLayout({
     notFound();
   }
   return (
-    <html lang={locale} className={plex.variable}>
-      <body className="bg-mist text-graphite min-h-screen font-sans text-base antialiased">
+    <html lang={locale} className={`${inter.variable} ${interTight.variable}`}>
+      <body className="bg-paper text-graphite min-h-screen font-sans text-base antialiased">
         <I18nProvider locale={locale}>
           <ToastProvider>
             <Suspense

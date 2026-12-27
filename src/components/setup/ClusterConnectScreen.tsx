@@ -77,7 +77,7 @@ export function ClusterConnectScreen({
         aria-labelledby={headingId}
         className="fade-in flex flex-col gap-4"
       >
-        <h1 id={headingId} className="text-2xl font-semibold">
+        <h1 id={headingId} className="font-display text-3xl font-semibold">
           {t("setup.title")}
         </h1>
         <Alert level="warning" title={t("setup.configRequired")}>
@@ -188,7 +188,7 @@ export function ClusterConnectScreen({
       className="fade-in flex flex-col gap-6"
     >
       <div>
-        <h1 id={headingId} className="text-2xl font-semibold">
+        <h1 id={headingId} className="font-display text-3xl font-semibold">
           {t("setup.title")}
         </h1>
         <p className="text-muted mt-1 text-sm">{t("setup.intro")}</p>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Bell, Menu, Search, UserRound } from "lucide-react";
 import { useId } from "react";
 import { StatusBadge } from "@/components/ui";
@@ -29,7 +30,7 @@ export function TopBar({
   const searchId = useId();
 
   return (
-    <header className="from-lagoon to-lagoon-bright text-paper sticky top-0 z-30 flex h-14 items-center gap-3 bg-linear-to-r px-3 shadow-md md:px-4">
+    <header className="bg-lagoon text-paper sticky top-0 z-30 flex h-14 items-center gap-2 px-3 sm:gap-3 md:px-4">
       {onOpenNav ? (
         <button
           type="button"
@@ -40,16 +41,7 @@ export function TopBar({
           <Menu aria-hidden="true" size={20} />
         </button>
       ) : null}
-      <span className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-        {/* Marque décorative : un carré sarcelle marqué d'un point corail. */}
-        <span
-          aria-hidden="true"
-          className="bg-signal relative h-6 w-6 rounded-md shadow-sm"
-        >
-          <span className="bg-coral absolute right-1 bottom-1 h-2 w-2 rounded-full" />
-        </span>
-        devzone
-      </span>
+      <span className="font-display text-lg font-semibold">devzone</span>
 
       <label htmlFor={scopeId} className="sr-only">
         {t("topbar.scope")}
@@ -66,7 +58,7 @@ export function TopBar({
         role="search"
         action="/services"
         method="get"
-        className="ml-auto flex max-w-md min-w-0 flex-1 items-center"
+        className="ml-auto hidden max-w-md min-w-0 flex-1 items-center sm:flex"
       >
         <label htmlFor={searchId} className="sr-only">
           {t("topbar.search")}
@@ -87,6 +79,15 @@ export function TopBar({
           <Search aria-hidden="true" size={16} />
         </button>
       </form>
+
+      {/* Petit écran : la barre n'a pas la place d'un champ ; l'icône mène à la recherche de la page Services. */}
+      <Link
+        href="/services"
+        aria-label={t("topbar.search")}
+        className="hover:bg-lagoon-bright focus-visible:outline-signal ml-auto rounded-md p-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 sm:hidden"
+      >
+        <Search aria-hidden="true" size={20} />
+      </Link>
 
       {platform.level !== "unknown" ? (
         <>
@@ -112,7 +113,7 @@ export function TopBar({
         type="button"
         disabled
         aria-label={t("topbar.notifications")}
-        className="text-paper/60 rounded-md p-1.5"
+        className="text-paper/60 hidden rounded-md p-1.5 sm:block"
       >
         <Bell aria-hidden="true" size={20} />
       </button>

@@ -36,7 +36,7 @@ export function ResourceGauge({ label, percent }: ResourceGaugeProps) {
         className="bg-line h-2 w-full overflow-hidden rounded-full"
       >
         <div
-          className="from-signal-strong to-signal h-full rounded-full bg-linear-to-r"
+          className="bg-signal-strong h-full rounded-full"
           style={{ width: `${clamped}%` }}
         />
       </div>

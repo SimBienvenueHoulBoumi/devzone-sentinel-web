@@ -49,7 +49,7 @@ export function ClusterGate({
   return (
     <div className="flex min-h-screen flex-col">
       <header className="bg-lagoon text-paper flex h-14 items-center px-4">
-        <span className="text-lg font-semibold tracking-tight">devzone</span>
+        <span className="font-display text-lg font-semibold">devzone</span>
       </header>
       <main
         id="contenu"

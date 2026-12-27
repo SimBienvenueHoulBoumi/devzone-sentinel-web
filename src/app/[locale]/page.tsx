@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { AccessDenied } from "@/components/common";
-import { PLATFORM_TONE, platformLabel } from "@/components/layout";
-import { LinkCard } from "@/components/portal";
-import { Alert, EmptyState, Panel, StatusBadge } from "@/components/ui";
+import { LinkCard, PlatformHeadline } from "@/components/portal";
+import { Alert, EmptyState, Panel } from "@/components/ui";
 import type { PlatformStatus } from "@/models";
 import { getAccess, type Access } from "@/services/access.service";
 import { ForbiddenError } from "@/services/http";
@@ -31,7 +30,7 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
     }
     return (
       <section className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold">{t("nav.home")}</h1>
+        <h1 className="font-display text-3xl font-semibold">{t("nav.home")}</h1>
         <Alert level="critical" title={t("common.rightsUnavailable")}>
           {t("common.rightsUnavailableText")}
         </Alert>
@@ -68,17 +67,15 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
   return (
     <section className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold">{t("nav.home")}</h1>
+        <h1 className="font-display text-3xl font-semibold">{t("nav.home")}</h1>
         <p className="text-muted mt-1 text-sm">{t("home.subtitle")}</p>
       </div>
 
       {platform.level !== "unknown" ? (
-        <Panel title={t("home.platformState")}>
-          <StatusBadge
-            level={PLATFORM_TONE[platform.level]}
-            label={platformLabel(platform, t)}
-          />
-        </Panel>
+        <PlatformHeadline
+          platform={{ ...platform, level: platform.level }}
+          t={t}
+        />
       ) : null}
 
       <Panel
@@ -102,7 +99,7 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
             description={t("services.noneText")}
           />
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="divide-line [&>li]:border-line grid gap-x-8 sm:grid-cols-2 xl:grid-cols-3 [&>li]:border-b">
             {links.map((link) => (
               <li key={`${link.name}-${link.url}`}>
                 <LinkCard link={link} />
