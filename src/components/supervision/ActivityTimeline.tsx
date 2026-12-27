@@ -6,7 +6,7 @@ import { EmptyState, StatusBadge } from "@/components/ui";
 import { appDetailPath } from "./app-links";
 import type { ActivityEntry } from "./activity";
 import { EventSubject } from "./EventSubject";
-import { KIND_LABELS, SEVERITY_LEVEL } from "./event-format";
+import { kindLabel, severityLevel } from "./event-format";
 import { formatExactDate, formatRelativeTime } from "./format";
 
 // Props de la chronologie : entrées déjà fusionnées et filtrées, et instant de référence des dates relatives.
@@ -47,9 +47,9 @@ export function ActivityTimeline({
           <div className="flex flex-wrap items-center gap-2">
             {entry.type === "event" ? (
               <>
-                <StatusBadge level={SEVERITY_LEVEL[entry.severity]} />
+                <StatusBadge level={severityLevel(entry.severity)} />
                 <span className="font-medium">
-                  {t(KIND_LABELS[entry.event.kind])}
+                  {t(kindLabel(entry.event.kind))}
                 </span>
                 <span className="text-muted">
                   <EventSubject subject={entry.event.subject} />

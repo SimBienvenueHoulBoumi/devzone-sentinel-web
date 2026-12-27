@@ -5,7 +5,7 @@ import type { MessageKey } from "@/i18n";
 import { useI18n } from "@/i18n/provider";
 import type { PlatformEventRecord, StreamStatus } from "@/models";
 import { EventSubject } from "./EventSubject";
-import { KIND_LABELS, SEVERITY_LEVEL } from "./event-format";
+import { kindLabel, severityLevel } from "./event-format";
 import { formatExactDate, formatRelativeTime } from "./format";
 
 // Props du fil : événements déjà filtrés et état de la connexion au flux.
@@ -62,10 +62,8 @@ export function EventFeed({
           {events.map((event) => (
             <li key={event.id} className="flex flex-col gap-1 py-3 text-sm">
               <div className="flex flex-wrap items-center gap-2">
-                <StatusBadge level={SEVERITY_LEVEL[event.severity]} />
-                <span className="font-medium">
-                  {t(KIND_LABELS[event.kind])}
-                </span>
+                <StatusBadge level={severityLevel(event.severity)} />
+                <span className="font-medium">{t(kindLabel(event.kind))}</span>
                 <span className="text-muted">
                   <EventSubject subject={event.subject} />
                 </span>

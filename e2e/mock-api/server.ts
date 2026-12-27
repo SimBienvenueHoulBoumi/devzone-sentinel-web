@@ -218,7 +218,11 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
         );
       return send(res, 200, { clusterConnected: connected, baseReady: ready });
     }
-    return send(res, 200, clusterList());
+    // Comme la vraie console : pour un superadmin, le cluster courant d'abord, sans id ni état.
+    const current = supervise
+      ? [{ name: "console", version: "v1.33.1", connected: true, nodes: [] }]
+      : [];
+    return send(res, 200, [...current, ...clusterList()]);
   }
 
   if (!supervise) return send(res, 403, { error: "forbidden" });
