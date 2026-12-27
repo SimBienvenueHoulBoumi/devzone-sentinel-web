@@ -18,6 +18,8 @@ export interface ToneMeta {
   icon: LucideIcon;
   iconClass: string;
   accentClass: string;
+  // Fond et bordure teintés de la pastille ; le texte reste graphite.
+  badgeClass: string;
 }
 
 // Table des niveaux, partagée par la pastille d'état et les alertes pour rester cohérente partout.
@@ -28,29 +30,34 @@ export const TONE_META: Record<StatusLevel, ToneMeta> = {
     icon: CheckCircle2,
     iconClass: "text-ok",
     accentClass: "border-l-ok",
+    badgeClass: "bg-ok-soft border-ok/30",
   },
   warning: {
     labelKey: "tone.warning",
     icon: AlertTriangle,
     iconClass: "text-warning",
     accentClass: "border-l-warning",
+    badgeClass: "bg-warning-soft border-warning/30",
   },
   critical: {
     labelKey: "tone.critical",
     icon: XCircle,
     iconClass: "text-critical",
     accentClass: "border-l-critical",
+    badgeClass: "bg-critical-soft border-critical/30",
   },
   info: {
     labelKey: "tone.info",
     icon: Info,
     iconClass: "text-info",
     accentClass: "border-l-info",
+    badgeClass: "bg-info-soft border-info/30",
   },
   unknown: {
     labelKey: "tone.unknown",
     icon: CircleHelp,
     iconClass: "text-muted",
     accentClass: "border-l-muted",
+    badgeClass: "bg-mist border-line",
   },
 };

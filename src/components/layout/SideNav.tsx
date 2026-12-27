@@ -104,7 +104,9 @@ function NavItem({ entry, active, collapsed, onNavigate }: NavItemProps) {
       aria-current={active ? "page" : undefined}
       title={collapsed ? label : undefined}
       className={`${layout} focus-visible:outline-signal focus-visible:outline-2 focus-visible:outline-offset-2 ${
-        active ? "bg-lagoon text-paper" : "text-graphite hover:bg-mist"
+        active
+          ? "bg-signal-soft text-signal-strong shadow-[inset_3px_0_0_var(--color-coral)]"
+          : "text-graphite hover:bg-mist hover:text-signal-strong"
       }`}
     >
       <Icon aria-hidden="true" size={20} className="shrink-0" />
