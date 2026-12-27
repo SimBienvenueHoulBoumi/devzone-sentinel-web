@@ -21,6 +21,11 @@ export {
   moduleProgress,
 } from "./base-plan";
 export { ClustersSection, type ClustersSectionProps } from "./ClustersSection";
+export {
+  UpdatesSection,
+  versionRows,
+  type UpdatesSectionProps,
+} from "./UpdatesSection";
 export { ClustersTable, type ClustersTableProps } from "./ClustersTable";
 export {
   ClusterDetailDrawer,

@@ -626,6 +626,41 @@ export const en: Messages = {
     saved: "Setting saved.",
     save: "Save",
   },
+  updates: {
+    title: "Updates",
+    caption: "Platform versions",
+    component: "Component",
+    current: "Running version",
+    available: "Available version",
+    state: "State",
+    console: "Console",
+    web: "Console interface",
+    agentOf: "Agent of cluster {cluster}",
+    upToDate: "Up to date",
+    updateAvailable: "Update available",
+    offline: "Agent disconnected",
+    availableText:
+      "A newer version is available. Nothing is updated without your approval.",
+    upToDateText: "The platform is up to date.",
+    apply: "Update",
+    confirmTitle: "Update the platform?",
+    confirmText:
+      "The agents restart on their new version, then the console. The console is unavailable for a few moments, then everything is up to date.",
+    applyingTitle: "Update in progress",
+    applyingText:
+      "The agents, then the console, are restarting. This page reconnects by itself.",
+    failedTitle: "Update not possible",
+    failed: "The update could not be started. Try again later.",
+    nothing: "No newer version is available.",
+    unavailable: "Versions unavailable",
+    unavailableText:
+      "The platform versions cannot be read for now. Try again later.",
+    loading: "Reading the versions…",
+    noticeTitle: "Update available",
+    noticeText:
+      "A newer version of the platform is available. Apply it from the configuration whenever you want.",
+    noticeLink: "See the updates",
+  },
   configuration: {
     unavailable: "Clusters unavailable",
     unavailableText:

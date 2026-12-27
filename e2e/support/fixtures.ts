@@ -58,6 +58,11 @@ export class MockApi {
     await this.request.post(`${MOCK_URL}/__mock/base`, { data: change });
   }
 
+  // Dépose des versions disponibles, comme l'installeur (ConfigMap devzone-release).
+  async release(versions: { agent?: string; sentinel?: string; web?: string }) {
+    await this.request.post(`${MOCK_URL}/__mock/release`, { data: versions });
+  }
+
   // Nombre de flux d'événements en direct ouverts par l'interface.
   async openStreams(): Promise<number> {
     return (await (await this.request.get(`${MOCK_URL}/__mock/streams`)).json())
