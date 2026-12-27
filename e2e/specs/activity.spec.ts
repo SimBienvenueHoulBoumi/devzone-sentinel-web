@@ -71,3 +71,33 @@ test("an event pushed by the API appears without reloading", async ({
   });
   await expect(timeline(page)).toContainText(t("events.kinds.app_recovered"));
 });
+
+test("events of the console and of the cluster registry are listed", async ({
+  page,
+  mock,
+}) => {
+  await expect
+    .poll(() => mock.openStreams(), { timeout: 10_000 })
+    .toBeGreaterThan(0);
+  for (const [id, kind] of [
+    ["e10", "cluster"],
+    ["e11", "deployment"],
+    ["e12", "settings"],
+    ["e13", "upcoming_kind"],
+  ]) {
+    await mock.pushEvent({
+      id,
+      time: new Date().toISOString(),
+      source: "console",
+      kind,
+      severity: "info",
+      subject: "lab-1",
+      message: t("events.kinds.info"),
+    });
+  }
+  const list = timeline(page);
+  await expect(list).toContainText(t("events.kinds.cluster"));
+  await expect(list).toContainText(t("events.kinds.deployment"));
+  await expect(list).toContainText(t("events.kinds.settings"));
+  await expect(list).toContainText(t("events.kinds.unknown"));
+});

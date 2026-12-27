@@ -4,6 +4,7 @@ import {
   type Cluster,
   moduleProgress,
 } from "@/models";
+import { registeredClusters } from "@/services/clusters.service";
 import { createServerApiClient } from "@/services/http/server";
 
 // Modules du socle des clusters connectés, avec leur avancement et leur adresse, triés par cluster puis module.
@@ -35,7 +36,9 @@ export function toBaseServices(clusters: Cluster[]): BaseService[] {
 // Lit les clusters (GET /api/clusters) côté serveur et en tire les services du socle.
 export async function getBaseServices(): Promise<BaseService[]> {
   const api = await createServerApiClient();
-  return toBaseServices(await api.get<Cluster[]>("/api/clusters"));
+  return toBaseServices(
+    registeredClusters(await api.get<unknown[]>("/api/clusters")),
+  );
 }
 
 // Filtre par texte sur le module ou le cluster, comme la recherche des liens.
