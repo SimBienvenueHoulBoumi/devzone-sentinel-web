@@ -334,7 +334,7 @@ export function ResourceChart({
             {tooltip ? (
               <div
                 aria-live="polite"
-                className="border-line bg-paper pointer-events-none absolute top-0 rounded-md border px-3 py-2 text-sm shadow-sm"
+                className="border-line bg-paper pointer-events-none absolute top-0 z-10 rounded-md border px-3 py-2 text-sm shadow-sm"
                 style={{
                   left: `${(tooltip.x / CHART_SIZE.width) * 100}%`,
                   transform:
