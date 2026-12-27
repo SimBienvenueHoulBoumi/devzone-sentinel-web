@@ -12,7 +12,8 @@
     "test": "vitest run",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:contract": "playwright test -c playwright.contract.config.ts"
   },
   "dependencies": {
     "d3-scale": "4.0.3",
