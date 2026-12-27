@@ -51,6 +51,8 @@ export default defineConfig({
       url: `http://127.0.0.1:${SENTINEL_PORT}/healthz`,
       env,
       timeout: 600_000,
+      // Arrêt propre : le script supprime le cluster kwok (SIGKILL le laisserait tourner).
+      gracefulShutdown: { signal: "SIGTERM", timeout: 30_000 },
       reuseExistingServer: !process.env.CI,
     },
     {
