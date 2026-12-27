@@ -13,6 +13,10 @@ export const KIND_LABELS: Record<EventKind, MessageKey> = {
   deployment: "events.kinds.deployment",
   settings: "events.kinds.settings",
   cluster: "events.kinds.cluster",
+  node_pressure_start: "events.kinds.node_pressure_start",
+  node_pressure_end: "events.kinds.node_pressure_end",
+  oom_kill: "events.kinds.oom_kill",
+  eviction: "events.kinds.eviction",
 };
 
 // Libellé d'un genre ; un genre qu'une console plus récente émettrait retombe sur « Événement » au lieu de casser

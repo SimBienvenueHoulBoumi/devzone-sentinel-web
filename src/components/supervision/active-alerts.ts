@@ -4,6 +4,7 @@ import type { EventKind, PlatformEventRecord } from "@/models";
 const PAIRS: readonly (readonly [EventKind, EventKind])[] = [
   ["app_unhealthy", "app_recovered"],
   ["saturation_start", "saturation_end"],
+  ["node_pressure_start", "node_pressure_end"],
 ];
 
 // Clé d'une alerte : le genre de début et le sujet, pour ne pas confondre une panne d'application

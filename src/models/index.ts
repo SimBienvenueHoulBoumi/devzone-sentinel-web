@@ -130,7 +130,11 @@ export type EventKind =
   | "info"
   | "deployment"
   | "settings"
-  | "cluster";
+  | "cluster"
+  | "node_pressure_start"
+  | "node_pressure_end"
+  | "oom_kill"
+  | "eviction";
 
 // Gravité d'un événement : toujours affichée par un mot et une icône, jamais par la couleur seule.
 export type EventSeverity = "info" | "warning" | "critical";
