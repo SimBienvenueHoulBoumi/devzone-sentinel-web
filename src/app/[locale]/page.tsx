@@ -86,7 +86,7 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
         actions={
           <Link
             href="/services"
-            className="text-lagoon focus-visible:outline-signal rounded-md text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="text-signal-strong focus-visible:outline-signal rounded-md text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             {t("home.allServices")}
           </Link>

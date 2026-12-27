@@ -5,11 +5,17 @@ import {
   ActivitySettingsSection,
   anyBaseRunning,
   ClustersSection,
+  UpdatesSection,
 } from "@/components/configuration";
 import { AccessDenied, Loading } from "@/components/common";
 import { SupervisionHeader, StaleAlert } from "@/components/supervision";
 import { Alert } from "@/components/ui";
-import { useClusterAudit, useClusterBootstrap, usePolling } from "@/hooks";
+import {
+  useClusterAudit,
+  useClusterBootstrap,
+  usePolling,
+  useUpdates,
+} from "@/hooks";
 import type { MessageKey } from "@/i18n";
 import { useI18n } from "@/i18n/provider";
 import { getClusters } from "@/services/clusters.service";
@@ -104,6 +110,7 @@ export function ConfigurationView() {
     clusters.refresh,
   );
   const retention = useActivityRetention();
+  const updates = useUpdates();
   // Pourquoi stables : la modale les lit dans un effet, qui ne doit pas se relancer à chaque rendu.
   const openConnect = useCallback(() => setConnecting(true), []);
   const closeConnect = useCallback(() => setConnecting(false), []);
@@ -180,6 +187,13 @@ export function ConfigurationView() {
           {t("configuration.retentionUnavailableText")}
         </Alert>
       ) : null}
+      <UpdatesSection
+        status={updates.status}
+        unavailable={updates.unavailable}
+        applying={updates.applying}
+        applyError={updates.applyError}
+        onApply={updates.apply}
+      />
       {connecting ? (
         <ConnectClusterModal
           onClose={closeConnect}

@@ -43,12 +43,16 @@ export interface ResourceChartProps {
 // Couleurs de trait, une par série, prises dans les jetons du thème (listées en entier pour que Tailwind les voie).
 // Pourquoi ne pas compter sur la couleur seule : chaque série porte son nom sur une étiquette au bout de sa courbe.
 // Les étiquettes reprennent ces classes en bordure (stroke), le texte restant en graphite pour le contraste.
+// Pourquoi les teintes de séries et non les couleurs d'état : une courbe orange ou rouge laisserait croire à une alerte.
 export const STROKE_CLASSES = [
-  "stroke-signal-strong",
-  "stroke-info",
-  "stroke-warning",
-  "stroke-critical",
-  "stroke-ok",
+  "stroke-series-1",
+  "stroke-series-2",
+  "stroke-series-3",
+  "stroke-series-4",
+  "stroke-series-5",
+  "stroke-series-6",
+  "stroke-series-7",
+  "stroke-series-8",
 ] as const;
 
 // Remplissage de même couleur que chaque trait, pour la pastille qui relie une ligne de tableau à sa courbe.
@@ -56,11 +60,14 @@ export const STROKE_CLASSES = [
 export const FILL_CLASSES: Readonly<
   Record<(typeof STROKE_CLASSES)[number], string>
 > = {
-  "stroke-signal-strong": "bg-signal-strong",
-  "stroke-info": "bg-info",
-  "stroke-warning": "bg-warning",
-  "stroke-critical": "bg-critical",
-  "stroke-ok": "bg-ok",
+  "stroke-series-1": "bg-series-1",
+  "stroke-series-2": "bg-series-2",
+  "stroke-series-3": "bg-series-3",
+  "stroke-series-4": "bg-series-4",
+  "stroke-series-5": "bg-series-5",
+  "stroke-series-6": "bg-series-6",
+  "stroke-series-7": "bg-series-7",
+  "stroke-series-8": "bg-series-8",
 };
 
 // Étiquette posée au bout d'une courbe : texte et position déjà calculés.

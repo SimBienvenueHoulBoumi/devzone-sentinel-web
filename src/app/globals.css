@@ -6,22 +6,48 @@
  * pour que tout composant reste cohérent et que la charte puisse évoluer en un seul endroit.
  */
 @theme {
-  /* Charte devzone : identité propre, sans rien emprunter aux consoles des fournisseurs. */
-  --color-lagoon: #0f3b3f;
-  --color-mist: #f4f6f5;
+  /* Charte devzone : sarcelle lumineux (identité) et corail (actions), sans rien emprunter aux consoles des
+     fournisseurs. Chaque texte tient le contraste AA sur son fond. */
+  --color-lagoon: #0b3d42;
+  /* Fin du dégradé de la barre du haut. */
+  --color-lagoon-bright: #0e6b68;
+  --color-mist: #f3f7f7;
   --color-paper: #ffffff;
-  --color-graphite: #29312f;
+  --color-graphite: #1f2a2e;
   --color-signal: #12a39a;
-  /* Variante foncée du signal : le signal seul ne tient pas le contraste AA avec du texte blanc. */
-  --color-signal-strong: #0b6f69;
-  --color-muted: #5b6563;
-  --color-line: #d9dedc;
+  /* Variante foncée du signal : le signal seul ne tient pas le contraste AA avec du texte blanc (5,2:1). */
+  --color-signal-strong: #0b7a74;
+  /* Teinte de fond du signal : le signal foncé y garde 4,6:1. */
+  --color-signal-soft: #e6f4f3;
+  /* Accent corail : décoratif ; le corail foncé porte les actions, avec du texte blanc (5,0:1) ;
+     plus orangé que le rouge critique pour qu'une action ne se confonde pas avec une alerte. */
+  --color-coral: #f26b4f;
+  --color-coral-strong: #bd4b14;
+  --color-coral-soft: #fdece8;
+  --color-muted: #5a6b70;
+  --color-line: #dde5e6;
 
   /* États : toujours accompagnés d'une icône et d'un mot, jamais la couleur seule. */
   --color-ok: #2e8540;
   --color-warning: #b8860b;
   --color-critical: #c8372d;
   --color-info: #2d6cdf;
+  /* Fonds teintés des pastilles d'état : le texte reste graphite, l'icône porte la couleur. */
+  --color-ok-soft: #e9f5ec;
+  --color-warning-soft: #fbf3e1;
+  --color-critical-soft: #fcebe9;
+  --color-info-soft: #eaf1fd;
+
+  /* Séries des graphiques : huit teintes dans un ordre fixe, validé pour les daltonismes (écart des voisines) ;
+     distinctes des couleurs d'état, réservées aux états. Les courbes portent aussi leur nom et un tableau. */
+  --color-series-1: #257de0;
+  --color-series-2: #f47230;
+  --color-series-3: #00b894;
+  --color-series-4: #f2a600;
+  --color-series-5: #ee7fac;
+  --color-series-6: #008a17;
+  --color-series-7: #6a4ce2;
+  --color-series-8: #ec4647;
 
   /* Typographie : une seule famille, chargée par next/font (auto-hébergée au build). */
   --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;

@@ -26,7 +26,7 @@ export function BaseServicesPanel({ services }: BaseServicesPanelProps) {
           const view = MODULE_PROGRESS_VIEW[service.progress];
           return (
             <li key={`${service.clusterId}-${service.module}`}>
-              <article className="border-line h-full rounded-md border p-4">
+              <article className="border-line bg-paper hover:border-signal h-full rounded-lg border p-4 transition-[border-color,box-shadow] hover:shadow-md">
                 <div className="flex items-start justify-between gap-2">
                   <h3 className="font-semibold">{service.module}</h3>
                   <StatusBadge level={view.level} label={t(view.key)} />
@@ -43,7 +43,7 @@ export function BaseServicesPanel({ services }: BaseServicesPanelProps) {
                       href={service.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-lagoon focus-visible:outline-signal rounded-sm break-all underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                      className="text-signal-strong focus-visible:outline-signal rounded-sm break-all underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                     >
                       {service.url}
                       {/* Espace en nœud texte explicite, comme LinkCard : sinon perdu dans le nom accessible. */}{" "}

@@ -12,7 +12,7 @@ export interface StatusBadgeProps {
 }
 
 // Pastille d'état : icône, mot et couleur ensemble, pour rester lisible sans distinguer les couleurs.
-// Pourquoi fond blanc et texte graphite : le texte colorié serait trop peu contrasté sur fond clair.
+// Pourquoi un fond teinté et un texte graphite : le texte colorié serait trop peu contrasté sur fond clair.
 export function StatusBadge({
   level,
   label,
@@ -25,7 +25,7 @@ export function StatusBadge({
   return (
     <span
       title={compact ? text : undefined}
-      className={`border-line bg-paper text-graphite inline-flex items-center gap-1.5 rounded-full border text-sm font-medium ${compact ? "p-1" : "px-2.5 py-0.5"}`}
+      className={`text-graphite inline-flex items-center gap-1.5 rounded-full border text-sm font-medium ${meta.badgeClass} ${compact ? "p-1" : "px-2.5 py-0.5"}`}
     >
       <Icon aria-hidden="true" size={16} className={meta.iconClass} />
       {compact ? <span className="sr-only">{text}</span> : text}

@@ -21,6 +21,14 @@ export {
 } from "./use-cluster-bootstrap";
 export { METRICS_REFRESH_INTERVAL_MS, useMetrics } from "./use-metrics";
 export {
+  UPDATES_APPLYING_INTERVAL_MS,
+  UPDATES_NOTICE_INTERVAL_MS,
+  UPDATES_REFRESH_INTERVAL_MS,
+  useUpdateNotice,
+  useUpdates,
+  type UpdatesState,
+} from "./use-updates";
+export {
   EVENT_BUFFER_SIZE,
   mergeEvents,
   useEventStream,

@@ -56,6 +56,45 @@ let bootstrapRequest: Record<string, unknown> | null = null;
 let removalRequest: Record<string, unknown> | null = null;
 // Membres de la plateforme, modifiés par les écritures de la page Membres.
 let memberList = data.members();
+// Versions (GET/POST /api/updates) : en service, et disponibles une fois déposées par le test (/__mock/release).
+const RUNNING = { agent: "v0.30.0", sentinel: "v0.26.0", web: "v0.31.0" };
+let running = { ...RUNNING };
+let release: Partial<typeof RUNNING> = {};
+
+// Vrai si a est une version vX.Y.Z plus récente que b, comme la sentinelle.
+function newer(a: string | undefined, b: string): boolean {
+  const parse = (v: string | undefined) =>
+    /^v\d+\.\d+\.\d+$/.test(v ?? "")
+      ? (v as string).slice(1).split(".").map(Number)
+      : null;
+  const va = parse(a);
+  const vb = parse(b);
+  if (!va || !vb) return false;
+  for (let i = 0; i < 3; i++) {
+    if (va[i] !== vb[i]) return (va[i] ?? 0) > (vb[i] ?? 0);
+  }
+  return false;
+}
+
+function updatesStatus() {
+  const part = (key: keyof typeof RUNNING) => ({
+    current: running[key],
+    available: release[key] ?? "",
+    update: newer(release[key], running[key]),
+  });
+  const agent = part("agent");
+  const agents = [
+    { clusterId: "c1", cluster: "lab-1", connected: true, ...agent },
+  ];
+  const consolePart = part("sentinel");
+  const web = part("web");
+  return {
+    console: consolePart,
+    web,
+    agents,
+    available: consolePart.update || web.update || agent.update,
+  };
+}
 
 function clusterList() {
   const known = scenario.clusterConnected
@@ -124,11 +163,17 @@ async function control(
     bootstrapRequest = null;
     removalRequest = null;
     memberList = data.members();
+    running = { ...RUNNING };
+    release = {};
     return send(res, 200, { ok: true });
   }
   if (path === "/__mock/scenario") {
     scenario = { ...scenario, ...((await readBody(req)) as Partial<Scenario>) };
     return send(res, 200, scenario);
+  }
+  if (path === "/__mock/release") {
+    release = (await readBody(req)) as Partial<typeof RUNNING>;
+    return send(res, 200, release);
   }
   if (path === "/__mock/calls") return send(res, 200, calls);
   if (path === "/__mock/streams") return send(res, 200, { open: streams.size });
@@ -242,6 +287,28 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
         q.get("range") ?? "1h",
       ),
     );
+  }
+  if (path === "/api/updates") {
+    const status = updatesStatus();
+    if (method === "POST") {
+      if (!status.available) return send(res, 409, { error: "no_update" });
+      // Mise à jour simulée : tout passe aussitôt à la version disponible.
+      running = {
+        agent: status.agents[0]?.update
+          ? (release.agent ?? running.agent)
+          : running.agent,
+        sentinel: status.console.update
+          ? (release.sentinel ?? running.sentinel)
+          : running.sentinel,
+        web: status.web.update ? (release.web ?? running.web) : running.web,
+      };
+      return send(res, 202, {
+        agents: status.agents.filter((a) => a.update).length,
+        web: status.web.update,
+        console: status.console.update,
+      });
+    }
+    return send(res, 200, status);
   }
   if (path === "/api/settings") {
     if (method === "PUT") {
