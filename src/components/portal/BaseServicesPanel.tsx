@@ -1,7 +1,10 @@
 "use client";
 
-import { Panel } from "@/components/ui";
-import { MODULE_DESCRIPTIONS } from "@/components/configuration/base-plan";
+import { Panel, StatusBadge } from "@/components/ui";
+import {
+  MODULE_DESCRIPTIONS,
+  MODULE_PROGRESS_VIEW,
+} from "@/components/configuration/base-plan";
 import { useI18n } from "@/i18n/provider";
 import type { BaseService } from "@/models";
 
@@ -10,7 +13,8 @@ export interface BaseServicesPanelProps {
   services: BaseService[];
 }
 
-// Panneau des services du socle : un module opérationnel par carte, avec son cluster et son point d'entrée interne.
+// Panneau des services du socle : un module par carte, avec son état, son cluster et son adresse : le lien https
+// rapporté par l'agent, sinon l'adresse interne au cluster.
 export function BaseServicesPanel({ services }: BaseServicesPanelProps) {
   const { t } = useI18n();
   return (
@@ -19,10 +23,14 @@ export function BaseServicesPanel({ services }: BaseServicesPanelProps) {
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {services.map((service) => {
           const description = MODULE_DESCRIPTIONS[service.module];
+          const view = MODULE_PROGRESS_VIEW[service.progress];
           return (
             <li key={`${service.clusterId}-${service.module}`}>
               <article className="border-line h-full rounded-md border p-4">
-                <h3 className="font-semibold">{service.module}</h3>
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="font-semibold">{service.module}</h3>
+                  <StatusBadge level={view.level} label={t(view.key)} />
+                </div>
                 <p className="text-muted text-xs">
                   {t("services.base.cluster", { name: service.clusterName })}
                 </p>
@@ -30,7 +38,18 @@ export function BaseServicesPanel({ services }: BaseServicesPanelProps) {
                   <p className="text-muted mt-1 text-sm">{t(description)}</p>
                 ) : null}
                 <p className="mt-2 text-sm">
-                  {service.entry ? (
+                  {service.url ? (
+                    <a
+                      href={service.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-lagoon focus-visible:outline-signal rounded-sm break-all underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                    >
+                      {service.url}
+                      {/* Espace en nœud texte explicite, comme LinkCard : sinon perdu dans le nom accessible. */}{" "}
+                      <span className="sr-only">{t("common.newTab")}</span>
+                    </a>
+                  ) : service.entry ? (
                     <code>{service.entry}</code>
                   ) : (
                     <span className="text-muted">

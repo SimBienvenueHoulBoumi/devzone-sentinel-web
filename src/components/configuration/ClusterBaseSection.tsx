@@ -10,7 +10,6 @@ import {
   EmptyState,
   StatusBadge,
 } from "@/components/ui";
-import type { StatusLevel } from "@/components/ui/tones";
 import type { MessageKey } from "@/i18n";
 import { useI18n } from "@/i18n/provider";
 import type {
@@ -38,22 +37,11 @@ import {
   needsIssuer,
   withDependencies,
   withoutDependents,
-  type ModuleProgress,
+  MODULE_PROGRESS_VIEW,
 } from "./base-plan";
 
 // Modules proposés par défaut sur un cluster neuf : l'entrée HTTP et les certificats, socle de tout le reste.
 const DEFAULT_MODULES = ["traefik", "cert-manager"];
-
-// Avancement d'un module : pastille et libellé.
-const PROGRESS_VIEW: Record<
-  ModuleProgress,
-  { level: StatusLevel; key: MessageKey }
-> = {
-  waiting: { level: "unknown", key: "base.progress.waiting" },
-  syncing: { level: "info", key: "base.progress.syncing" },
-  healthy: { level: "ok", key: "base.progress.healthy" },
-  degraded: { level: "critical", key: "base.progress.degraded" },
-};
 
 // Refus de l'agent, expliqués à l'utilisateur.
 const REFUSALS: Record<BootstrapRefusal, MessageKey> = {
@@ -145,7 +133,7 @@ function ModuleProgressList({
     >
       {base.modules.map((entry) => {
         const progress = moduleProgress(entry);
-        const view = PROGRESS_VIEW[progress];
+        const view = MODULE_PROGRESS_VIEW[progress];
         // Pourquoi seulement en échec ou en cours : un module sain ou en attente n'a pas de cause à montrer.
         const cause =
           entry.message && (progress === "degraded" || progress === "syncing")

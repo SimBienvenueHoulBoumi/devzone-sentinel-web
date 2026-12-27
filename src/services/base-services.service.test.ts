@@ -5,7 +5,7 @@ import { filterBaseServices, toBaseServices } from "./base-services.service";
 function cluster(
   name: string,
   status: Cluster["status"],
-  modules: { name: string; sync?: string; health?: string }[],
+  modules: { name: string; sync?: string; health?: string; url?: string }[],
 ): Cluster {
   return {
     id: `id-${name}`,
@@ -20,10 +20,15 @@ function cluster(
 }
 
 describe("base-services.service", () => {
-  it("keeps the operational modules of connected clusters with their entry point", () => {
+  it("lists the modules of connected clusters with their state, address and entry point", () => {
     const services = toBaseServices([
       cluster("lab-2", "connected", [
-        { name: "harbor", sync: "Synced", health: "Healthy" },
+        {
+          name: "harbor",
+          sync: "Synced",
+          health: "Healthy",
+          url: "https://harbor.example.org/",
+        },
         { name: "kyverno", sync: "Synced", health: "Healthy" },
         { name: "traefik", sync: "OutOfSync", health: "Progressing" },
       ]),
@@ -40,24 +45,38 @@ describe("base-services.service", () => {
         clusterId: "id-lab-1",
         clusterName: "lab-1",
         module: "traefik",
+        progress: "healthy",
+        url: undefined,
         entry: "http://traefik.traefik.svc",
       },
       {
         clusterId: "id-lab-2",
         clusterName: "lab-2",
         module: "harbor",
+        progress: "healthy",
+        url: "https://harbor.example.org/",
         entry: "http://harbor.harbor.svc",
       },
       {
         clusterId: "id-lab-2",
         clusterName: "lab-2",
         module: "kyverno",
+        progress: "healthy",
+        url: undefined,
         entry: undefined,
+      },
+      {
+        clusterId: "id-lab-2",
+        clusterName: "lab-2",
+        module: "traefik",
+        progress: "syncing",
+        url: undefined,
+        entry: "http://traefik.traefik.svc",
       },
     ]);
   });
 
-  it("keeps modules installed outside devzone when they are healthy", () => {
+  it("shows modules installed outside devzone with their state", () => {
     const services = toBaseServices([
       cluster("mac", "connected", [
         { name: "traefik", sync: "External", health: "Healthy" },
@@ -65,7 +84,10 @@ describe("base-services.service", () => {
       ]),
     ]);
 
-    expect(services.map((s) => s.module)).toEqual(["traefik"]);
+    expect(services.map((s) => [s.module, s.progress])).toEqual([
+      ["traefik", "healthy"],
+      ["zitadel", "degraded"],
+    ]);
   });
 
   it("filters by module or cluster name", () => {

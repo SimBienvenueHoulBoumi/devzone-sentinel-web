@@ -1,10 +1,10 @@
 import type { MessageKey, Translator } from "@/i18n";
-import {
-  type BaseModule,
-  type BaseModuleStatus,
-  type ClusterBase,
-  type ClusterProfile,
-  isOperational,
+import type { StatusLevel } from "@/components/ui/tones";
+import type {
+  BaseModule,
+  ClusterBase,
+  ClusterProfile,
+  ModuleProgress,
 } from "@/models";
 
 // Commande d'accord, lancée par le propriétaire du cluster depuis une machine qui y a accès.
@@ -160,25 +160,18 @@ export function formatMemory(
     : t("base.units.mib", { value: number.format(Math.round(bytes / MIB)) });
 }
 
-// Avancement d'un module tel que la console le montre.
-export type ModuleProgress = "waiting" | "syncing" | "healthy" | "degraded";
+export { moduleProgress, type ModuleProgress } from "@/models";
 
-// Traduit la synchronisation et la santé Argo CD d'un module en avancement.
-// Pourquoi « waiting » sans statut : l'Application n'existe pas encore, Argo CD n'a rien à rapporter.
-export function moduleProgress(
-  status: BaseModuleStatus | undefined,
-): ModuleProgress {
-  if (!status || (!status.sync && !status.health)) {
-    return "waiting";
-  }
-  if (status.health === "Degraded" || status.health === "Missing") {
-    return "degraded";
-  }
-  if (isOperational(status)) {
-    return "healthy";
-  }
-  return "syncing";
-}
+// Avancement d'un module : pastille et libellé, communs au tiroir du cluster et à la page Services.
+export const MODULE_PROGRESS_VIEW: Record<
+  ModuleProgress,
+  { level: StatusLevel; key: MessageKey }
+> = {
+  waiting: { level: "unknown", key: "base.progress.waiting" },
+  syncing: { level: "info", key: "base.progress.syncing" },
+  healthy: { level: "ok", key: "base.progress.healthy" },
+  degraded: { level: "critical", key: "base.progress.degraded" },
+};
 
 // Étape du socle sur le cluster : accord absent, prêt à installer, installation en cours, terminé ou échoué.
 export type BaseStage = "notAllowed" | "ready" | "running" | "done" | "failed";

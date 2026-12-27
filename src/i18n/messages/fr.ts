@@ -402,7 +402,7 @@ export const fr = {
     ungrouped: "Autres",
     base: {
       title: "Services du socle",
-      text: "Modules du socle opérationnels sur les clusters connectés. Les adresses sont joignables depuis l'intérieur du cluster.",
+      text: "Modules du socle des clusters connectés, avec leur état. Un lien ouvre le service ; une adresse en code n'est joignable que depuis l'intérieur du cluster.",
       cluster: "Cluster {name}",
       noEntry: "Contrôleur interne, sans point d'entrée",
     },

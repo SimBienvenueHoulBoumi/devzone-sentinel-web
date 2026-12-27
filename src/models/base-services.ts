@@ -1,8 +1,13 @@
-// Service du socle prêt à l'emploi sur un cluster connecté, pour la page Services.
+import type { ModuleProgress } from "./bootstrap";
+
+// Service du socle d'un cluster connecté, pour la page Services.
 export interface BaseService {
   clusterId: string;
   clusterName: string;
   module: string;
+  progress: ModuleProgress;
+  // Adresse publique (https) rapportée par l'agent ; absente pour un module sans Ingress.
+  url?: string;
   // Adresse interne au cluster ; absente pour un contrôleur sans point d'entrée.
   entry?: string;
 }

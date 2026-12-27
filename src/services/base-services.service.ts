@@ -2,11 +2,11 @@ import {
   BASE_ENTRY_POINTS,
   type BaseService,
   type Cluster,
-  isOperational,
+  moduleProgress,
 } from "@/models";
 import { createServerApiClient } from "@/services/http/server";
 
-// Garde les modules opérationnels (synchronisés et sains) des clusters connectés, triés par cluster puis module.
+// Modules du socle des clusters connectés, avec leur avancement et leur adresse, triés par cluster puis module.
 export function toBaseServices(clusters: Cluster[]): BaseService[] {
   const out: BaseService[] = [];
   for (const cluster of clusters) {
@@ -14,14 +14,13 @@ export function toBaseServices(clusters: Cluster[]): BaseService[] {
       continue;
     }
     for (const status of cluster.base?.modules ?? []) {
-      // Même règle que l'état « Opérationnel » du tiroir (isOperational).
-      if (!isOperational(status)) {
-        continue;
-      }
+      // Même avancement que le tiroir du cluster (moduleProgress).
       out.push({
         clusterId: cluster.id,
         clusterName: cluster.name,
         module: status.name,
+        progress: moduleProgress(status),
+        url: status.url,
         entry: BASE_ENTRY_POINTS[status.name],
       });
     }

@@ -47,7 +47,13 @@ export class MockApi {
     allowed?: boolean;
     phase?: string;
     error?: string;
-    modules?: { name: string; sync?: string; health?: string }[];
+    modules?: {
+      name: string;
+      sync?: string;
+      health?: string;
+      message?: string;
+      url?: string;
+    }[];
   }) {
     await this.request.post(`${MOCK_URL}/__mock/base`, { data: change });
   }

@@ -45,7 +45,7 @@ test("the top bar search filters the services", async ({ page }) => {
   await expect(cards.first()).toContainText("Harbor");
 });
 
-test("operational base modules of connected clusters are listed", async ({
+test("every base module of connected clusters shows its state and address", async ({
   page,
   mock,
 }) => {
@@ -53,15 +53,24 @@ test("operational base modules of connected clusters are listed", async ({
     allowed: true,
     phase: "done",
     modules: [
-      { name: "harbor", sync: "Synced", health: "Healthy" },
+      {
+        name: "harbor",
+        sync: "Synced",
+        health: "Healthy",
+        url: "https://harbor.example.org/",
+      },
       { name: "kyverno", sync: "Synced", health: "Healthy" },
       { name: "traefik", sync: "OutOfSync", health: "Progressing" },
     ],
   });
   await page.goto("/services");
   const base = page.getByRole("region", { name: t("services.base.title") });
-  await expect(base.getByRole("article")).toHaveCount(2);
-  await expect(base).toContainText("http://harbor.harbor.svc");
+  await expect(base.getByRole("article")).toHaveCount(3);
+  const link = base.getByRole("link", { name: /harbor\.example\.org/ });
+  await expect(link).toHaveAttribute("href", "https://harbor.example.org/");
+  await expect(link).toHaveAttribute("target", "_blank");
   await expect(base).toContainText(t("services.base.noEntry"));
-  await expect(base).not.toContainText("traefik");
+  await expect(base).toContainText("http://traefik.traefik.svc");
+  await expect(base).toContainText(t("base.progress.healthy"));
+  await expect(base).toContainText(t("base.progress.syncing"));
 });

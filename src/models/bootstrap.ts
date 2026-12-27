@@ -20,6 +20,8 @@ export interface BaseModuleStatus {
   health?: string;
   // Cause rapportée par l'agent pour un module qui n'est pas sain (texte d'Argo CD, non traduit).
   message?: string;
+  // Adresse publique (https) tirée de l'Ingress du module par Argo CD ; absente sans Ingress.
+  url?: string;
 }
 
 // Synchronisation rapportée par l'agent pour un module déjà installé hors devzone (sans Application Argo CD).
@@ -31,6 +33,26 @@ export function isOperational(status: BaseModuleStatus): boolean {
     status.health === "Healthy" &&
     (status.sync === "Synced" || status.sync === SYNC_EXTERNAL)
   );
+}
+
+// Avancement d'un module tel que la console le montre.
+export type ModuleProgress = "waiting" | "syncing" | "healthy" | "degraded";
+
+// Traduit la synchronisation et la santé Argo CD d'un module en avancement.
+// Pourquoi « waiting » sans statut : l'Application n'existe pas encore, Argo CD n'a rien à rapporter.
+export function moduleProgress(
+  status: BaseModuleStatus | undefined,
+): ModuleProgress {
+  if (!status || (!status.sync && !status.health)) {
+    return "waiting";
+  }
+  if (status.health === "Degraded" || status.health === "Missing") {
+    return "degraded";
+  }
+  if (isOperational(status)) {
+    return "healthy";
+  }
+  return "syncing";
 }
 
 // État du socle rapporté dans chaque battement de l'agent (GET /api/clusters, champ base).

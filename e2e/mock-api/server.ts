@@ -43,7 +43,13 @@ interface BaseState {
   allowed: boolean;
   phase?: string;
   error?: string;
-  modules: { name: string; sync?: string; health?: string }[];
+  modules: {
+    name: string;
+    sync?: string;
+    health?: string;
+    message?: string;
+    url?: string;
+  }[];
 }
 let base: BaseState = { allowed: false, modules: [] };
 let bootstrapRequest: Record<string, unknown> | null = null;
