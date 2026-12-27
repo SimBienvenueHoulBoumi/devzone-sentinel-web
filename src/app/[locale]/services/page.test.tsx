@@ -81,9 +81,23 @@ describe("ServicesPage", () => {
         clusterId: "c1",
         clusterName: "lab-1",
         module: "harbor",
+        progress: "healthy",
+        url: "https://harbor.example.org/",
         entry: "http://harbor.harbor.svc",
       },
-      { clusterId: "c1", clusterName: "lab-1", module: "kyverno" },
+      {
+        clusterId: "c1",
+        clusterName: "lab-1",
+        module: "traefik",
+        progress: "syncing",
+        entry: "http://traefik.traefik.svc",
+      },
+      {
+        clusterId: "c1",
+        clusterName: "lab-1",
+        module: "kyverno",
+        progress: "degraded",
+      },
     ]);
 
     await renderServices();
@@ -92,11 +106,22 @@ describe("ServicesPage", () => {
       name: t("services.base.title"),
     });
     expect(panel).toBeDefined();
-    expect(screen.getByText("http://harbor.harbor.svc")).toBeDefined();
+    // The public address wins over the internal one and opens in a new tab.
+    const link = screen.getByRole("link", {
+      name: `https://harbor.example.org/ ${t("common.newTab")}`,
+    });
+    expect(link.getAttribute("href")).toBe("https://harbor.example.org/");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(screen.queryByText("http://harbor.harbor.svc")).toBeNull();
+    expect(screen.getByText("http://traefik.traefik.svc")).toBeDefined();
     expect(screen.getByText(t("services.base.noEntry"))).toBeDefined();
+    // Every module shows its state, the same badge as the cluster drawer.
+    expect(screen.getByText(t("base.progress.healthy"))).toBeDefined();
+    expect(screen.getByText(t("base.progress.syncing"))).toBeDefined();
+    expect(screen.getByText(t("base.progress.degraded"))).toBeDefined();
     expect(
       screen.getAllByText(t("services.base.cluster", { name: "lab-1" })),
-    ).toHaveLength(2);
+    ).toHaveLength(3);
   });
 
   it("keeps the links when the base services fail", async () => {
