@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 // Sélecteur des éléments atteignables au clavier, utilisé pour piéger le focus dans la boîte.
 const FOCUSABLE_SELECTOR = [
@@ -98,7 +99,8 @@ export function Dialog({
     };
   }, [open]);
 
-  if (!open) {
+  // Pourquoi « document » : une boîte ne s'ouvre qu'après une action, donc jamais au rendu serveur.
+  if (!open || typeof document === "undefined") {
     return null;
   }
 
@@ -111,7 +113,9 @@ export function Dialog({
       ? "max-h-[90vh] w-full max-w-lg rounded-lg motion-safe:animate-dialog-in"
       : "h-full w-full max-w-md";
 
-  return (
+  // Pourquoi un portail vers body : rendue dans un panneau, la boîte resterait prise dans sa couche et passerait
+  // sous la barre du haut quand ce panneau monte au premier plan (survol).
+  return createPortal(
     <div className={`fixed inset-0 z-50 flex ${placement}`}>
       {/* Le fond est décoratif : il ne reçoit pas le focus et n'est pas annoncé. */}
       <div aria-hidden="true" className="bg-graphite/60 absolute inset-0" />
@@ -138,6 +142,7 @@ export function Dialog({
         </div>
         <div className="flex-1 overflow-y-auto px-6 py-4">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

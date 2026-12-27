@@ -76,5 +76,7 @@ describe("buildResourceRows", () => {
     const rows = buildResourceRows(cpu, memory);
 
     expect(rows[0].colorClass).not.toBe(rows[1].colorClass);
+    // A fill class: a stroke class would paint nothing on the dot of the table.
+    expect(rows[0].colorClass).toMatch(/^bg-/);
   });
 });
