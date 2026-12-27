@@ -80,7 +80,7 @@ test("a member is invited after the form is validated", async ({
     email: "grace@devzone.internal",
     givenName: "Grace",
     familyName: "Hopper",
-    roles: ["portail", "argocd-lecture"],
+    roles: ["portal", "argocd-read"],
   });
 });
 

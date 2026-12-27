@@ -171,14 +171,14 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
   const body = method === "GET" ? undefined : await readBody(req);
   calls.push({ method, path, groups, body });
 
-  const portal = groups.includes("portail") || groups.includes("superadmin");
+  const portal = groups.includes("portal") || groups.includes("superadmin");
   const supervise = groups.includes("superadmin");
 
   // /api/me répond toujours 200, même sans groupe (comme l'API réelle).
   if (path === "/api/me") {
     return send(res, 200, {
       groups,
-      canPortal: groups.includes("portail"),
+      canPortal: groups.includes("portal"),
       canSupervise: supervise,
     });
   }

@@ -4,7 +4,7 @@ import { t } from "@/i18n/testing";
 import { InviteMemberForm } from "./InviteMemberForm";
 
 const ROLES = [
-  { key: "portail", displayName: "Service portal" },
+  { key: "portal", displayName: "Service portal" },
   { key: "superadmin", displayName: "Superadmin" },
 ];
 
@@ -51,7 +51,7 @@ describe("InviteMemberForm", () => {
       email: "ada@example.org",
       givenName: "Ada",
       familyName: "Lovelace",
-      roles: ["portail", "superadmin"],
+      roles: ["portal", "superadmin"],
     });
   });
 });

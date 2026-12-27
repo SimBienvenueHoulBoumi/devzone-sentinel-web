@@ -36,7 +36,7 @@ describe("members service", () => {
         email: " ada@example.org ",
         givenName: " Ada ",
         familyName: "Lovelace ",
-        roles: ["portail"],
+        roles: ["portal"],
       },
       fakeApi({ post }),
     );
@@ -44,7 +44,7 @@ describe("members service", () => {
       email: "ada@example.org",
       givenName: "Ada",
       familyName: "Lovelace",
-      roles: ["portail"],
+      roles: ["portal"],
     });
   });
 

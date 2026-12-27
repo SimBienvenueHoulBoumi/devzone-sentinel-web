@@ -8,7 +8,7 @@ describe("validateInvitation", () => {
         email: "ada@example.org",
         givenName: "Ada",
         familyName: "Lovelace",
-        roles: ["portail"],
+        roles: ["portal"],
       }),
     ).toEqual({});
   });
@@ -32,8 +32,8 @@ describe("validateInvitation", () => {
 
 describe("roleLabel", () => {
   it("uses the directory label, else the key", () => {
-    const roles = [{ key: "portail", displayName: "Service portal" }];
-    expect(roleLabel(roles, "portail")).toBe("Service portal");
+    const roles = [{ key: "portal", displayName: "Service portal" }];
+    expect(roleLabel(roles, "portal")).toBe("Service portal");
     expect(roleLabel(roles, "nexus")).toBe("nexus");
   });
 });

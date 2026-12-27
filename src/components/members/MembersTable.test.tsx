@@ -11,7 +11,7 @@ import type { Member } from "@/models";
 import { MembersTable } from "./MembersTable";
 
 const ROLES = [
-  { key: "portail", displayName: "Service portal" },
+  { key: "portal", displayName: "Service portal" },
   { key: "superadmin", displayName: "Superadmin" },
 ];
 
@@ -21,7 +21,7 @@ function member(id: string, name: string, state: Member["state"]): Member {
     userName: id,
     email: `${id}@example.org`,
     displayName: name,
-    roles: ["portail"],
+    roles: ["portal"],
     state,
   };
 }

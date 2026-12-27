@@ -14,7 +14,7 @@ import {
 import { RoleChecklist } from "./RoleChecklist";
 
 // Rôle coché par défaut : l'accès au portail des services, le plus courant.
-export const DEFAULT_INVITATION_ROLE = "portail";
+export const DEFAULT_INVITATION_ROLE = "portal";
 
 // Props : rôles proposés, envoi en cours, erreurs renvoyées par l'API, envoi et annulation.
 export interface InviteMemberFormProps {

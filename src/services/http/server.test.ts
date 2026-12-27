@@ -20,7 +20,7 @@ describe("createServerApiClient", () => {
     process.env.SENTINEL_API_URL = "http://sentinel:8080";
     delete process.env.GROUPS_HEADER;
     headersMock.mockResolvedValue(
-      new Headers({ "X-Auth-Request-Groups": "portail" }),
+      new Headers({ "X-Auth-Request-Groups": "portal" }),
     );
     vi.stubGlobal(
       "fetch",
@@ -51,7 +51,7 @@ describe("createServerApiClient", () => {
     const fetchMock = vi.mocked(fetch);
     expect(fetchMock.mock.calls[0][0]).toBe("http://sentinel:8080/api/me");
     expect((fetchMock.mock.calls[0][1] as RequestInit).headers).toEqual({
-      "X-Auth-Request-Groups": "portail",
+      "X-Auth-Request-Groups": "portal",
     });
   });
 

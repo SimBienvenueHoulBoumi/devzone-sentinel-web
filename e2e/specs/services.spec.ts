@@ -2,7 +2,7 @@
 import { expect, test } from "../support/fixtures.ts";
 import { t } from "../support/i18n.ts";
 
-test.use({ role: "portail" });
+test.use({ role: "portal" });
 
 test("services are grouped by category", async ({ page }) => {
   await page.goto("/services");
