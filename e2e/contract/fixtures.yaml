@@ -1,0 +1,90 @@
+# Cluster des tests de contrat : données fixes, comme e2e/mock-api/data.ts pour le faux serveur.
+# - contract-node : nœud simulé par kwok (pods aussitôt prêts) ; checkout/web y est sain.
+# - checkout/cart : son pod est passé en CrashLoopBackOff par start-sentinel.sh (kwok ne force que l'état prêt).
+# - devzone-sentinel : namespace de la console, comme en production (registre, versions proposées, déploiements).
+apiVersion: v1
+kind: Node
+metadata:
+  name: contract-node
+  annotations:
+    kwok.x-k8s.io/node: fake
+  labels:
+    kubernetes.io/hostname: contract-node
+    kubernetes.io/arch: arm64
+    kubernetes.io/os: linux
+    type: kwok
+status:
+  allocatable: { cpu: "4", memory: 8Gi, pods: "110" }
+  capacity: { cpu: "4", memory: 8Gi, pods: "110" }
+---
+apiVersion: v1
+kind: Namespace
+metadata: { name: checkout }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: web, namespace: checkout }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: web } }
+  template:
+    metadata: { labels: { app: web } }
+    spec:
+      nodeName: contract-node
+      containers: [{ name: web, image: registry.example/web:1.0.0 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: cart, namespace: checkout }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: cart } }
+  template:
+    metadata: { labels: { app: cart } }
+    spec:
+      nodeName: contract-node
+      containers: [{ name: cart, image: registry.example/cart:1.0.0 }]
+---
+apiVersion: v1
+kind: Namespace
+metadata: { name: devzone-sentinel }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: sentinel-clusters, namespace: devzone-sentinel }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: devzone-release, namespace: devzone-sentinel }
+data: { agent: v0.30.0, sentinel: v0.27.0, web: v0.40.0 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: sentinel, namespace: devzone-sentinel }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: sentinel } }
+  template:
+    metadata: { labels: { app: sentinel } }
+    spec:
+      nodeName: contract-node
+      containers:
+        [{ name: sentinel, image: ghcr.io/example/devzone-sentinel:v0.26.0 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: sentinel-web, namespace: devzone-sentinel }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: sentinel-web } }
+  template:
+    metadata: { labels: { app: sentinel-web } }
+    spec:
+      nodeName: contract-node
+      containers:
+        [
+          {
+            name: sentinel-web,
+            image: ghcr.io/example/devzone-sentinel-web:v0.40.0,
+          },
+        ]

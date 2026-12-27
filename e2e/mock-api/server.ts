@@ -98,7 +98,7 @@ function updatesStatus() {
 
 function clusterList() {
   const known = scenario.clusterConnected
-    ? data.clusters().map((c) => ({ ...c, base }))
+    ? data.clusters().map((c) => ({ ...c, agentVersion: running.agent, base }))
     : [];
   return [
     ...known,
@@ -114,6 +114,7 @@ function clusterList() {
           status: seen ? "connected" : "pending",
           lastSeen: seen ? new Date().toISOString() : null,
           kubeVersion: inventory ? "v1.34.1" : "",
+          agentVersion: inventory ? running.agent : "",
           nodes: inventory ? [{ name: `${r.name}-node`, ready: true }] : [],
           // Premier inventaire reçu : profil détecté et socle rapporté, comme lab-1 (parcours complet).
           ...(inventory ? { profile: data.clusters()[0].profile, base } : {}),
@@ -324,7 +325,14 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       }
       retentionDays = days;
     }
-    return send(res, 200, { activity: { retentionDays } });
+    // Même forme que la sentinelle (vérifiée par les tests de contrat) ; la console ne lit que activity.
+    return send(res, 200, {
+      gitops: { url: "", branch: "main", project: "" },
+      registry: { url: "https://harbor.devzone.internal", project: "" },
+      repair: { mode: "dry-run" },
+      activity: { retentionDays },
+      secrets: { gitlabToken: { present: false, expiresAt: null } },
+    });
   }
   if (path === "/api/clusters/registrations" && method === "POST") {
     const request = body as {

@@ -12,6 +12,11 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["**/*.ts", "../playwright.config.ts", "../src/i18n/**/*.ts"],
+  "include": [
+    "**/*.ts",
+    "../playwright.config.ts",
+    "../playwright.contract.config.ts",
+    "../src/i18n/**/*.ts"
+  ],
   "exclude": ["../src/i18n/**/*.test.ts"]
 }
