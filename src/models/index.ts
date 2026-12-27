@@ -127,7 +127,10 @@ export type EventKind =
   | "app_unhealthy"
   | "app_recovered"
   | "repair"
-  | "info";
+  | "info"
+  | "deployment"
+  | "settings"
+  | "cluster";
 
 // Gravité d'un événement : toujours affichée par un mot et une icône, jamais par la couleur seule.
 export type EventSeverity = "info" | "warning" | "critical";

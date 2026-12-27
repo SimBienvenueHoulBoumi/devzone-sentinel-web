@@ -2,8 +2,7 @@ import type { StatusLevel } from "@/components/ui";
 import type { MessageKey } from "@/i18n";
 import type { EventKind, EventSeverity, PlatformEventRecord } from "@/models";
 
-// Libellés français des genres d'événements, affichés à côté du message.
-// Pourquoi une table : chaque genre a un seul libellé, et un genre inconnu retombe sur « Information » sans casser l'affichage.
+// Libellé de chaque genre d'événement de l'API (docs/api.md de devzone-sentinel), affiché à côté du message.
 export const KIND_LABELS: Record<EventKind, MessageKey> = {
   saturation_start: "events.kinds.saturation_start",
   saturation_end: "events.kinds.saturation_end",
@@ -11,7 +10,19 @@ export const KIND_LABELS: Record<EventKind, MessageKey> = {
   app_recovered: "events.kinds.app_recovered",
   repair: "events.kinds.repair",
   info: "events.kinds.info",
+  deployment: "events.kinds.deployment",
+  settings: "events.kinds.settings",
+  cluster: "events.kinds.cluster",
 };
+
+// Libellé d'un genre ; un genre qu'une console plus récente émettrait retombe sur « Événement » au lieu de casser
+// la page.
+export function kindLabel(kind: string): MessageKey {
+  return (
+    (KIND_LABELS as Partial<Record<string, MessageKey>>)[kind] ??
+    "events.kinds.unknown"
+  );
+}
 
 // Niveau d'état correspondant à chaque gravité ; la pastille affiche l'icône et le mot de ce niveau.
 // Pourquoi ce lien : la gravité de l'API et le niveau du kit ne portent pas les mêmes noms.
@@ -20,6 +31,13 @@ export const SEVERITY_LEVEL: Record<EventSeverity, StatusLevel> = {
   warning: "warning",
   critical: "critical",
 };
+
+// Niveau d'une gravité ; une gravité inconnue s'affiche comme une information.
+export function severityLevel(severity: string): StatusLevel {
+  return (
+    (SEVERITY_LEVEL as Partial<Record<string, StatusLevel>>)[severity] ?? "info"
+  );
+}
 
 // Sujets d'une saturation encore ouverte : un début sans fin correspondante pour le même sujet.
 // Pourquoi parcourir par identifiant croissant : la dernière occurrence décide de l'état, dans l'ordre réel des événements.

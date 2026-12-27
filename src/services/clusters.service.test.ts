@@ -111,3 +111,25 @@ describe("getClusters", () => {
     expect(get).toHaveBeenCalledWith("/api/clusters");
   });
 });
+
+describe("getClusters", () => {
+  it("keeps the registered clusters only, not the current cluster of a superadmin", async () => {
+    // Real shape of GET /api/clusters for a superadmin: the current cluster comes first, without id nor status.
+    const api = fakeApi({
+      get: vi.fn().mockResolvedValue([
+        { name: "devzone", version: "v1.33.1", connected: true, nodes: [] },
+        {
+          id: "7e01",
+          name: "devzone",
+          environment: "dev",
+          status: "connected",
+          lastSeen: "2026-12-27T15:37:07Z",
+          kubeVersion: "v1.33.1",
+          nodes: [],
+        },
+      ]),
+    });
+    const clusters = await getClusters(api);
+    expect(clusters.map((c) => c.id)).toEqual(["7e01"]);
+  });
+});

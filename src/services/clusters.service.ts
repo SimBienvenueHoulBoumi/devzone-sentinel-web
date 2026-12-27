@@ -56,9 +56,21 @@ export async function createRegistration(
   return toClusterRegistration(response);
 }
 
-// Lit la liste des clusters (GET /api/clusters) : état, dernier contact et version.
+// Garde les clusters enregistrés. Pourquoi : pour un superadmin, la liste commence par le cluster courant de la
+// console, d'une autre forme (sans id ni état, docs/api.md de devzone-sentinel).
+export function registeredClusters(entries: unknown[]): Cluster[] {
+  return entries.filter(
+    (entry): entry is Cluster =>
+      typeof entry === "object" &&
+      entry !== null &&
+      typeof (entry as Cluster).id === "string" &&
+      typeof (entry as Cluster).status === "string",
+  );
+}
+
+// Lit la liste des clusters enregistrés (GET /api/clusters) : état, dernier contact et version.
 export async function getClusters(
   api: ApiClient = createBrowserApiClient(),
 ): Promise<Cluster[]> {
-  return api.get<Cluster[]>("/api/clusters");
+  return registeredClusters(await api.get<unknown[]>("/api/clusters"));
 }
