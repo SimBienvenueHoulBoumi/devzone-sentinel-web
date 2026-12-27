@@ -84,6 +84,9 @@ test("events of the console and of the cluster registry are listed", async ({
     ["e11", "deployment"],
     ["e12", "settings"],
     ["e13", "upcoming_kind"],
+    ["e14", "oom_kill"],
+    ["e15", "eviction"],
+    ["e16", "node_pressure_start"],
   ]) {
     await mock.pushEvent({
       id,
@@ -100,4 +103,7 @@ test("events of the console and of the cluster registry are listed", async ({
   await expect(list).toContainText(t("events.kinds.deployment"));
   await expect(list).toContainText(t("events.kinds.settings"));
   await expect(list).toContainText(t("events.kinds.unknown"));
+  await expect(list).toContainText(t("events.kinds.oom_kill"));
+  await expect(list).toContainText(t("events.kinds.eviction"));
+  await expect(list).toContainText(t("events.kinds.node_pressure_start"));
 });

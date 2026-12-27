@@ -13,6 +13,10 @@ describe("event-format", () => {
       "deployment",
       "settings",
       "cluster",
+      "node_pressure_start",
+      "node_pressure_end",
+      "oom_kill",
+      "eviction",
     ]) {
       expect(kindLabel(kind)).toBe(`events.kinds.${kind}`);
     }

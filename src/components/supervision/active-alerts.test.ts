@@ -26,6 +26,34 @@ function event(
 }
 
 describe("activeAlerts", () => {
+  it("keeps a node pressure open until its end, one alert per condition", () => {
+    const open = activeAlerts(
+      [
+        event(
+          3,
+          "node_pressure_end",
+          "lab-1/n1/DiskPressure",
+          "2026-12-16T10:20:00Z",
+          "info",
+        ),
+        event(
+          2,
+          "node_pressure_start",
+          "lab-1/n1/DiskPressure",
+          "2026-12-16T10:10:00Z",
+        ),
+        event(
+          1,
+          "node_pressure_start",
+          "lab-1/n1/MemoryPressure",
+          "2026-12-16T10:00:00Z",
+        ),
+      ],
+      5,
+    );
+    expect(open.map((e) => e.subject)).toEqual(["lab-1/n1/MemoryPressure"]);
+  });
+
   it("shows nothing when an error has recovered", () => {
     const alerts = activeAlerts(
       [
