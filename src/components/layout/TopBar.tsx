@@ -29,7 +29,7 @@ export function TopBar({
   const searchId = useId();
 
   return (
-    <header className="bg-lagoon text-paper sticky top-0 z-30 flex h-14 items-center gap-3 px-3 md:px-4">
+    <header className="from-lagoon to-lagoon-bright text-paper sticky top-0 z-30 flex h-14 items-center gap-3 bg-linear-to-r px-3 shadow-md md:px-4">
       {onOpenNav ? (
         <button
           type="button"
@@ -40,7 +40,16 @@ export function TopBar({
           <Menu aria-hidden="true" size={20} />
         </button>
       ) : null}
-      <span className="text-lg font-semibold tracking-tight">devzone</span>
+      <span className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+        {/* Marque décorative : un carré sarcelle marqué d'un point corail. */}
+        <span
+          aria-hidden="true"
+          className="bg-signal relative h-6 w-6 rounded-md shadow-sm"
+        >
+          <span className="bg-coral absolute right-1 bottom-1 h-2 w-2 rounded-full" />
+        </span>
+        devzone
+      </span>
 
       <label htmlFor={scopeId} className="sr-only">
         {t("topbar.scope")}

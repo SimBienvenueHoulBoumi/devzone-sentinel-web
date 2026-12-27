@@ -15,10 +15,11 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children?: ReactNode;
 }
 
-// Classes par variante ; le fond primaire est le signal foncé pour tenir le contraste AA avec du texte blanc.
+// Classes par variante ; le fond primaire est le corail foncé (action) pour tenir le contraste AA avec du texte blanc.
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: "bg-signal-strong text-paper hover:opacity-90",
-  secondary: "border border-line bg-paper text-graphite hover:bg-mist",
+  primary: "bg-coral-strong text-paper shadow-sm hover:opacity-90",
+  secondary:
+    "border border-line bg-paper text-graphite hover:border-signal hover:text-signal-strong",
   danger: "bg-critical text-paper hover:opacity-90",
   ghost: "text-graphite hover:bg-line/50",
 };

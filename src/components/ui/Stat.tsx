@@ -19,7 +19,14 @@ export function Stat({
   critical = false,
 }: StatProps) {
   return (
-    <div className="border-line bg-paper flex flex-col gap-1 rounded-lg border p-4 shadow-sm">
+    <div
+      className={`border-line/80 bg-paper relative flex flex-col gap-1 overflow-hidden rounded-xl border p-4 pt-5 shadow-[0_1px_2px_rgb(11_61_66/0.04),0_6px_20px_rgb(11_61_66/0.06)]`}
+    >
+      {/* Barre d'accent : rouge critique pour une valeur critique, sarcelle sinon. */}
+      <span
+        aria-hidden="true"
+        className={`absolute inset-x-0 top-0 h-1 ${critical ? "bg-critical" : "bg-signal"}`}
+      />
       <p className="text-muted text-sm font-medium">{label}</p>
       <p className="flex items-center gap-2 text-3xl font-semibold tabular-nums">
         {critical ? (
@@ -29,7 +36,9 @@ export function Stat({
             className="text-critical shrink-0"
           />
         ) : null}
-        <span className={critical ? "text-critical" : undefined}>{value}</span>
+        <span className={critical ? "text-critical" : "text-signal-strong"}>
+          {value}
+        </span>
         {srDescription ? (
           <span className="sr-only">{srDescription}</span>
         ) : null}
