@@ -18,6 +18,8 @@ export interface BaseModuleStatus {
   name: string;
   sync?: string;
   health?: string;
+  // Cause rapportée par l'agent pour un module qui n'est pas sain (texte d'Argo CD, non traduit).
+  message?: string;
 }
 
 // Synchronisation rapportée par l'agent pour un module déjà installé hors devzone (sans Application Argo CD).

@@ -229,6 +229,7 @@ export const fr = {
     failed: "Installation échouée",
     failedText:
       "L'agent n'a pas pu installer le socle. Corrigez la cause puis réessayez.",
+    cause: "Cause : {cause}",
     modulesProgress: "Avancement des modules",
     progress: {
       waiting: "En attente",

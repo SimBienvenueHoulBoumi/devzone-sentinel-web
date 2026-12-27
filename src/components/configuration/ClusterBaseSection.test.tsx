@@ -153,6 +153,42 @@ describe("ClusterBaseSection", () => {
     ).toBeNull();
   });
 
+  it("shows the waiting modules and why a module fails", () => {
+    render(
+      <ClusterBaseSection
+        {...props({
+          cluster: cluster({
+            base: {
+              allowed: true,
+              phase: "applying",
+              modules: [
+                { name: "gitlab", sync: "Synced", health: "Healthy" },
+                {
+                  name: "nexus",
+                  sync: "Synced",
+                  health: "Degraded",
+                  message: "Job/devzone-nexus-nexus3-config-1: backoff limit",
+                },
+                { name: "sso" },
+              ],
+            },
+          }),
+        })}
+      />,
+    );
+    const list = screen.getByRole("list", { name: t("base.modulesProgress") });
+    expect(within(list).getByText(t("base.progress.degraded"))).toBeTruthy();
+    expect(within(list).getByText(t("base.progress.waiting"))).toBeTruthy();
+    expect(
+      within(list).getByText(
+        t("base.cause", {
+          cause: "Job/devzone-nexus-nexus3-config-1: backoff limit",
+        }),
+      ),
+    ).toBeTruthy();
+    expect(within(list).getAllByText(/^Cause/)).toHaveLength(1);
+  });
+
   it("shows the failure and offers a retry", () => {
     render(
       <ClusterBaseSection
