@@ -640,6 +640,41 @@ export const fr = {
     saved: "Réglage enregistré.",
     save: "Enregistrer",
   },
+  updates: {
+    title: "Mises à jour",
+    caption: "Versions de la plateforme",
+    component: "Élément",
+    current: "Version en service",
+    available: "Version disponible",
+    state: "État",
+    console: "Console",
+    web: "Interface de la console",
+    agentOf: "Agent du cluster {cluster}",
+    upToDate: "À jour",
+    updateAvailable: "Mise à jour disponible",
+    offline: "Agent déconnecté",
+    availableText:
+      "Une version plus récente est disponible. Rien n'est mis à jour sans votre accord.",
+    upToDateText: "La plateforme est à jour.",
+    apply: "Mettre à jour",
+    confirmTitle: "Mettre à jour la plateforme ?",
+    confirmText:
+      "Les agents redémarrent sur leur nouvelle version, puis la console. La console sera indisponible quelques instants, puis tout sera à jour.",
+    applyingTitle: "Mise à jour en cours",
+    applyingText:
+      "Les agents puis la console redémarrent. Cette page se reconnecte d'elle-même.",
+    failedTitle: "Mise à jour impossible",
+    failed: "La mise à jour n'a pas pu être lancée. Réessayez plus tard.",
+    nothing: "Aucune version plus récente n'est disponible.",
+    unavailable: "Versions indisponibles",
+    unavailableText:
+      "Les versions de la plateforme ne peuvent pas être lues pour le moment. Réessayez plus tard.",
+    loading: "Lecture des versions…",
+    noticeTitle: "Mise à jour disponible",
+    noticeText:
+      "Une version plus récente de la plateforme est disponible. Appliquez-la depuis la configuration quand vous le souhaitez.",
+    noticeLink: "Voir les mises à jour",
+  },
   configuration: {
     unavailable: "Clusters indisponibles",
     unavailableText:

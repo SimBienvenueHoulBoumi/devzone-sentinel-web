@@ -20,6 +20,8 @@ export interface AppShellProps {
   mobileNavOpen: boolean;
   onMobileNavChange: (open: boolean) => void;
   breadcrumbs: BreadcrumbItem[];
+  // Avertissement global au-dessus du contenu (mise à jour disponible), fourni par le conteneur.
+  notice?: ReactNode;
   children: ReactNode;
 }
 
@@ -36,6 +38,7 @@ export function AppShell({
   mobileNavOpen,
   onMobileNavChange,
   breadcrumbs,
+  notice,
   children,
 }: AppShellProps) {
   const { t } = useI18n();
@@ -86,6 +89,7 @@ export function AppShell({
           className="min-w-0 flex-1 p-4 focus:outline-none md:p-8"
         >
           {breadcrumbs.length > 0 ? <Breadcrumbs items={breadcrumbs} /> : null}
+          {notice ? <div className="mt-4">{notice}</div> : null}
           <div className="mt-4">{children}</div>
         </main>
       </div>
