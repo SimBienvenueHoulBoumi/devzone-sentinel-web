@@ -58,6 +58,8 @@ export interface HistoryEntry {
   reason: string;
   result: string;
   dryRun: boolean;
+  // « automatic » ou le nom du membre ; absent d'une console antérieure aux réparations de la page Santé.
+  author?: string;
 }
 
 // Application supervisée, avec sa date convertie en Date : forme que l'interface consomme (produite par apps.service).

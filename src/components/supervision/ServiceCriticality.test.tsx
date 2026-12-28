@@ -26,7 +26,7 @@ describe("ServiceCriticality", () => {
     cleanup();
   });
 
-  it("shows totals by severity and ranks services, the open alert first", () => {
+  it("shows the open alert in its own table, before the past incidents", () => {
     render(
       <ServiceCriticality
         events={[
@@ -37,33 +37,45 @@ describe("ServiceCriticality", () => {
       />,
     );
     const totals = screen.getByRole("list", { name: t("criticality.totals") });
-    const items = within(totals).getAllByRole("listitem");
-    expect(items.map((item) => item.textContent)).toEqual([
-      `${t("tone.critical")}1`,
-      `${t("tone.warning")}1`,
-      `${t("tone.info")}1`,
-    ]);
-    const rows = within(
+    expect(
+      within(totals)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual([`${t("tone.critical")}1`, `${t("tone.warning")}0`]);
+    const open = within(
       screen.getByRole("table", { name: t("criticality.title") }),
     ).getAllByRole("row");
-    expect(rows).toHaveLength(3);
-    expect(rows[1].textContent).toContain("shop/cart");
-    expect(rows[1].textContent).toContain(
+    expect(open).toHaveLength(2);
+    expect(open[1].textContent).toContain(
       t("criticality.openCount", { count: 1 }),
     );
     expect(
-      within(rows[1])
+      within(open[1])
         .getByRole("link", { name: "shop/cart" })
         .getAttribute("href"),
     ).toBe("/applications/shop/cart");
-    expect(rows[2].textContent).toContain("node-1");
+    const past = within(
+      screen.getByRole("table", { name: t("criticality.past") }),
+    ).getAllByRole("row");
+    expect(past).toHaveLength(2);
+    expect(past[1].textContent).toContain("node-1");
   });
 
-  it("says so when no service has a critical or warning event", () => {
+  it("says that nothing is open when every service recovered", () => {
     render(
-      <ServiceCriticality events={[event(1, "info", "shop/web", "info")]} />,
+      <ServiceCriticality
+        events={[
+          event(1, "app_unhealthy", "shop/cart", "critical"),
+          event(2, "app_recovered", "shop/cart", "info"),
+        ]}
+      />,
     );
     expect(screen.getByText(t("criticality.none"))).toBeTruthy();
-    expect(screen.queryByRole("table")).toBeNull();
+    expect(
+      screen.queryByRole("table", { name: t("criticality.title") }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("table", { name: t("criticality.past") }).textContent,
+    ).toContain("shop/cart");
   });
 });

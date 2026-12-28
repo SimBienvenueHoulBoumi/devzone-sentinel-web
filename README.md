@@ -8,6 +8,7 @@ viennent de l'API JSON de la plateforme (`SENTINEL_API_URL`).
 | --------------- | ----------------- | --------------------------------------------------------------- |
 | `/`             | rôle `portail`    | état global, raccourcis vers les services, alertes et anomalies |
 | `/services`     | rôle `portail`    | liens vers les services, groupés                                |
+| `/sante`        | rôle `superadmin` | pannes en cours, leur cause, leur réparation ; pause et accords |
 | `/applications` | rôle `superadmin` | applications du cluster, santé et réparations                   |
 | `/ressources`   | rôle `superadmin` | CPU et mémoire du cluster et des applications                   |
 | `/activite`     | rôle `superadmin` | événements et réparations dans une seule chronologie            |

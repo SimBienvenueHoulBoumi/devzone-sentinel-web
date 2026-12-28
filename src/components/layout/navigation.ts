@@ -1,6 +1,7 @@
 import {
   Activity,
   Boxes,
+  HeartPulse,
   History,
   Home,
   LayoutGrid,
@@ -45,6 +46,13 @@ export const NAV_ENTRIES: NavEntry[] = [
     icon: LayoutGrid,
     right: "portal",
     href: "/services",
+  },
+  {
+    id: "health",
+    labelKey: "nav.health",
+    icon: HeartPulse,
+    right: "supervise",
+    href: "/sante",
   },
   {
     id: "applications",
