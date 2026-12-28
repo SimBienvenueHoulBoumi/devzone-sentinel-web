@@ -122,6 +122,20 @@ function clusterList() {
       }),
   ];
 }
+// Réparations (GET /api/repairs) : mode, incidents déposés par le test (/__mock/repairs), actions acceptées.
+interface Problem {
+  id: string;
+  action?: string;
+  attempt?: Record<string, unknown>;
+}
+const noRepairs = () => ({
+  mode: "dry-run",
+  agentConnected: true,
+  generalFailure: null as Record<string, unknown> | null,
+  problems: [] as Problem[],
+});
+let repairs = noRepairs();
+let extraHistory: Record<string, unknown>[] = [];
 const streams = new Set<ServerResponse>();
 
 function send(res: ServerResponse, status: number, body: unknown) {
@@ -166,6 +180,8 @@ async function control(
     memberList = data.members();
     running = { ...RUNNING };
     release = {};
+    repairs = noRepairs();
+    extraHistory = [];
     return send(res, 200, { ok: true });
   }
   if (path === "/__mock/scenario") {
@@ -175,6 +191,14 @@ async function control(
   if (path === "/__mock/release") {
     release = (await readBody(req)) as Partial<typeof RUNNING>;
     return send(res, 200, release);
+  }
+  if (path === "/__mock/repairs") {
+    const { history, ...change } = (await readBody(req)) as Partial<
+      typeof repairs
+    > & { history?: Record<string, unknown>[] };
+    repairs = { ...repairs, ...change };
+    extraHistory = history ?? extraHistory;
+    return send(res, 200, repairs);
   }
   if (path === "/__mock/calls") return send(res, 200, calls);
   if (path === "/__mock/streams") return send(res, 200, { open: streams.size });
@@ -273,7 +297,24 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
 
   if (!supervise) return send(res, 403, { error: "forbidden" });
   if (path === "/api/apps") return send(res, 200, data.apps());
-  if (path === "/api/history") return send(res, 200, data.history());
+  if (path === "/api/history") {
+    return send(res, 200, [...extraHistory, ...data.history()]);
+  }
+  if (path === "/api/repairs") return send(res, 200, repairs);
+  const applied = path.match(/^\/api\/repairs\/([^/]+)\/apply$/);
+  if (applied && method === "POST") {
+    const problem = repairs.problems.find((p) => p.id === applied[1]);
+    if (repairs.mode === "off") return send(res, 409, { error: "repairs_off" });
+    if (!problem) return send(res, 409, { error: "expired" });
+    if (problem.attempt) return send(res, 409, { error: "already_applied" });
+    problem.attempt = {
+      action: problem.action,
+      author: "e2e",
+      at: new Date().toISOString(),
+      state: "running",
+    };
+    return send(res, 202, { id: problem.id });
+  }
   if (path === "/api/events/stream") return stream(req, res);
   if (path === "/api/events") return send(res, 200, data.events());
   if (path === "/api/metrics") {
@@ -313,23 +354,33 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
   }
   if (path === "/api/settings") {
     if (method === "PUT") {
+      const mode = (body as { repair?: { mode?: string } } | null)?.repair
+        ?.mode;
       const days = (body as { activity?: { retentionDays?: unknown } } | null)
         ?.activity?.retentionDays;
-      if (
+      if (mode !== undefined) {
+        if (!["off", "dry-run", "active"].includes(mode))
+          return send(res, 422, {
+            error: "validation",
+            fields: [{ field: "repair.mode", message: "invalid" }],
+          });
+        repairs.mode = mode;
+      } else if (
         typeof days !== "number" ||
         !Number.isInteger(days) ||
         days < 0 ||
         days > 3650
       ) {
         return send(res, 400, { error: "bad_request" });
+      } else {
+        retentionDays = days;
       }
-      retentionDays = days;
     }
     // Même forme que la sentinelle (vérifiée par les tests de contrat) ; la console ne lit que activity.
     return send(res, 200, {
       gitops: { url: "", branch: "main", project: "" },
       registry: { url: "https://harbor.devzone.internal", project: "" },
-      repair: { mode: "dry-run" },
+      repair: { mode: repairs.mode },
       activity: { retentionDays },
       secrets: { gitlabToken: { present: false, expiresAt: null } },
     });

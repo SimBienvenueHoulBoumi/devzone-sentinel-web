@@ -29,6 +29,7 @@ test("no page scrolls sideways", async ({ page }) => {
   for (const path of [
     "/",
     "/services",
+    "/sante",
     "/applications",
     "/ressources",
     "/activite",

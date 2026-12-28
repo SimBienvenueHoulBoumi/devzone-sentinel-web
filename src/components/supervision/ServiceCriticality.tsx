@@ -13,13 +13,13 @@ import {
 import { useI18n } from "@/i18n/provider";
 import type { PlatformEventRecord } from "@/models";
 import { appSubjectPath } from "./app-links";
-import { SEVERITY_LEVEL } from "./event-format";
+import { formatExactDate, formatRelativeTime } from "./format";
 import {
-  BAR_SEVERITIES,
-  SEVERITY_ORDER,
-  criticalityByService,
-  severityTotals,
-  type ServiceCriticalityRow,
+  ALERT_SEVERITIES,
+  CRITICALITY_ROWS,
+  serviceCriticality,
+  type OpenService,
+  type PastService,
 } from "./service-criticality";
 
 // Props : événements du flux (fenêtre récente) dont on tire la criticité par service.
@@ -27,112 +27,72 @@ export interface ServiceCriticalityProps {
   events: PlatformEventRecord[];
 }
 
-// Classes de remplissage des segments, listées en entier pour que Tailwind les voie.
-const SEGMENT_CLASS = {
-  critical: "bg-critical",
-  warning: "bg-warning",
-} as const;
-
-// Barre segmentée d'un service : critiques puis avertissements, longueur relative au service le plus chargé.
-// Pourquoi aria-hidden : les nombres sont dans les colonnes voisines ; la barre ne fait que les rendre visibles d'un coup d'œil.
-function CriticalityBar({
-  row,
-  max,
-  title,
-}: {
-  row: ServiceCriticalityRow;
-  max: number;
-  title: string;
-}) {
-  return (
-    <div
-      aria-hidden="true"
-      title={title}
-      className="flex h-3 w-full min-w-24 items-center gap-0.5"
-    >
-      {BAR_SEVERITIES.map((severity) =>
-        row.counts[severity] > 0 ? (
-          <span
-            key={severity}
-            className={`${SEGMENT_CLASS[severity]} h-full rounded-sm`}
-            style={{ width: `${(row.counts[severity] / max) * 100}%` }}
-          />
-        ) : null,
-      )}
-    </div>
+function ServiceName({ service }: { service: string }) {
+  const path = appSubjectPath(service);
+  return path ? (
+    <Link href={path} className="font-medium">
+      {service}
+    </Link>
+  ) : (
+    <span className="font-medium">{service}</span>
   );
 }
 
-// Criticité par service : totaux par gravité (qui servent de légende) et services classés du plus urgent au moins urgent.
-// Pourquoi un tableau : chaque nombre reste lisible et triable ; la gravité est dite par une icône et un mot, jamais par la couleur seule.
+// Criticité par service : les alertes ouvertes d'abord, puis, à part et en couleur neutre, les incidents passés.
+// Pourquoi deux tableaux titrés : la différence se lit dans les mots, jamais dans la couleur seule.
 export function ServiceCriticality({ events }: ServiceCriticalityProps) {
-  const { t } = useI18n();
-  const totals = severityTotals(events);
-  const rows = criticalityByService(events);
-  const max = Math.max(
-    1,
-    ...rows.map((row) => row.counts.critical + row.counts.warning),
+  const { t, locale } = useI18n();
+  const now = new Date();
+  const { open, past, totals, pastEvents, from } = serviceCriticality(events);
+  const when = (date: Date) => (
+    <time dateTime={date.toISOString()} title={formatExactDate(date, locale)}>
+      {formatRelativeTime(date, now, locale)}
+    </time>
   );
 
-  const columns: TableColumn<ServiceCriticalityRow>[] = [
+  const openColumns: TableColumn<OpenService>[] = [
     {
       key: "service",
       header: t("criticality.service"),
-      cell: (row) => {
-        const path = appSubjectPath(row.service);
-        return path ? (
-          <Link href={path} className="font-medium">
-            {row.service}
-          </Link>
-        ) : (
-          <span className="font-medium">{row.service}</span>
-        );
-      },
-      sortValue: (row) => row.service,
-    },
-    {
-      key: "spread",
-      header: t("criticality.spread"),
-      cell: (row) => (
-        <CriticalityBar
-          row={row}
-          max={max}
-          title={t("criticality.barTitle", {
-            critical: row.counts.critical,
-            warning: row.counts.warning,
-          })}
-        />
-      ),
-    },
-    {
-      key: "critical",
-      header: t("tone.critical"),
-      cell: (row) => (
-        <span className="tabular-nums">{row.counts.critical}</span>
-      ),
-      sortValue: (row) => row.counts.critical,
-      align: "right",
-    },
-    {
-      key: "warning",
-      header: t("tone.warning"),
-      cell: (row) => <span className="tabular-nums">{row.counts.warning}</span>,
-      sortValue: (row) => row.counts.warning,
-      align: "right",
+      cell: (row) => <ServiceName service={row.service} />,
     },
     {
       key: "open",
       header: t("criticality.open"),
-      cell: (row) =>
-        row.open > 0 ? (
-          <StatusBadge
-            level="critical"
-            label={t("criticality.openCount", { count: row.open })}
-          />
-        ) : (
-          <span className="text-muted">—</span>
-        ),
-      sortValue: (row) => row.open,
+      cell: (row) => (
+        <StatusBadge
+          level={row.severity}
+          label={t("criticality.openCount", { count: row.open })}
+        />
+      ),
+    },
+    {
+      key: "since",
+      header: t("criticality.since"),
+      cell: (row) => when(row.since),
+    },
+    {
+      key: "past",
+      header: t("criticality.pastCount"),
+      cell: (row) => <span className="tabular-nums">{row.past}</span>,
+      align: "right",
+    },
+  ];
+  const pastColumns: TableColumn<PastService>[] = [
+    {
+      key: "service",
+      header: t("criticality.service"),
+      cell: (row) => <ServiceName service={row.service} />,
+    },
+    {
+      key: "last",
+      header: t("criticality.last"),
+      cell: (row) => when(row.last),
+    },
+    {
+      key: "past",
+      header: t("criticality.pastCount"),
+      cell: (row) => <span className="tabular-nums">{row.past}</span>,
       align: "right",
     },
   ];
@@ -141,17 +101,21 @@ export function ServiceCriticality({ events }: ServiceCriticalityProps) {
     <Panel title={t("criticality.title")}>
       <ul
         aria-label={t("criticality.totals")}
-        className="mb-4 flex flex-wrap gap-x-6 gap-y-2"
+        className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2"
       >
-        {SEVERITY_ORDER.map((severity) => {
-          const meta = TONE_META[SEVERITY_LEVEL[severity]];
+        {ALERT_SEVERITIES.map((severity) => {
+          const meta = TONE_META[severity];
           const Icon = meta.icon;
           return (
             <li
               key={severity}
               className="text-graphite flex items-center gap-2 text-sm"
             >
-              <Icon aria-hidden="true" size={16} className={meta.iconClass} />
+              <Icon
+                aria-hidden="true"
+                size={16}
+                className={totals[severity] > 0 ? meta.iconClass : "text-muted"}
+              />
               <span>{t(meta.labelKey)}</span>
               <span className="text-lg font-semibold tabular-nums">
                 {totals[severity]}
@@ -160,7 +124,7 @@ export function ServiceCriticality({ events }: ServiceCriticalityProps) {
           );
         })}
       </ul>
-      {rows.length === 0 ? (
+      {open.length === 0 ? (
         <EmptyState
           icon={CheckCircle2}
           title={t("criticality.none")}
@@ -169,11 +133,34 @@ export function ServiceCriticality({ events }: ServiceCriticalityProps) {
       ) : (
         <Table
           caption={t("criticality.title")}
-          columns={columns}
-          rows={rows}
+          columns={openColumns}
+          rows={open}
+          pageSize={CRITICALITY_ROWS}
           getRowKey={(row) => row.service}
         />
       )}
+      {past.length > 0 || pastEvents > 0 ? (
+        <div className="border-line mt-6 border-t pt-4">
+          <h3 className="font-semibold">{t("criticality.past")}</h3>
+          {from ? (
+            <p className="text-muted mb-3 text-sm">
+              {t("criticality.pastTotal", {
+                count: pastEvents,
+                from: formatExactDate(from, locale),
+              })}
+            </p>
+          ) : null}
+          {past.length > 0 ? (
+            <Table
+              caption={t("criticality.past")}
+              columns={pastColumns}
+              rows={past}
+              pageSize={CRITICALITY_ROWS}
+              getRowKey={(row) => row.service}
+            />
+          ) : null}
+        </div>
+      ) : null}
     </Panel>
   );
 }

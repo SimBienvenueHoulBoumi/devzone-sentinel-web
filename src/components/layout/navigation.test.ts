@@ -13,7 +13,7 @@ describe("getNavEntries", () => {
     ).toEqual([t("nav.home"), t("nav.services")]);
   });
 
-  it("keeps the six entries for the superadmin, Configuration last", () => {
+  it("keeps every entry for the superadmin, Configuration last", () => {
     expect(
       getNavEntries({ canPortal: true, canSupervise: true }).map((entry) =>
         t(entry.labelKey),
@@ -21,6 +21,7 @@ describe("getNavEntries", () => {
     ).toEqual([
       t("nav.home"),
       t("nav.services"),
+      t("nav.health"),
       t("nav.applications"),
       t("appDetail.tabResources"),
       t("nav.activity"),

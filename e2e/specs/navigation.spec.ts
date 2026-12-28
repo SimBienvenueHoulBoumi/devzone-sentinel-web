@@ -4,6 +4,7 @@ import { t } from "../support/i18n.ts";
 
 const PAGES = [
   { link: t("nav.services"), path: "/services", heading: t("nav.services") },
+  { link: t("nav.health"), path: "/sante", heading: t("nav.health") },
   {
     link: t("nav.applications"),
     path: "/applications",

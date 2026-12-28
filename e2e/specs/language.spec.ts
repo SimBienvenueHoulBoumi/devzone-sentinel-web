@@ -109,6 +109,7 @@ test.describe("in English", () => {
   for (const path of [
     "/",
     "/services",
+    "/sante",
     "/applications",
     "/ressources",
     "/activite",
@@ -135,6 +136,7 @@ test.describe("in English", () => {
 for (const path of [
   "/",
   "/services",
+  "/sante",
   "/applications",
   "/ressources",
   "/activite",

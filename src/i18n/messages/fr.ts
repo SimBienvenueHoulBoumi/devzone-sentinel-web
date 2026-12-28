@@ -3,6 +3,7 @@ export const fr = {
   nav: {
     home: "Accueil",
     services: "Services",
+    health: "Santé",
     applications: "Applications",
     resources: "Ressources",
     activity: "Activité",
@@ -308,15 +309,151 @@ export const fr = {
   },
   criticality: {
     title: "Criticité par service",
-    totals: "Événements récents par gravité",
+    totals: "Alertes ouvertes par gravité",
     service: "Service",
-    spread: "Répartition",
     open: "Alertes ouvertes",
     openCount: "{count} ouverte(s)",
-    barTitle: "{critical} critique(s), {warning} avertissement(s)",
-    none: "Aucun service en difficulté",
-    noneText:
-      "Aucun événement critique ni avertissement dans la période récente.",
+    since: "Depuis",
+    past: "Incidents passés",
+    pastCount: "Événements passés",
+    pastTotal: "{count} événement(s) terminé(s) depuis le {from}.",
+    last: "Dernier incident",
+    none: "Aucune alerte ouverte",
+    noneText: "Aucun service n'est en panne en ce moment.",
+  },
+  health: {
+    subtitle:
+      "Les pannes en cours et ce que la plateforme fait pour les réparer. Les réparations continuent quand cette page est fermée.",
+    loading: "Chargement de la santé du cluster",
+    unreadable: "Santé du cluster indisponible",
+    unsupported: "Réparations pas encore disponibles",
+    unsupportedText:
+      "La console installée ne suit pas encore les réparations. Mettez la plateforme à jour depuis la page Configuration.",
+    agentOffline: "Agent du cluster déconnecté",
+    agentOfflineText:
+      "Les réparations confiées à l'agent attendent son retour. Les pannes restent surveillées.",
+    general: {
+      title: "Panne générale : réparations automatiques suspendues",
+      node: "Un nœud ne répond plus : {detail}. Rétablissez-le d'abord.",
+      many: "Plusieurs services sont tombés presque en même temps : {detail}. Cherchez une cause commune avant de réparer un service.",
+    },
+    mode: {
+      title: "Réparation automatique",
+      active: "Active",
+      activeText:
+        "La plateforme redémarre et resynchronise seule ce qui tombe en panne. Les autres actions attendent votre accord.",
+      simulation: "Simulation",
+      simulationText:
+        "Rien n'est lancé automatiquement. La plateforme note ce qu'elle aurait fait ; vous pouvez appliquer une action vous-même.",
+      off: "En pause",
+      offText:
+        "Aucune action ne part, même à la main. Les pannes restent surveillées.",
+      pause: "Mettre en pause",
+      simulate: "Passer en simulation",
+      activate: "Activer",
+      confirmTitle: "Activer la réparation automatique ?",
+      confirmText:
+        "Deux actions partiront sans vous demander : redémarrer un service planté ou bloqué, un nombre limité de fois par heure, et resynchroniser un module qui diffère de sa configuration. Les bases de données ne sont jamais touchées. Les autres actions attendront votre accord.",
+    },
+    problems: {
+      title: "Pannes en cours",
+      target: "Cible",
+      cause: "Cause",
+      since: "Début",
+      action: "Action",
+      progress: "Avancement",
+      decision: "Votre accord",
+      noAction: "Aucune action possible",
+      apply: "Appliquer",
+      applyTo: "{action} : {target}",
+      none: "Aucune panne en cours",
+      noneText: "Tous les services surveillés répondent correctement.",
+    },
+    causes: {
+      crash: "Le service plante en boucle",
+      not_ready: "Le service ne répond pas",
+      image_missing: "Image introuvable",
+      out_of_memory: "Mémoire insuffisante",
+      out_of_sync: "Module différent de sa configuration",
+      disk_full: "Disque presque plein",
+      unknown: "Cause non reconnue",
+    },
+    actions: {
+      Restart: "Redémarrer",
+      Resync: "Resynchroniser",
+      Rollback: "Revenir à la version précédente",
+      SetMemory: "Augmenter la mémoire",
+      CleanImages: "Nettoyer les images inutilisées",
+      GiveUp: "Abandon après trop d'essais",
+      unknown: "Action non reconnue",
+    },
+    effects: {
+      Restart:
+        "Le service redémarre. Il peut être indisponible pendant quelques minutes ; ses données sont conservées.",
+      Resync:
+        "Le module revient à sa configuration déclarée. Un changement fait à la main dans le cluster est perdu.",
+      Rollback:
+        "Le service reprend sa version précédente et redémarre. Ses données sont conservées.",
+      SetMemory:
+        "La limite de mémoire du service augmente et il redémarre. Les autres services disposent d'autant moins.",
+      CleanImages:
+        "Les images qu'aucun service n'utilise sont supprimées du nœud. Elles seront téléchargées de nouveau si besoin.",
+      unknown: "L'effet de cette action n'est pas connu de cette version.",
+    },
+    progress: {
+      running: "Réparation en cours",
+      recovering: "Rétablissement en cours",
+      repaired: "Réparé",
+      not_repaired: "Toujours en panne après l'action",
+      refused: "Action refusée",
+      alert_only: "Intervention manuelle nécessaire",
+      unavailable: "Action impossible pour l'instant",
+      off: "Réparations en pause",
+      approval: "Attend votre accord",
+      held: "Action suspendue",
+      automatic: "Réparation automatique prévue",
+      simulation: "Simulation : rien n'est lancé",
+    },
+    unavailable: {
+      agent_disconnected: "L'agent du cluster est déconnecté.",
+      agent_not_allowed: "L'agent n'a pas été installé avec le droit d'agir.",
+      agent_too_old: "L'agent doit être mis à jour.",
+      not_supported_yet:
+        "Cette action n'est pas encore disponible : faites-la à la main.",
+      not_installed_by_devzone:
+        "Ce service n'a pas été installé par devzone : il n'est pas modifié.",
+      unknown: "Raison non reconnue.",
+    },
+    held: {
+      general_failure: "Une panne générale est en cours.",
+      identity_down: "Le service de connexion est réparé d'abord.",
+    },
+    history: {
+      title: "Dernières actions",
+      author: "Lancée par",
+      automatic: "La plateforme",
+      none: "Aucune action récente",
+    },
+    results: {
+      started: "Lancée",
+      simulated: "Simulée",
+      repaired: "Panne réparée",
+      not_repaired: "Sans effet",
+      refused: "Refusée",
+      deleted: "Cible supprimée",
+      abandoned: "Abandonnée",
+      error: "Échec",
+    },
+    errors: {
+      title: "La demande n'a pas abouti",
+      failed: "L'action n'a pas pu être lancée. Réessayez dans un instant.",
+      forbidden: "Vos droits ne permettent pas cette action.",
+      expired: "Cette panne est déjà terminée.",
+      already_applied: "Une action a déjà été demandée pour cette panne.",
+      repairs_off: "Les réparations sont en pause.",
+      alert_only: "Cette cible n'est jamais modifiée par la plateforme.",
+      busy: "Une autre réparation est en cours. Réessayez dans un instant.",
+    },
   },
   members: {
     subtitle: "Les personnes qui ont accès à la plateforme et leurs rôles.",
