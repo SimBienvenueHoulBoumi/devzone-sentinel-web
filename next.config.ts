@@ -5,6 +5,11 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
+  // La console n'affiche aucune image à redimensionner : sans sharp (code natif), le même build sert à amd64 et arm64.
+  images: { unoptimized: true },
+  outputFileTracingExcludes: {
+    "*": ["node_modules/sharp/**", "node_modules/@img/**"],
+  },
   // Redirections permanentes (308) : les anciens liens de la supervision continuent de mener au bon endroit.
   async redirects() {
     return [
