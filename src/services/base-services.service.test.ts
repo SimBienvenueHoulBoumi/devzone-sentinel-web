@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Cluster } from "@/models";
-import { filterBaseServices, toBaseServices } from "./base-services.service";
+import {
+  filterBaseServices,
+  toBaseServices,
+  withoutLinkedServices,
+} from "./base-services.service";
 
 function cluster(
   name: string,
@@ -102,5 +106,28 @@ describe("base-services.service", () => {
     ]);
     expect(filterBaseServices(services, "lab-1")).toHaveLength(2);
     expect(filterBaseServices(services, " ")).toHaveLength(2);
+  });
+});
+
+describe("withoutLinkedServices", () => {
+  it("drops the modules already shown as links, whatever the final slash", () => {
+    const services = toBaseServices([
+      cluster("lab", "connected", [
+        { name: "gitlab", url: "https://gitlab.example.org/" },
+        { name: "nexus", url: "https://nexus.example.org/" },
+        { name: "traefik" },
+      ]),
+    ]);
+    const links = [
+      {
+        name: "GitLab",
+        description: "",
+        group: "",
+        url: "https://gitlab.example.org",
+      },
+    ];
+    expect(withoutLinkedServices(services, links).map((s) => s.module)).toEqual(
+      ["nexus", "traefik"],
+    );
   });
 });

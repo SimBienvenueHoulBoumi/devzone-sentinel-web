@@ -1,4 +1,5 @@
 // Gestion des membres : affichage et saisie seulement, à partir de props (aucun appel réseau).
+export { AccessTable, type AccessTableProps } from "./AccessTable";
 export {
   DEFAULT_INVITATION_ROLE,
   InviteMemberForm,

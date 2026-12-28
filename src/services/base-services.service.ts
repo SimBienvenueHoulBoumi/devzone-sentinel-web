@@ -2,6 +2,7 @@ import {
   BASE_ENTRY_POINTS,
   type BaseService,
   type Cluster,
+  type Link,
   moduleProgress,
 } from "@/models";
 import { registeredClusters } from "@/services/clusters.service";
@@ -39,6 +40,25 @@ export async function getBaseServices(): Promise<BaseService[]> {
   return toBaseServices(
     registeredClusters(await api.get<unknown[]>("/api/clusters")),
   );
+}
+
+// Adresse comparable : sans barre finale ni paramètres ; une adresse illisible reste telle quelle.
+function sameAddress(url: string): string {
+  try {
+    const { origin, pathname } = new URL(url);
+    return origin + pathname.replace(/\/+$/, "");
+  } catch {
+    return url;
+  }
+}
+
+// Retire les services du socle déjà présents parmi les liens : le lien dit en plus si l'utilisateur peut l'ouvrir.
+export function withoutLinkedServices(
+  services: BaseService[],
+  links: Link[],
+): BaseService[] {
+  const linked = new Set(links.map((link) => sameAddress(link.url)));
+  return services.filter((s) => !s.url || !linked.has(sameAddress(s.url)));
 }
 
 // Filtre par texte sur le module ou le cluster, comme la recherche des liens.

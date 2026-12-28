@@ -306,9 +306,36 @@ export const SELF_MEMBER_ID = "m1";
 
 export function memberRoles() {
   return [
-    { key: "argocd-read", displayName: "Argo CD read-only" },
-    { key: "portal", displayName: "Service portal" },
-    { key: "superadmin", displayName: "Platform superadmin" },
+    {
+      key: "argocd-read",
+      displayName: "Argo CD read-only",
+      service: "argocd",
+      level: "read",
+    },
+    {
+      key: "nexus",
+      displayName: "Nexus",
+      service: "nexus",
+      level: "administer",
+    },
+    {
+      key: "nexus-read",
+      displayName: "Nexus (read only)",
+      service: "nexus",
+      level: "read",
+    },
+    {
+      key: "portal",
+      displayName: "Service portal",
+      service: "console",
+      level: "use",
+    },
+    {
+      key: "superadmin",
+      displayName: "Platform superadmin",
+      service: "console",
+      level: "administer",
+    },
   ];
 }
 
@@ -335,8 +362,9 @@ export function members() {
       userName: "admin",
       email: "admin@devzone.internal",
       displayName: "Platform Admin",
-      roles: ["portal", "superadmin"],
+      roles: ["nexus", "nexus-read", "portal", "superadmin"],
       state: "active",
+      self: true,
     },
   ];
 }

@@ -31,6 +31,10 @@ export interface Link {
   description: string;
   group: string;
   url: string;
+  // Rôles qui ouvrent le service (un seul suffit) ; absent, il est ouvert à tout utilisateur connecté.
+  roles?: string[];
+  // L'appelant peut l'ouvrir ; absent d'une plateforme plus ancienne, réputé vrai.
+  allowed?: boolean;
 }
 
 // État d'une application supervisée (GET /api/apps).
@@ -441,4 +445,5 @@ export const NO_PROGRESS: RegistrationProgress = {
 export * from "./audit";
 export * from "./bootstrap";
 export * from "./base-services";
+export * from "./access";
 export * from "./members";

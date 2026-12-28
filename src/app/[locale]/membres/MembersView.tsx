@@ -4,6 +4,7 @@ import { useState } from "react";
 import { UserPlus } from "lucide-react";
 import { AccessDenied } from "@/components/common";
 import {
+  AccessTable,
   InviteMemberForm,
   MemberRolesForm,
   MembersTable,
@@ -14,15 +15,32 @@ import {
   ConfirmDialog,
   Modal,
   Skeleton,
+  Tabs,
   useToast,
 } from "@/components/ui";
 import { useMembers } from "@/hooks";
 import type { MessageKey } from "@/i18n";
 import { useI18n } from "@/i18n/provider";
-import type { InvitationErrors, Member } from "@/models";
+import {
+  accessLevel,
+  ACCESS_LEVELS,
+  rolesWithAccess,
+  serviceAccess,
+  type AccessLevel,
+  type InvitationErrors,
+  type Member,
+  type ServiceAccess,
+} from "@/models";
 
 // Action sensible en attente de confirmation.
 type Pending = { kind: "deactivate" | "remove"; member: Member } | null;
+
+// Changement d'accès demandé, et celui qui attend une confirmation (réduire son propre accès).
+interface AccessChange {
+  member: Member;
+  access: ServiceAccess;
+  level: AccessLevel | null;
+}
 
 // Page Membres : liste, invitation, rôles, activation et retrait ; chaque écriture est confirmée par une notification.
 // Pourquoi l'erreur dans la modale ouverte : elle reste à côté de la saisie qui l'a provoquée.
@@ -38,12 +56,16 @@ export function MembersView() {
   const [pending, setPending] = useState<Pending>(null);
   const [actionError, setActionError] = useState<MessageKey | null>(null);
 
+  const [tab, setTab] = useState("members");
+  const [ownChange, setOwnChange] = useState<AccessChange | null>(null);
+
   if (members.forbidden) {
     return <AccessDenied />;
   }
 
   const overview = members.overview;
   const roles = overview?.roles ?? [];
+  const services = serviceAccess(roles);
 
   function closeInvite() {
     setInviteOpen(false);
@@ -85,6 +107,38 @@ export function MembersView() {
     }
   }
 
+  async function saveAccess({ member, access, level }: AccessChange) {
+    const selected = rolesWithAccess(member, access, level);
+    if (selected.length === 0) {
+      setActionError("members.access.last");
+      return;
+    }
+    const result = await members.setRoles(member, selected);
+    setOwnChange(null);
+    setActionError(result.error);
+    if (!result.error) {
+      notify({
+        tone: "ok",
+        title: t("members.access.done", {
+          name: member.displayName,
+          service: access.name,
+        }),
+      });
+    }
+  }
+
+  // Réduire son propre accès se confirme : on s'en rendrait compte seulement en ouvrant le service.
+  function changeAccess(change: AccessChange) {
+    const rank = (level: AccessLevel | null) =>
+      level ? ACCESS_LEVELS.indexOf(level) : -1;
+    const current = accessLevel(change.member, change.access);
+    if (change.member.self && rank(change.level) < rank(current)) {
+      setOwnChange(change);
+      return;
+    }
+    void saveAccess(change);
+  }
+
   return (
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -116,7 +170,37 @@ export function MembersView() {
       ) : null}
       {actionError ? <Alert level="critical">{t(actionError)}</Alert> : null}
 
-      {overview ? (
+      <Tabs
+        label={t("members.tabs.label")}
+        items={[
+          { id: "members", label: t("members.tabs.members") },
+          { id: "access", label: t("members.tabs.access") },
+        ]}
+        activeId={tab}
+        onChange={setTab}
+      />
+
+      {overview && tab === "access" ? (
+        services.length === 0 ? (
+          <Alert level="info">{t("members.access.unsupported")}</Alert>
+        ) : (
+          <div
+            role="tabpanel"
+            aria-label={t("members.tabs.access")}
+            className="flex flex-col gap-4"
+          >
+            <p className="text-muted text-sm">{t("members.access.text")}</p>
+            <AccessTable
+              services={services}
+              members={overview.members}
+              busy={members.busy}
+              onChange={(member, access, level) =>
+                changeAccess({ member, access, level })
+              }
+            />
+          </div>
+        )
+      ) : overview ? (
         <MembersTable
           roles={roles}
           members={overview.members}
@@ -200,6 +284,26 @@ export function MembersView() {
           />
         ) : null}
       </Modal>
+
+      <ConfirmDialog
+        open={ownChange !== null}
+        tone="danger"
+        title={t("members.access.confirmTitle", {
+          service: ownChange?.access.name ?? "",
+        })}
+        description={t("members.access.confirmText", {
+          service: ownChange?.access.name ?? "",
+        })}
+        confirmLabel={t("members.access.confirm")}
+        cancelLabel={t("members.cancel")}
+        loading={ownChange !== null && members.busy === ownChange.member.id}
+        onCancel={() => setOwnChange(null)}
+        onConfirm={() => {
+          if (ownChange) {
+            void saveAccess(ownChange);
+          }
+        }}
+      />
 
       <ConfirmDialog
         open={pending !== null}
