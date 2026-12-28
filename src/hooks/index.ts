@@ -45,3 +45,8 @@ export {
   type MembersController,
   type MemberWriteResult,
 } from "./use-members";
+export {
+  REPAIRS_REFRESH_INTERVAL_MS,
+  useRepairs,
+  type RepairsController,
+} from "./use-repairs";

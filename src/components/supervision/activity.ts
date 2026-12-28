@@ -30,11 +30,13 @@ export type ActivityEntry =
       repair: HistoryRecord;
     };
 
-// Gravité d'une réparation, tirée de son résultat réel (« ok », « dry-run », « abandoned », « error: … »).
+// Gravité d'une réparation, tirée de son résultat réel (« ok », « dry-run », « abandoned », « not_repaired: … », « error: … »).
 // Pourquoi : une réparation échouée ou abandonnée doit ressortir dans le filtre « Critique » ou « Attention ».
 export function repairSeverity(result: string): EventSeverity {
-  if (result.startsWith("error")) return "critical";
-  if (result === "abandoned") return "warning";
+  if (result.startsWith("error") || result.startsWith("not_repaired")) {
+    return "critical";
+  }
+  if (result === "abandoned" || result.startsWith("refused")) return "warning";
   return "info";
 }
 

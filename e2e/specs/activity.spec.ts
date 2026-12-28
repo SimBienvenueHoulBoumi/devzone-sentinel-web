@@ -18,7 +18,7 @@ test("events and repairs share one timeline, newest first", async ({
   await expect(items.nth(1)).toContainText(t("events.kinds.app_unhealthy"));
   await expect(items.last()).toContainText(
     t("activity.repairLine", {
-      action: "restart",
+      action: "Restart",
       dryRun: t("activity.dryRun"),
       result: "ok",
       reason: "NotReady",

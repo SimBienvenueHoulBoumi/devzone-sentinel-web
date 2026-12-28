@@ -63,6 +63,11 @@ export class MockApi {
     await this.request.post(`${MOCK_URL}/__mock/release`, { data: versions });
   }
 
+  // Incidents en cours et historique que la console rapporte.
+  async setRepairs(change: Record<string, unknown>) {
+    await this.request.post(`${MOCK_URL}/__mock/repairs`, { data: change });
+  }
+
   // Nombre de flux d'événements en direct ouverts par l'interface.
   async openStreams(): Promise<number> {
     return (await (await this.request.get(`${MOCK_URL}/__mock/streams`)).json())

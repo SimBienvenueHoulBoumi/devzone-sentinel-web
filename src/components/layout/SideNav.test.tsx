@@ -43,7 +43,7 @@ describe("SideNav", () => {
     ).toBeNull();
   });
 
-  it("shows the seven entries in order for the superadmin", () => {
+  it("shows every entry in order for the superadmin", () => {
     render(
       <SideNav
         rights={{ canPortal: true, canSupervise: true }}
@@ -59,6 +59,7 @@ describe("SideNav", () => {
     expect(links.map((link) => link.textContent)).toEqual([
       t("nav.home"),
       t("nav.services"),
+      t("nav.health"),
       t("nav.applications"),
       t("appDetail.tabResources"),
       t("nav.activity"),
@@ -68,6 +69,7 @@ describe("SideNav", () => {
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/",
       "/services",
+      "/sante",
       "/applications",
       "/ressources",
       "/activite",

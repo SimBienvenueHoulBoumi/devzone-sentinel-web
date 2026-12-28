@@ -65,13 +65,7 @@ export {
   ServiceCriticality,
   type ServiceCriticalityProps,
 } from "./ServiceCriticality";
-export {
-  CRITICALITY_ROWS,
-  criticalityByService,
-  severityTotals,
-  type ServiceCriticalityRow,
-  type SeverityCounts,
-} from "./service-criticality";
+export { serviceCriticality, type Criticality } from "./service-criticality";
 export { DeclaredMemory, type DeclaredMemoryProps } from "./DeclaredMemory";
 export {
   buildDeclaredMemory,

@@ -21,8 +21,20 @@ détient aucune donnée ni aucun droit : tout vient de l'**API JSON de sentinel*
   configurable (`GROUPS_HEADER`). L'application ne fait que le relayer : **les droits sont vérifiés par l'API**.
 - **Rendu côté serveur** : les pages appellent l'API (`SENTINEL_API_URL`) en relayant cet en-tête.
 - **Côté navigateur** : la supervision se rafraîchit (15 s) par `fetch('/api/...')` sur la même origine.
-- `/applications`, `/ressources` et `/activite` : affichées seulement si `/api/me` dit `canSupervise` ; sinon page
+- `/sante`, `/applications`, `/ressources` et `/activite` : affichées seulement si `/api/me` dit `canSupervise` ; sinon page
   « accès refusé ». L'API refuse de toute façon : l'interface n'est pas une barrière de sécurité.
+
+## Page Santé
+
+- Elle montre et décide ; **elle ne répare rien elle-même**. Les réparations tournent dans le cluster
+  (devzone-sentinel) et continuent quand la page est fermée.
+- Lecture de `/api/repairs` toutes les 5 s, et aussitôt qu'un événement arrive dans le flux. Lien coupé : la page le
+  dit et garde les dernières données avec leur heure.
+- « Mettre en pause » agit sans confirmation, car arrêter est le choix sûr. Passer en automatique en demande une.
+- Une valeur inconnue de l'API (console plus récente) a un libellé de repli ; une console sans cette route est
+  annoncée comme à mettre à jour.
+- Accueil, « Criticité par service » : une alerte est ouverte si son début n'a pas de fin. Un événement ponctuel
+  (réparation échouée, mémoire épuisée) est un incident passé.
 
 ## Architecture : composants et services
 

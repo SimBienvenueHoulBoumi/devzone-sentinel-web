@@ -5,6 +5,7 @@ import { t } from "../support/i18n.ts";
 const SUPERVISION_PAGES = [
   "/applications",
   "/ressources",
+  "/sante",
   "/activite",
   "/configuration",
   "/membres",
@@ -75,6 +76,7 @@ test.describe("superadmin role", () => {
     await expect(nav.getByRole("link")).toHaveText([
       t("nav.home"),
       t("nav.services"),
+      t("nav.health"),
       t("nav.applications"),
       t("appDetail.tabResources"),
       t("nav.activity"),

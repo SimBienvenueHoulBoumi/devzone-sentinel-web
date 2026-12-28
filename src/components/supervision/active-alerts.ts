@@ -19,6 +19,16 @@ function byTime(a: PlatformEventRecord, b: PlatformEventRecord): number {
   return a.time.getTime() - b.time.getTime() || Number(a.id) - Number(b.id);
 }
 
+// Alertes ouvertes au sens strict : un début sans sa fin. Un événement ponctuel (réparation échouée, mémoire
+// épuisée) n'a pas de fin : il appartient au passé et n'ouvre jamais d'alerte.
+export function openAlerts(
+  events: PlatformEventRecord[],
+): PlatformEventRecord[] {
+  return activeAlerts(events, Number.POSITIVE_INFINITY).filter((event) =>
+    PAIRS.some(([start]) => start === event.kind),
+  );
+}
+
 // Alertes encore ouvertes de l'accueil : on lit toutes les fins (souvent « info », donc masquées
 // par un simple filtre de gravité), puis on ne garde que le dernier début non résolu de chaque paire.
 // Les autres événements non-info (réparations échouées…) passent tels quels.
