@@ -1,4 +1,5 @@
 import type { MessageKey } from "@/i18n";
+import type { AccessLevel } from "./access";
 
 // État d'un membre, tel que l'API le donne (lu dans Zitadel).
 export type MemberState = "active" | "inactive" | "invited";
@@ -7,6 +8,9 @@ export type MemberState = "active" | "inactive" | "invited";
 export interface MemberRole {
   key: string;
   displayName: string;
+  // Service que le rôle ouvre et niveau d'accès ; absents pour un rôle inconnu de la plateforme.
+  service?: string;
+  level?: AccessLevel;
 }
 
 // Membre de la plateforme, miroir du contrat JSON de GET /api/members.
@@ -17,6 +21,8 @@ export interface Member {
   displayName: string;
   roles: string[];
   state: MemberState;
+  // Vrai sur le membre connecté.
+  self?: boolean;
 }
 
 // Réponse de GET /api/members : rôles proposés et membres.
