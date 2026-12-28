@@ -7,6 +7,7 @@ import type { BaseService } from "@/models";
 import {
   filterBaseServices,
   getBaseServices,
+  withoutLinkedServices,
 } from "@/services/base-services.service";
 import { ForbiddenError } from "@/services/http";
 import {
@@ -56,7 +57,13 @@ export default async function ServicesPage({
   }
 
   const visible = filterGroups(groups, q);
-  const baseServices = filterBaseServices(await baseRequest, q);
+  const baseServices = filterBaseServices(
+    withoutLinkedServices(
+      await baseRequest,
+      groups.flatMap((group) => group.links),
+    ),
+    q,
+  );
 
   return (
     <section className="flex flex-col gap-6">

@@ -316,6 +316,27 @@ export const en: Messages = {
   },
   members: {
     subtitle: "The people who can access the platform and their roles.",
+    tabs: { label: "Member management", members: "Members", access: "Access" },
+    access: {
+      text: "Choose what each member can open. A change applies within about a minute; a session already open in GitLab lasts until it expires.",
+      table: "Member access to services",
+      label: "Access of {name} to {service}",
+      self: "(you)",
+      levels: {
+        none: "No access",
+        read: "Read only",
+        use: "Use",
+        administer: "Administration",
+      },
+      unsupported:
+        "This version of the platform does not describe access by service yet. Use the roles of the Members tab.",
+      last: "A member keeps at least one access. To remove everything, use “Remove” in the Members tab.",
+      confirmTitle: "Reduce your own access to {service}?",
+      confirmText:
+        "You will no longer open {service} with your current level. You can give this access back to yourself here.",
+      confirm: "Reduce my access",
+      done: "Access of {name} to {service} saved",
+    },
     invite: "Invite a member",
     inviteTitle: "Invite a member",
     inviteText:
@@ -383,6 +404,7 @@ export const en: Messages = {
   services: {
     title: "Services",
     subtitle: "The platform tools, already connected to your session.",
+    denied: "Access not granted: ask an administrator for it.",
     unavailable: "Services unavailable",
     unavailableText: "Services are unavailable for now. Try again later.",
     none: "No service available",

@@ -186,3 +186,63 @@ test("a member's access is removed after confirmation", async ({ page }) => {
     page.getByText(t("members.done.removed", { name: "Bob Martin" })),
   ).toBeVisible();
 });
+
+test.describe("access by service", () => {
+  function access(page: Page, name: string, service: string) {
+    return page.getByRole("combobox", {
+      name: t("members.access.label", { name, service }),
+    });
+  }
+
+  test.beforeEach(async ({ page }) => {
+    await page.getByRole("tab", { name: t("members.tabs.access") }).click();
+  });
+
+  test("the level of a member is chosen service by service", async ({
+    page,
+    mock,
+  }) => {
+    const nexus = access(page, "Ada Lovelace", "Nexus");
+    await expect(nexus).toHaveValue("");
+    await nexus.selectOption("read");
+    await expect(
+      page.getByText(
+        t("members.access.done", { name: "Ada Lovelace", service: "Nexus" }),
+      ),
+    ).toBeVisible();
+    await expect(nexus).toHaveValue("read");
+    const patch = (await mock.calls()).find((call) => call.method === "PATCH");
+    expect(patch?.body).toEqual({ roles: ["portal", "nexus-read"] });
+  });
+
+  test("reducing one's own access asks first, the console stays open", async ({
+    page,
+    mock,
+  }) => {
+    await expect(access(page, "Platform Admin", "Console")).toBeDisabled();
+    const nexus = access(page, "Platform Admin", "Nexus");
+    await nexus.selectOption("");
+    const dialog = page.getByRole("dialog", {
+      name: t("members.access.confirmTitle", { service: "Nexus" }),
+    });
+    await dialog.getByRole("button", { name: t("members.cancel") }).click();
+    await expect(nexus).toHaveValue("administer");
+    expect((await mock.calls()).some((call) => call.method === "PATCH")).toBe(
+      false,
+    );
+
+    await nexus.selectOption("");
+    await dialog
+      .getByRole("button", { name: t("members.access.confirm") })
+      .click();
+    await expect(nexus).toHaveValue("");
+  });
+
+  test("the last access is not removed here", async ({ page, mock }) => {
+    await access(page, "Ada Lovelace", "Console").selectOption("");
+    await expect(page.getByText(t("members.access.last"))).toBeVisible();
+    expect((await mock.calls()).some((call) => call.method === "PATCH")).toBe(
+      false,
+    );
+  });
+});

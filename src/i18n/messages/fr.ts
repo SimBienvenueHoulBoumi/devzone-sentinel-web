@@ -320,6 +320,27 @@ export const fr = {
   },
   members: {
     subtitle: "Les personnes qui ont accès à la plateforme et leurs rôles.",
+    tabs: { label: "Gestion des membres", members: "Membres", access: "Accès" },
+    access: {
+      text: "Choisissez ce que chaque membre peut ouvrir. Un changement s'applique en une minute environ ; une session déjà ouverte dans GitLab dure jusqu'à son expiration.",
+      table: "Accès des membres aux services",
+      label: "Accès de {name} à {service}",
+      self: "(vous)",
+      levels: {
+        none: "Aucun accès",
+        read: "Lecture seule",
+        use: "Utilisation",
+        administer: "Administration",
+      },
+      unsupported:
+        "Cette version de la plateforme ne décrit pas encore les accès par service. Utilisez les rôles de l'onglet Membres.",
+      last: "Un membre garde au moins un accès. Pour tout lui retirer, utilisez « Retirer » dans l'onglet Membres.",
+      confirmTitle: "Réduire votre propre accès à {service} ?",
+      confirmText:
+        "Vous ne pourrez plus ouvrir {service} avec votre niveau actuel. Vous pourrez vous rendre cet accès ici.",
+      confirm: "Réduire mon accès",
+      done: "Accès de {name} à {service} enregistré",
+    },
     invite: "Inviter un membre",
     inviteTitle: "Inviter un membre",
     inviteText:
@@ -390,6 +411,7 @@ export const fr = {
   services: {
     title: "Services",
     subtitle: "Les outils de la plateforme, déjà connectés à votre session.",
+    denied: "Accès non accordé : demandez-le à un administrateur.",
     unavailable: "Services indisponibles",
     unavailableText:
       "Les services sont indisponibles pour le moment. Réessayez plus tard.",

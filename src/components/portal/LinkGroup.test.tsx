@@ -1,5 +1,6 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { t } from "@/i18n/testing";
 import type { Link } from "@/models";
 import { LinkGroup } from "./LinkGroup";
 
@@ -34,6 +35,18 @@ describe("LinkGroup", () => {
     expect(grafana.getAttribute("target")).toBe("_blank");
     expect(within(screen.getByRole("list")).getAllByRole("link")).toHaveLength(
       2,
+    );
+  });
+
+  it("shows a service the user cannot open, without a link", () => {
+    render(
+      <LinkGroup name="Outils" links={[{ ...links[0], allowed: false }]} />,
+    );
+
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.getByRole("article").textContent).toContain("Grafana");
+    expect(screen.getByRole("article").textContent).toContain(
+      t("services.denied"),
     );
   });
 

@@ -9,9 +9,18 @@ export interface LinkCardProps {
 }
 
 // Carte d'un service : le lien ouvre l'URL dans un nouvel onglet ; le nom accessible l'annonce.
+// Un service que l'utilisateur ne peut pas ouvrir reste visible, sans lien : il sait qu'il existe et quoi demander.
 // Pourquoi le texte masqué : un lecteur d'écran doit savoir que le lien ouvre un autre onglet.
 export function LinkCard({ link }: LinkCardProps) {
   const { t } = useI18n();
+  if (link.allowed === false) {
+    return (
+      <article className="flex flex-col gap-0.5 py-3">
+        <h3 className="text-muted font-semibold">{link.name}</h3>
+        <p className="text-muted text-sm">{t("services.denied")}</p>
+      </article>
+    );
+  }
   return (
     <article className="flex flex-col gap-0.5 py-3">
       <h3 className="font-semibold">
