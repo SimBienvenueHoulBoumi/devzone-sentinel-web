@@ -20,6 +20,8 @@ export interface ToneMeta {
   accentClass: string;
   // Fond et bordure teintés de la pastille ; le texte reste graphite.
   badgeClass: string;
+  // Remplissage d'une barre (jauge, mémoire), toujours accompagné d'un mot ou d'une valeur.
+  barClass: string;
 }
 
 // Table des niveaux, partagée par la pastille d'état et les alertes pour rester cohérente partout.
@@ -31,6 +33,7 @@ export const TONE_META: Record<StatusLevel, ToneMeta> = {
     iconClass: "text-ok",
     accentClass: "border-l-ok",
     badgeClass: "bg-ok-soft border-ok/30",
+    barClass: "bg-ok",
   },
   warning: {
     labelKey: "tone.warning",
@@ -38,6 +41,7 @@ export const TONE_META: Record<StatusLevel, ToneMeta> = {
     iconClass: "text-warning",
     accentClass: "border-l-warning",
     badgeClass: "bg-warning-soft border-warning/30",
+    barClass: "bg-warning",
   },
   critical: {
     labelKey: "tone.critical",
@@ -45,6 +49,7 @@ export const TONE_META: Record<StatusLevel, ToneMeta> = {
     iconClass: "text-critical",
     accentClass: "border-l-critical",
     badgeClass: "bg-critical-soft border-critical/30",
+    barClass: "bg-critical",
   },
   info: {
     labelKey: "tone.info",
@@ -52,6 +57,7 @@ export const TONE_META: Record<StatusLevel, ToneMeta> = {
     iconClass: "text-info",
     accentClass: "border-l-info",
     badgeClass: "bg-info-soft border-info/30",
+    barClass: "bg-info",
   },
   unknown: {
     labelKey: "tone.unknown",
@@ -59,5 +65,6 @@ export const TONE_META: Record<StatusLevel, ToneMeta> = {
     iconClass: "text-muted",
     accentClass: "border-l-muted",
     badgeClass: "bg-mist border-line",
+    barClass: "bg-muted",
   },
 };

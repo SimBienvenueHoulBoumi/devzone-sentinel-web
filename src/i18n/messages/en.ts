@@ -798,7 +798,7 @@ export const en: Messages = {
     pressure: "Memory running short",
     rowRecommended: "{recommended} recommended",
     legend:
-      "Bar: used memory. Solid mark: declared memory, the only memory the scheduler reserves. Dashed mark: VPA recommendation.",
+      "Bar: used memory, green below 80% of declared, amber above, blue when nothing is declared. Solid mark: declared memory, the only memory the scheduler reserves. Dashed mark: VPA recommendation.",
   },
   topApps: {
     title: "Most demanding applications",

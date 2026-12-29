@@ -1,9 +1,10 @@
 "use client";
 
 import { EmptyState, Panel, StatusBadge } from "@/components/ui";
+import { TONE_META } from "@/components/ui/tones";
 import type { MetricSeries } from "@/models";
 import { useI18n } from "@/i18n/provider";
-import { buildDeclaredMemory } from "./declared-memory";
+import { buildDeclaredMemory, memoryLevel } from "./declared-memory";
 import { formatMetricValue } from "./metrics-format";
 
 // Props du panneau : séries de mémoire utilisée et déclarée, portée namespace.
@@ -14,7 +15,7 @@ export interface DeclaredMemoryProps {
   recommendedSeries?: MetricSeries[];
 }
 
-// Mémoire utilisée contre mémoire déclarée, par namespace : barre grise de l'usage, trait de la mémoire déclarée.
+// Mémoire utilisée contre mémoire déclarée, par namespace : barre de l'usage à la couleur du niveau, trait de la mémoire déclarée.
 // Pourquoi ce panneau : l'ordonnanceur ne connaît que la mémoire déclarée ; l'écart avec l'usage est ce qui
 // provoque les OOM et les évictions quand le nœud se remplit.
 // Pourquoi des textes en plus des barres : la valeur se lit sans dépendre de la longueur ni de la couleur.
@@ -101,12 +102,12 @@ export function DeclaredMemory({
                   className="bg-mist relative h-3 w-full rounded-full"
                 >
                   <div
-                    className="bg-graphite/40 h-full rounded-full"
+                    className={`h-full rounded-full ${TONE_META[memoryLevel(row)].barClass}`}
                     style={{ width: width(row.used) }}
                   />
                   {row.declared ? (
                     <div
-                      className="bg-signal-strong absolute -top-1 h-5 w-0.5"
+                      className="bg-graphite absolute -top-1 h-5 w-0.5"
                       style={{ left: width(row.declared) }}
                     />
                   ) : null}

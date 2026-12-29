@@ -1,3 +1,4 @@
+import type { StatusLevel } from "@/components/ui/tones";
 import type { MetricSeries } from "@/models";
 import { latestValue, seriesName } from "./metrics-format";
 
@@ -88,4 +89,12 @@ export function buildDeclaredMemory(
       ),
     ),
   };
+}
+
+// Niveau d'un namespace : attention près de sa déclaration, information sans déclaration (rien à comparer), sinon sain.
+export function memoryLevel(row: DeclaredMemoryRow): StatusLevel {
+  if (!row.declared) {
+    return "info";
+  }
+  return row.pressure ? "warning" : "ok";
 }
