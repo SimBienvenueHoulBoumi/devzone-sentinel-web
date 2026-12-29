@@ -296,7 +296,7 @@ export const en: Messages = {
     health: "Health",
     healthyApps: "applications healthy",
     errors: "Errors",
-    latestAlerts: "Latest alerts",
+    latestAlerts: "Ongoing alerts",
     seeAll: "See all",
     noAlert: "No alert",
     noAlertText: "Probes report any detected problem here.",

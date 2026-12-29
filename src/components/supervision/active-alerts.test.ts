@@ -136,23 +136,38 @@ describe("activeAlerts", () => {
     expect(alerts.map((alert) => alert.id)).toEqual(["4", "2"]);
   });
 
-  it("keeps critical repairs unchanged", () => {
-    const first = event(
-      1,
-      "repair",
-      "gitlab/gitlab",
-      "2026-12-16T10:00:00Z",
-      "critical",
-    );
-    const second = event(
-      2,
-      "repair",
-      "web/front",
-      "2026-12-16T10:10:00Z",
-      "critical",
+  it("leaves the one-off events to the activity page", () => {
+    const alerts = activeAlerts(
+      [
+        event(4, "repair", "web/front", "2026-12-16T10:30:00Z", "critical"),
+        event(
+          3,
+          "oom_kill",
+          "lab-1/nexus/nexus-0",
+          "2026-12-16T10:20:00Z",
+          "critical",
+        ),
+        event(2, "eviction", "lab-1/web/front-1", "2026-12-16T10:10:00Z"),
+        event(1, "app_unhealthy", "web/front", "2026-12-16T10:00:00Z"),
+      ],
+      5,
     );
 
-    expect(activeAlerts([second, first], 5)).toEqual([second, first]);
+    expect(alerts.map((alert) => alert.id)).toEqual(["1"]);
+  });
+
+  it("keeps an unreachable cluster until it is connected again", () => {
+    const unreachable = event(1, "cluster", "lab-1", "2026-12-16T10:00:00Z");
+    const connected = event(
+      2,
+      "cluster",
+      "lab-1",
+      "2026-12-16T10:10:00Z",
+      "info",
+    );
+
+    expect(activeAlerts([unreachable], 5)).toEqual([unreachable]);
+    expect(activeAlerts([connected, unreachable], 5)).toEqual([]);
   });
 
   it("respects the limit by keeping the most recent alerts", () => {
