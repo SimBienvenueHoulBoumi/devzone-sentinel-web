@@ -77,8 +77,6 @@ async function renderApplications() {
       rights={{ canPortal: false, canSupervise: true }}
       currentPath="/applications"
       defaultQuery=""
-      collapsed={false}
-      onToggleCollapsed={() => undefined}
       mobileNavOpen={false}
       onMobileNavChange={() => undefined}
       breadcrumbs={[

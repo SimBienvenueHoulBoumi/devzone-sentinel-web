@@ -12,11 +12,11 @@ export interface LinkGroupProps {
 }
 
 // Panneau d'un groupe du portail : le titre du groupe est le titre du panneau (h2 sous le h1 de la page).
-// Pourquoi un Panel : chaque groupe de services devient une carte titrée, comme les tableaux de bord des consoles.
+// Pourquoi sans fond : chaque service est déjà un bloc, posé directement sur la page.
 export function LinkGroup({ name, links }: LinkGroupProps) {
   const { t } = useI18n();
   return (
-    <Panel title={name || t("services.ungrouped")}>
+    <Panel bare title={name || t("services.ungrouped")}>
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {links.map((link) => (
           <li key={`${link.name}-${link.url}`}>

@@ -35,10 +35,10 @@ export function ResourceGauge({ label, percent }: ResourceGaugeProps) {
             ? t("supervision.unknownValue")
             : formatMetricValue(clamped, "percent", locale)
         }
-        className="bg-line h-2 w-full overflow-hidden rounded-full"
+        className="bg-line h-2 w-full overflow-hidden"
       >
         <div
-          className={`h-full rounded-full ${TONE_META[level].barClass}`}
+          className={`h-full ${TONE_META[level].barClass}`}
           style={{ width: `${clamped}%` }}
         />
       </div>

@@ -40,7 +40,7 @@ export function ActivityTimeline({
       role="log"
       aria-label={t("activity.timeline")}
       aria-live="polite"
-      className="divide-line flex flex-col divide-y"
+      className="bg-paper divide-line flex flex-col divide-y px-5 py-2"
     >
       {entries.map((entry) => (
         <li key={entry.key} className="flex flex-col gap-1 py-3 text-sm">

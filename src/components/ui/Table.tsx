@@ -149,11 +149,11 @@ export function Table<T>({
       ) : null}
       <div className="overflow-x-auto">
         <table
-          className="w-full border-collapse text-left text-sm"
+          className="bg-paper w-full border-collapse text-left text-sm"
           aria-busy={loading || undefined}
         >
           <caption className="sr-only">{caption}</caption>
-          <thead className="border-line bg-shell/60 text-graphite border-b">
+          <thead className="border-lagoon text-muted border-b-2">
             <tr>
               {columns.map((column) => {
                 const active = sort?.key === column.key ? sort.direction : null;
@@ -167,8 +167,8 @@ export function Table<T>({
                 // Pourquoi align-middle (cellule et contenu) : sans lui, la flèche d'un en-tête triable sert de ligne de
                 // base et remonte son libellé au-dessus des en-têtes simples.
                 const thClass = right
-                  ? "px-4 py-2 align-middle font-medium text-right"
-                  : "px-4 py-2 align-middle font-medium";
+                  ? "px-4 py-2.5 align-middle font-semibold text-right"
+                  : "px-4 py-2.5 align-middle font-semibold";
                 const buttonBase =
                   "hover:text-graphite focus-visible:outline-signal inline-flex items-center gap-1 rounded-sm align-middle focus-visible:outline-2";
                 const buttonClass = right

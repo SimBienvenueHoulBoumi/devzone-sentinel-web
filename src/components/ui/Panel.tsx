@@ -4,27 +4,29 @@ import { useId, type ReactNode } from "react";
 export interface PanelProps {
   title: string;
   actions?: ReactNode;
+  // Sans fond : le contenu porte ses propres blocs, posés sur la page (cartes de services).
+  bare?: boolean;
   children: ReactNode;
 }
 
-// Carte de contenu regroupé, titrée ; la section est reliée à son titre pour les lecteurs d'écran.
+// Bloc blanc de contenu regroupé, titré ; la section est reliée à son titre pour les lecteurs d'écran.
 // Pourquoi useId : plusieurs panneaux peuvent coexister sur une page sans identifiant en double.
-export function Panel({ title, actions, children }: PanelProps) {
+export function Panel({ title, actions, bare = false, children }: PanelProps) {
   const titleId = useId();
   return (
     <section
       aria-labelledby={titleId}
-      className="border-line bg-paper fade-in relative rounded-lg border focus-within:z-10 hover:z-10"
+      className={`fade-in relative focus-within:z-10 hover:z-10 ${bare ? "" : "bg-paper p-5"}`}
     >
-      <div className="border-line flex flex-wrap items-center justify-between gap-3 border-b px-5 py-2.5">
-        <h2 id={titleId} className="font-display text-base font-semibold">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 id={titleId} className="font-display text-lg font-bold">
           {title}
         </h2>
         {actions ? (
           <div className="flex flex-wrap items-center gap-2">{actions}</div>
         ) : null}
       </div>
-      <div className="p-5">{children}</div>
+      {children}
     </section>
   );
 }

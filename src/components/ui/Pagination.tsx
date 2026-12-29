@@ -32,7 +32,7 @@ export function Pagination({
       className="flex flex-wrap items-center justify-between gap-3 text-sm"
     >
       <p className="text-muted">{t("table.range", { start, end, total })}</p>
-      <div className="border-line divide-line flex items-stretch divide-x overflow-hidden rounded-md border">
+      <div className="flex items-stretch gap-1">
         <PageButton
           disabled={current <= 1}
           onClick={() => onPageChange(current - 1)}
@@ -72,13 +72,13 @@ export function Pagination({
   );
 }
 
-// Bouton de la barre : accolé à ses voisins, la page courante sur fond gris.
+// Bouton de la barre : la page courante sur le pétrole de la marque.
 function PageButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
       type="button"
       {...props}
-      className="hover:bg-shell aria-[current=page]:bg-shell-active focus-visible:outline-signal flex h-8 min-w-8 items-center justify-center gap-1 px-2 tabular-nums focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 aria-[current=page]:font-semibold"
+      className="bg-paper hover:bg-shell-active aria-[current=page]:bg-lagoon aria-[current=page]:text-paper focus-visible:outline-signal flex h-8 min-w-8 items-center justify-center gap-1 px-2 tabular-nums focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 aria-[current=page]:font-semibold"
     />
   );
 }

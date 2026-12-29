@@ -7,12 +7,12 @@ import { TONE_META, type StatusLevel } from "./tones";
 export interface StatusBadgeProps {
   level: StatusLevel;
   label?: string;
-  // Version compacte (petits écrans) : l'icône seule à l'écran, le mot reste lu par les lecteurs d'écran.
+  // Version compacte (petits écrans) : la forme seule à l'écran, le mot reste lu par les lecteurs d'écran.
   compact?: boolean;
 }
 
-// Pastille d'état : icône, mot et couleur ensemble, pour rester lisible sans distinguer les couleurs.
-// Pourquoi un fond teinté et un texte graphite : le texte colorié serait trop peu contrasté sur fond clair.
+// État : une forme propre à chaque niveau, sa couleur et le mot, pour rester lisible sans distinguer les couleurs.
+// Pourquoi un texte graphite : le texte colorié serait trop peu contrasté sur fond clair.
 export function StatusBadge({
   level,
   label,
@@ -20,14 +20,16 @@ export function StatusBadge({
 }: StatusBadgeProps) {
   const { t } = useI18n();
   const meta = TONE_META[level];
-  const Icon = meta.icon;
   const text = label ?? t(meta.labelKey);
   return (
     <span
       title={compact ? text : undefined}
-      className={`text-graphite inline-flex items-center gap-1 rounded-full text-xs font-medium ${meta.badgeClass} ${compact ? "p-1" : "px-2 py-0.5"}`}
+      className="text-graphite inline-flex items-center gap-2 text-sm font-semibold"
     >
-      <Icon aria-hidden="true" size={14} className={meta.iconClass} />
+      <span
+        aria-hidden="true"
+        className={`size-2.5 shrink-0 ${meta.markClass}`}
+      />
       {compact ? <span className="sr-only">{text}</span> : text}
     </span>
   );

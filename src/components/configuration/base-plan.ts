@@ -33,6 +33,10 @@ export const ADMIN_SECRET_COMMANDS: Readonly<Record<string, string>> = {
   gitlab: "kubectl -n gitlab get secret gitlab-root -o yaml",
 };
 
+// Modules connus mais retirés de l'offre : on ne les propose plus, on montre et on désinstalle ceux déjà en place.
+// Pourquoi Harbor : installé, il garde le mot de passe public de son éditeur et n'a ni adresse ni connexion unique.
+export const WITHDRAWN_MODULES: ReadonlySet<string> = new Set(["harbor"]);
+
 // Domaine d'exemple de l'aide du champ, tant que rien n'est saisi (nom réservé à la documentation).
 export const DOMAIN_EXAMPLE = "devzone.example.org";
 

@@ -19,7 +19,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary: "bg-signal-strong text-paper hover:bg-lagoon",
   secondary:
-    "border border-line bg-paper text-graphite hover:border-signal hover:text-signal-strong",
+    "bg-paper text-signal-strong ring-1 ring-inset ring-signal-strong hover:bg-signal-strong hover:text-paper",
   danger: "bg-critical text-paper hover:opacity-90",
   ghost: "text-graphite hover:bg-line/50",
 };
@@ -48,7 +48,7 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={`focus-visible:outline-signal inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+      className={`focus-visible:outline-signal inline-flex items-center justify-center gap-2 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
     >
       {loading ? (
         <Loader2
