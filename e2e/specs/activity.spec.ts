@@ -44,10 +44,8 @@ test("severity filter keeps one level", async ({ page }) => {
   await expect(timeline(page).getByRole("listitem")).toHaveCount(1);
   await expect(timeline(page)).toContainText("CrashLoopBackOff");
   await severity.getByRole("tab", { name: t("tone.warning") }).click();
-  await expect(timeline(page).getByRole("listitem")).toHaveCount(1);
-  await expect(timeline(page)).toContainText(
-    t("events.kinds.saturation_start"),
-  );
+  // La saturation du jeu de données est terminée : elle n'est plus à surveiller.
+  await expect(page.getByText(t("activity.noneFiltered"))).toBeVisible();
 });
 
 test("an event pushed by the API appears without reloading", async ({
@@ -79,7 +77,7 @@ test("a finished alert is marked resolved and leaves the critical filter", async
   await expect
     .poll(() => mock.openStreams(), { timeout: 10_000 })
     .toBeGreaterThan(0);
-  await expect(timeline(page).getByText(t("activity.resolved"))).toHaveCount(0);
+  await expect(timeline(page).getByText(t("activity.resolved"))).toHaveCount(1);
   await mock.pushEvent({
     id: "e20",
     time: new Date().toISOString(),
@@ -89,7 +87,7 @@ test("a finished alert is marked resolved and leaves the critical filter", async
     subject: "checkout/cart",
     message: "back",
   });
-  await expect(timeline(page).getByText(t("activity.resolved"))).toHaveCount(1);
+  await expect(timeline(page).getByText(t("activity.resolved"))).toHaveCount(2);
   await page
     .getByRole("tablist", { name: t("activity.filterSeverity") })
     .getByRole("tab", { name: t("tone.critical") })
