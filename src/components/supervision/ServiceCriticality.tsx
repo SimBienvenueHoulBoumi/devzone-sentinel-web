@@ -19,7 +19,6 @@ import {
   CRITICALITY_ROWS,
   serviceCriticality,
   type OpenService,
-  type PastService,
 } from "./service-criticality";
 
 // Props : événements du flux (fenêtre récente) dont on tire la criticité par service.
@@ -38,12 +37,11 @@ function ServiceName({ service }: { service: string }) {
   );
 }
 
-// Criticité par service : les alertes ouvertes d'abord, puis, à part et en couleur neutre, les incidents passés.
-// Pourquoi deux tableaux titrés : la différence se lit dans les mots, jamais dans la couleur seule.
+// Criticité par service : les alertes ouvertes seulement ; ce qui est terminé se lit dans la page Activité.
 export function ServiceCriticality({ events }: ServiceCriticalityProps) {
   const { t, locale } = useI18n();
   const now = new Date();
-  const { open, past, totals, pastEvents, from } = serviceCriticality(events);
+  const { open, totals } = serviceCriticality(events);
   const when = (date: Date) => (
     <time dateTime={date.toISOString()} title={formatExactDate(date, locale)}>
       {formatRelativeTime(date, now, locale)}
@@ -70,30 +68,6 @@ export function ServiceCriticality({ events }: ServiceCriticalityProps) {
       key: "since",
       header: t("criticality.since"),
       cell: (row) => when(row.since),
-    },
-    {
-      key: "past",
-      header: t("criticality.pastCount"),
-      cell: (row) => <span className="tabular-nums">{row.past}</span>,
-      align: "right",
-    },
-  ];
-  const pastColumns: TableColumn<PastService>[] = [
-    {
-      key: "service",
-      header: t("criticality.service"),
-      cell: (row) => <ServiceName service={row.service} />,
-    },
-    {
-      key: "last",
-      header: t("criticality.last"),
-      cell: (row) => when(row.last),
-    },
-    {
-      key: "past",
-      header: t("criticality.pastCount"),
-      cell: (row) => <span className="tabular-nums">{row.past}</span>,
-      align: "right",
     },
   ];
 
@@ -139,28 +113,6 @@ export function ServiceCriticality({ events }: ServiceCriticalityProps) {
           getRowKey={(row) => row.service}
         />
       )}
-      {past.length > 0 || pastEvents > 0 ? (
-        <div className="border-line mt-6 border-t pt-4">
-          <h3 className="font-semibold">{t("criticality.past")}</h3>
-          {from ? (
-            <p className="text-muted mb-3 text-sm">
-              {t("criticality.pastTotal", {
-                count: pastEvents,
-                from: formatExactDate(from, locale),
-              })}
-            </p>
-          ) : null}
-          {past.length > 0 ? (
-            <Table
-              caption={t("criticality.past")}
-              columns={pastColumns}
-              rows={past}
-              pageSize={CRITICALITY_ROWS}
-              getRowKey={(row) => row.service}
-            />
-          ) : null}
-        </div>
-      ) : null}
     </Panel>
   );
 }

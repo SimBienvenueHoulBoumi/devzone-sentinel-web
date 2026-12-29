@@ -32,37 +32,28 @@ const FEED = [
 ];
 
 describe("serviceCriticality", () => {
-  it("keeps the services with an open alert apart from the past incidents", () => {
+  it("keeps only the services with an open alert", () => {
     const result = serviceCriticality(FEED);
-    // En panne de nouveau : alerte ouverte, et son premier incident compté comme passé.
+    // En panne de nouveau : une seule alerte ouverte, la dernière.
     expect(result.open).toEqual([
       {
         service: "shop/cart",
         open: 1,
         severity: "critical",
         since: FEED[2].time,
-        past: 1,
       },
-    ]);
-    // Rétablis ou ponctuels, du plus récent au plus ancien.
-    expect(result.past).toEqual([
-      { service: "shop/api", past: 1, last: FEED[5].time },
-      { service: "node-1", past: 1, last: FEED[3].time },
     ]);
   });
 
-  it("counts the open alerts, and the past events apart with their period", () => {
+  it("counts the open alerts by severity", () => {
     const result = serviceCriticality(FEED);
     expect(result.totals).toEqual({ critical: 1, warning: 0 });
-    expect(result.pastEvents).toBe(3);
-    expect(result.from).toEqual(FEED[0].time);
   });
 
   it("does not show a recovered service as open", () => {
     const result = serviceCriticality(FEED.slice(0, 2));
     expect(result.open).toEqual([]);
     expect(result.totals).toEqual({ critical: 0, warning: 0 });
-    expect(result.past.map((row) => row.service)).toEqual(["shop/cart"]);
   });
 
   it("puts a critical alert before several warnings", () => {
@@ -80,10 +71,7 @@ describe("serviceCriticality", () => {
   it("stays empty without events", () => {
     expect(serviceCriticality([])).toEqual({
       open: [],
-      past: [],
       totals: { critical: 0, warning: 0 },
-      pastEvents: 0,
-      from: null,
     });
   });
 });
