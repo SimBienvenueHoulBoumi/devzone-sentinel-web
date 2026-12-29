@@ -631,13 +631,11 @@ export const en: Messages = {
       gitlab: "GitLab",
       nexus: "Nexus",
       monitoring: "Metrics and alerts",
-      harbor: "Harbor",
     },
     about: {
       gitlab: "Git repositories and continuous integration.",
       nexus: "Libraries for your builds: Maven, npm, PyPI.",
       monitoring: "Grafana dashboards, and alerts shown here.",
-      harbor: "Private image registry.",
     },
     install: "Install",
     installLabel: "Install {service}",

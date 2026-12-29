@@ -37,11 +37,6 @@ export const OFFERED_SERVICES: readonly {
     nameKey: "offers.service.monitoring",
     aboutKey: "offers.about.monitoring",
   },
-  {
-    module: "harbor",
-    nameKey: "offers.service.harbor",
-    aboutKey: "offers.about.harbor",
-  },
 ];
 
 // Service installable : ce qu'il ajoute au cluster, et s'il tient dans sa mémoire.

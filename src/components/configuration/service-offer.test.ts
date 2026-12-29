@@ -48,6 +48,15 @@ describe("serviceOffers", () => {
     ]);
   });
 
+  it("does not offer a withdrawn service, even when the platform knows it", () => {
+    const catalog = [...CATALOG, entry("harbor", 1)];
+    expect(
+      serviceOffers({ ...BOOTSTRAP, catalog }, base(), profile(32)).map(
+        ({ module }) => module,
+      ),
+    ).toEqual(["gitlab", "nexus"]);
+  });
+
   it("tells when the cluster lacks memory, counting what is installed", () => {
     const installed = base({ name: "traefik" }, { name: "nexus" });
 

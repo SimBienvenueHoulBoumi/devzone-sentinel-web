@@ -38,12 +38,15 @@ test("the base is prepared and followed module by module", async ({
   await mock.setBase({ allowed: true });
   const card = await openCard(page);
 
-  // 3 GiB allocatable: Argo CD (1 GiB) + traefik + cert-manager fit, harbor (2 GiB) no longer does.
+  // 3 GiB allocatable: Argo CD (1 GiB) + traefik + cert-manager fit, monitoring (1.5 GiB) no longer does.
   await expect(card.getByRole("checkbox", { name: /^traefik/ })).toBeChecked();
   await expect(
     card.getByRole("checkbox", { name: /^cert-manager/ }),
   ).toBeChecked();
-  await expect(card.getByRole("checkbox", { name: /^harbor/ })).toBeDisabled();
+  await expect(
+    card.getByRole("checkbox", { name: /^monitoring/ }),
+  ).toBeDisabled();
+  await expect(card.getByRole("checkbox", { name: /^harbor/ })).toHaveCount(0);
   // L'opérateur d'organisations est proposé, décrit, et ne tient pas avec Zitadel dans 3 Gio.
   await expect(
     card.getByText(t("base.modules.devzone-org-operator")),

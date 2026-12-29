@@ -252,7 +252,7 @@ export function bootstrapCatalog() {
       },
       {
         name: "monitoring",
-        memoryBytes: 2 * GIB,
+        memoryBytes: 1.5 * GIB,
         requires: ["traefik"],
         needsDomain: true,
         needsIssuer: false,
