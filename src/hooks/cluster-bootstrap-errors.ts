@@ -56,6 +56,10 @@ export function moduleRemovalMessage(error: unknown): MessageKey {
         return "base.errors.notAllowed";
       case "module_not_installed":
         return "base.removeErrors.notInstalled";
+      case "module_removing":
+        return "base.removeErrors.removing";
+      case "not_erasable":
+        return "base.removeErrors.notErasable";
     }
     if (error.status === 503) {
       return "base.errors.launchUnavailable";

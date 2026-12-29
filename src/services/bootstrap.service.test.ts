@@ -77,7 +77,12 @@ describe("bootstrap.service", () => {
       }),
     });
 
-    const request = await requestModuleRemoval("a/b", "cert-manager", api);
+    const request = await requestModuleRemoval(
+      "a/b",
+      "cert-manager",
+      false,
+      api,
+    );
 
     expect(api.delete).toHaveBeenCalledWith(
       "/api/clusters/a%2Fb/bootstrap/modules/cert-manager",

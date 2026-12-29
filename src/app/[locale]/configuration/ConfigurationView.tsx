@@ -160,7 +160,7 @@ export function ConfigurationView() {
             onLaunch: bootstrap.launch,
             removing: bootstrap.removing,
             removeError: bootstrap.removeError,
-            onRemove: bootstrap.remove,
+            onRemove: (module: string) => bootstrap.remove(module),
             switching: bootstrap.switching,
             standbyError: bootstrap.standbyError,
             onSetAsleep: bootstrap.setAsleep,

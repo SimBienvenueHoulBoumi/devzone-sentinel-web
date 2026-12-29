@@ -5,6 +5,7 @@ import {
   type Link,
   moduleProgress,
 } from "@/models";
+import { sameAddress } from "@/models/address";
 import { registeredClusters } from "@/services/clusters.service";
 import { createServerApiClient } from "@/services/http/server";
 
@@ -40,16 +41,6 @@ export async function getBaseServices(): Promise<BaseService[]> {
   return toBaseServices(
     registeredClusters(await api.get<unknown[]>("/api/clusters")),
   );
-}
-
-// Adresse comparable : sans barre finale ni paramètres ; une adresse illisible reste telle quelle.
-function sameAddress(url: string): string {
-  try {
-    const { origin, pathname } = new URL(url);
-    return origin + pathname.replace(/\/+$/, "");
-  } catch {
-    return url;
-  }
 }
 
 // Retire les services du socle déjà présents parmi les liens : le lien dit en plus si l'utilisateur peut l'ouvrir.

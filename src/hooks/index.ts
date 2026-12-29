@@ -47,3 +47,4 @@ export {
   type RepairsController,
 } from "./use-repairs";
 export { rememberService, useRecentFirst } from "./use-recent-services";
+export { renewAccess, renewalUrl } from "./renew-access";

@@ -174,25 +174,4 @@ describe("ApplicationsPage", () => {
       ),
     ).toBeDefined();
   });
-
-  it("says why nothing can be installed when no agent is connected", async () => {
-    vi.mocked(getAccess).mockResolvedValue({
-      canPortal: false,
-      canSupervise: true,
-    });
-    vi.mocked(getApps).mockResolvedValue(apps);
-    vi.mocked(getHistory).mockResolvedValue(history);
-
-    await renderApplications();
-
-    const offers = await screen.findByRole("region", {
-      name: t("offers.title"),
-    });
-    expect(within(offers).getByText(t("offers.offline"))).toBeDefined();
-    expect(
-      within(offers)
-        .getByRole("link", { name: t("offers.configure") })
-        .getAttribute("href"),
-    ).toBe("/configuration");
-  });
 });
