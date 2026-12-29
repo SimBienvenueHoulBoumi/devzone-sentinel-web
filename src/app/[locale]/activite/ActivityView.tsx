@@ -11,7 +11,7 @@ import {
   type ActivitySeverityFilter,
   type ActivityTypeFilter,
 } from "@/components/supervision";
-import { Alert, Tabs } from "@/components/ui";
+import { Alert, Pagination, Tabs, clampPage, paginate } from "@/components/ui";
 import { useEventStream, useSupervision } from "@/hooks";
 import type { MessageKey } from "@/i18n";
 import { useI18n } from "@/i18n/provider";
@@ -38,6 +38,9 @@ function loadHistory() {
   return getHistory();
 }
 
+// Entrées affichées par page.
+const PAGE_SIZE = 20;
+
 // Conteneur client de l'Activité : fusionne le flux d'événements et l'historique des réparations.
 // Pourquoi ici les filtres : ce sont des choix d'affichage ; les données restent dans les hooks.
 export function ActivityView() {
@@ -46,6 +49,7 @@ export function ActivityView() {
   const history = useSupervision(loadHistory);
   const [type, setType] = useState<ActivityTypeFilter>("all");
   const [severity, setSeverity] = useState<ActivitySeverityFilter>("all");
+  const [requestedPage, setPage] = useState(1);
 
   if (stream.forbidden || history.forbidden) {
     return <AccessDenied />;
@@ -55,6 +59,8 @@ export function ActivityView() {
   const visible = filterActivity(entries, { type, severity });
   const filtered = type !== "all" || severity !== "all";
   const now = new Date();
+  // Bornée au rendu : le ménage de l'historique peut supprimer la dernière page.
+  const page = clampPage(requestedPage, visible.length, PAGE_SIZE);
 
   return (
     <section className="flex flex-col gap-6">
@@ -85,6 +91,7 @@ export function ActivityView() {
             const next = TYPE_FILTERS.find((item) => item.id === id);
             if (next) {
               setType(next.id);
+              setPage(1);
             }
           }}
         />
@@ -99,6 +106,7 @@ export function ActivityView() {
             const next = SEVERITY_FILTERS.find((item) => item.id === id);
             if (next) {
               setSeverity(next.id);
+              setPage(1);
             }
           }}
         />
@@ -108,7 +116,7 @@ export function ActivityView() {
         <Loading label={t("activity.loading")} />
       ) : (
         <ActivityTimeline
-          entries={visible}
+          entries={paginate(visible, page, PAGE_SIZE)}
           now={now}
           emptyTitle={
             filtered ? t("activity.noneFiltered") : t("activity.none")
@@ -118,6 +126,14 @@ export function ActivityView() {
           }
         />
       )}
+      {visible.length > PAGE_SIZE ? (
+        <Pagination
+          page={page}
+          pageSize={PAGE_SIZE}
+          total={visible.length}
+          onPageChange={setPage}
+        />
+      ) : null}
     </section>
   );
 }

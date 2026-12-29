@@ -725,6 +725,7 @@ export const en: Messages = {
     ranking: "Application ranking",
   },
   activity: {
+    resolved: "Resolved",
     timeline: "Activity timeline",
     none: "No activity",
     noneText:
