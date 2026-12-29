@@ -612,6 +612,47 @@ export const fr = {
       "L'état des applications ne peut pas être lu pour le moment. Réessayez plus tard.",
     loading: "Chargement des applications",
   },
+  offers: {
+    title: "Services disponibles",
+    intro:
+      "Installez un service en un clic : devzone s'occupe de l'adresse, des certificats et de la connexion unique.",
+    names: "Services à installer",
+    service: {
+      gitlab: "GitLab",
+      nexus: "Nexus",
+      monitoring: "Grafana",
+      harbor: "Harbor",
+    },
+    about: {
+      gitlab: "Dépôts Git et intégration continue.",
+      nexus: "Bibliothèques pour vos builds : Maven, npm, PyPI.",
+      monitoring: "Métriques et tableaux de bord.",
+      harbor: "Registre d'images privé.",
+    },
+    install: "Installer",
+    installLabel: "Installer {service}",
+    memory: "Mémoire : {memory}",
+    adds: "Installe aussi : {modules}",
+    doesNotFit: "Mémoire insuffisante sur le cluster pour ce service.",
+    allInstalled: "Tous les services proposés sont installés.",
+    running: "Installation en cours",
+    runningText:
+      "Vous pouvez continuer à travailler : le service apparaît dans la liste dès qu'il démarre.",
+    confirmTitle: "Installer {service} ?",
+    confirmText:
+      "{service} demande {memory} de mémoire. Les services déjà installés sont conservés et vérifiés au passage.",
+    confirmTextAdds:
+      "{service} demande {memory} de mémoire et installe aussi : {modules}. Les services déjà installés sont conservés et vérifiés au passage.",
+    configure: "Ouvrir la Configuration",
+    offline:
+      "L'agent du cluster n'est pas connecté : rien ne peut être installé.",
+    several:
+      "Plusieurs clusters sont connectés : choisissez-en un dans la Configuration pour y installer un service.",
+    consent:
+      "Le propriétaire du cluster doit d'abord autoriser les installations.",
+    noDomain:
+      "Aucun domaine n'est encore connu : la première installation se fait dans la Configuration.",
+  },
   events: {
     kinds: {
       saturation_start: "Saturation",

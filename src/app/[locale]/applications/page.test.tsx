@@ -10,6 +10,7 @@ import { AppShell } from "@/components/layout";
 import type { HistoryRecord, SupervisedApp } from "@/models";
 import { getAccess } from "@/services/access.service";
 import { getApps } from "@/services/apps.service";
+import { getClusters } from "@/services/clusters.service";
 import { getHistory } from "@/services/history.service";
 import ApplicationsPage from "./page";
 import { t } from "@/i18n/testing";
@@ -20,6 +21,9 @@ vi.mock("@/services/access.service", () => ({
 }));
 vi.mock("@/services/apps.service", () => ({
   getApps: vi.fn(),
+}));
+vi.mock("@/services/clusters.service", () => ({
+  getClusters: vi.fn(),
 }));
 vi.mock("@/services/history.service", () => ({
   getHistory: vi.fn(),
@@ -92,6 +96,7 @@ describe("ApplicationsPage", () => {
     vi.mocked(getAccess).mockReset();
     vi.mocked(getApps).mockReset();
     vi.mocked(getHistory).mockReset();
+    vi.mocked(getClusters).mockReset().mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -170,5 +175,26 @@ describe("ApplicationsPage", () => {
         }),
       ),
     ).toBeDefined();
+  });
+
+  it("says why nothing can be installed when no agent is connected", async () => {
+    vi.mocked(getAccess).mockResolvedValue({
+      canPortal: false,
+      canSupervise: true,
+    });
+    vi.mocked(getApps).mockResolvedValue(apps);
+    vi.mocked(getHistory).mockResolvedValue(history);
+
+    await renderApplications();
+
+    const offers = await screen.findByRole("region", {
+      name: t("offers.title"),
+    });
+    expect(within(offers).getByText(t("offers.offline"))).toBeDefined();
+    expect(
+      within(offers)
+        .getByRole("link", { name: t("offers.configure") })
+        .getAttribute("href"),
+    ).toBe("/configuration");
   });
 });
