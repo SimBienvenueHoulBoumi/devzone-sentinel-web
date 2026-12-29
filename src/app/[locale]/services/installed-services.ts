@@ -14,6 +14,7 @@ export interface InstalledService {
 // Nom sous lequel un module se présente dans le portail, quand ce n'est pas le sien.
 const PORTAL_NAMES: Record<string, string> = { monitoring: "grafana" };
 
+// Vrai si ce lien ouvre ce module : même adresse, sinon même nom.
 function matches(link: Link, module: BaseModuleStatus): boolean {
   return (
     (module.url !== undefined &&

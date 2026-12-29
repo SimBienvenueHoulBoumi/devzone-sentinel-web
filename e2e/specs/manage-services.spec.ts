@@ -19,14 +19,18 @@ const nexus = {
 };
 
 type Page = import("@playwright/test").Page;
+// Bloc des services installés.
 const installed = (page: Page) =>
   page.getByRole("region", { name: t("services.installed") });
+// Bloc des services à installer.
 const offers = (page: Page) =>
   page.getByRole("region", { name: t("offers.title") });
+// Bouton « Installer » d'un service.
 const install = (page: Page, service: string) =>
   offers(page).getByRole("button", {
     name: t("offers.installLabel", { service }),
   });
+// Bouton « Désinstaller » d'un service.
 const uninstall = (page: Page, service: string) =>
   installed(page).getByRole("button", {
     name: t("uninstall.label", { service }),
@@ -157,30 +161,43 @@ test("a failing service says why and can be tried again", async ({
     phase: "done",
     modules: [
       portal,
-      { ...nexus, health: "Degraded", message: "volume is full" },
       {
         name: "monitoring",
         sync: "Synced",
-        health: "Healthy",
-        attention: true,
-        message: "settings changed again",
+        health: "Degraded",
+        message: "volume is full",
       },
     ],
   });
   await page.goto("/services");
   await expect(installed(page)).toContainText("volume is full");
+  const accepted = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      response.url().endsWith("/bootstrap"),
+  );
+  await installed(page)
+    .getByRole("button", { name: t("offers.retryLabel", { service: METRICS }) })
+    .click();
+  expect((await accepted).status()).toBe(202);
+  await expect(offers(page).getByText(t("offers.running"))).toBeVisible();
+});
+
+test("settings the agent cannot fix are shown on the card", async ({
+  page,
+  mock,
+}) => {
+  await mock.setBase({
+    allowed: true,
+    phase: "done",
+    modules: [
+      portal,
+      { ...nexus, attention: true, message: "settings changed again" },
+    ],
+  });
+  await page.goto("/services");
   await expect(installed(page)).toContainText(t("services.attention"));
   await expect(installed(page)).toContainText("settings changed again");
-  await installed(page)
-    .getByRole("button", { name: t("offers.retryLabel", { service: "Nexus" }) })
-    .click();
-  await expect
-    .poll(async () =>
-      (await mock.calls()).some(
-        (call) => call.method === "POST" && call.path.endsWith("/bootstrap"),
-      ),
-    )
-    .toBe(true);
 });
 
 test("what the platform needs cannot be uninstalled", async ({

@@ -63,6 +63,7 @@ const REFUSALS: Record<RemovalRefusal, MessageKey> = {
 // Une rangée de quatre, comme l'Accueil.
 const GRID = "grid gap-4 sm:grid-cols-2 lg:grid-cols-4";
 
+// Lecture des clusters, stable d'un rendu à l'autre : la relève périodique repart sinon à zéro.
 function loadClusters() {
   return getClusters();
 }
@@ -178,6 +179,7 @@ export function ServicesManager({
     bootstrap && base && !currentOptions(bootstrap.request, base).domain;
   const reason = blocked ?? (noDomain ? "offers.noDomain" : null);
 
+  // Refus de l'agent à la dernière demande, en texte ; null s'il a accepté ou pas encore répondu.
   function refusal(
     request:
       | { answered: boolean; accepted: boolean; error?: RemovalRefusal }
@@ -194,8 +196,10 @@ export function ServicesManager({
     controller.removeError ?? (busy ? null : refusal(bootstrap?.removal));
 
   const wanted = query.trim().toLocaleLowerCase();
+  // Vrai si l'un des textes répond à la recherche de la barre du haut.
   const found = (...texts: (string | undefined)[]) =>
     !wanted || texts.some((text) => text?.toLocaleLowerCase().includes(wanted));
+  // Nom d'un service tel que l'utilisateur le lit.
   const nameOf = (module: BaseModuleStatus) => {
     const service = offeredService(module.name);
     return service ? t(service.nameKey) : module.name;
@@ -211,6 +215,7 @@ export function ServicesManager({
         )
       : [];
 
+  // Demande un service avec ceux dont il a besoin ; ce qui est installé est conservé.
   function install(module: string) {
     if (bootstrap && base) {
       const request = installRequest(module, bootstrap, base);
