@@ -16,7 +16,7 @@ export interface TabsProps {
   label: string;
 }
 
-// Barre d'onglets accessible : une seule étiquette de tabulation, flèches pour naviguer.
+// Onglets en choix segmenté, accessibles : une seule étiquette de tabulation, flèches pour naviguer.
 // Pourquoi tabIndex -1 sauf l'actif : la séquence de tabulation reste courte, comme le veut le motif ARIA.
 export function Tabs({ items, activeId, onChange, label }: TabsProps) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -45,7 +45,7 @@ export function Tabs({ items, activeId, onChange, label }: TabsProps) {
     <div
       role="tablist"
       aria-label={label}
-      className="border-line flex gap-1 border-b"
+      className="bg-shell-active flex w-fit max-w-full flex-wrap p-1"
     >
       {items.map((item, index) => {
         const selected = item.id === activeId;
@@ -61,10 +61,10 @@ export function Tabs({ items, activeId, onChange, label }: TabsProps) {
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(item.id)}
             onKeyDown={(event) => onKeyDown(event, index)}
-            className={`focus-visible:outline-signal -mb-px border-b-2 px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 ${
+            className={`focus-visible:outline-signal px-4 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${
               selected
-                ? "border-signal-strong text-graphite"
-                : "text-muted hover:text-graphite border-transparent"
+                ? "bg-lagoon text-paper"
+                : "text-graphite hover:bg-paper/60"
             }`}
           >
             {item.label}

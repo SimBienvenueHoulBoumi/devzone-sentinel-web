@@ -1,19 +1,18 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SideNav } from "./SideNav";
+import { MainNav } from "./MainNav";
 import { t } from "@/i18n/testing";
 
-describe("SideNav", () => {
+describe("MainNav", () => {
   afterEach(() => {
     cleanup();
   });
 
   it("shows only Home and Services for the portal only", () => {
     render(
-      <SideNav
+      <MainNav
         rights={{ canPortal: true, canSupervise: false }}
         currentPath="/"
-        collapsed={false}
       />,
     );
 
@@ -45,10 +44,9 @@ describe("SideNav", () => {
 
   it("shows every entry in order for the superadmin", () => {
     render(
-      <SideNav
+      <MainNav
         rights={{ canPortal: true, canSupervise: true }}
         currentPath="/"
-        collapsed={false}
       />,
     );
 
@@ -78,11 +76,9 @@ describe("SideNav", () => {
     ]);
   });
 
-  it("groups the entries in named sections, still named once folded", () => {
+  it("groups the entries in named sections, in the bar and in the drawer", () => {
     const rights = { canPortal: true, canSupervise: true };
-    const { rerender } = render(
-      <SideNav rights={rights} currentPath="/" collapsed={false} />,
-    );
+    const { rerender } = render(<MainNav rights={rights} currentPath="/" />);
     const linksOf = (name: string) =>
       within(screen.getByRole("list", { name }))
         .getAllByRole("link")
@@ -93,7 +89,7 @@ describe("SideNav", () => {
       "/ressources",
       "/activite",
     ]);
-    rerender(<SideNav rights={rights} currentPath="/" collapsed />);
+    rerender(<MainNav rights={rights} currentPath="/" stacked />);
     expect(linksOf(t("nav.sections.manage"))).toEqual([
       "/membres",
       "/configuration",
@@ -102,10 +98,9 @@ describe("SideNav", () => {
 
   it("marks the entry of the current page, child pages included", () => {
     const { rerender } = render(
-      <SideNav
+      <MainNav
         rights={{ canPortal: true, canSupervise: true }}
         currentPath="/applications"
-        collapsed={false}
       />,
     );
 
@@ -116,10 +111,9 @@ describe("SideNav", () => {
     ).toBe("page");
 
     rerender(
-      <SideNav
+      <MainNav
         rights={{ canPortal: true, canSupervise: true }}
         currentPath="/applications/shop/api"
-        collapsed={false}
       />,
     );
 
@@ -135,39 +129,17 @@ describe("SideNav", () => {
     ).toBeNull();
   });
 
-  it("collapses the navigation and calls onToggle on click", () => {
-    const onToggle = vi.fn();
-    const { rerender } = render(
-      <SideNav
+  it("closes the drawer after a choice", () => {
+    const onNavigate = vi.fn();
+    render(
+      <MainNav
         rights={{ canPortal: true, canSupervise: false }}
         currentPath="/"
-        collapsed={false}
-        onToggle={onToggle}
+        stacked
+        onNavigate={onNavigate}
       />,
     );
-
-    screen.getByRole("button", { name: t("nav.collapse") }).click();
-    expect(onToggle).toHaveBeenCalledTimes(1);
-
-    rerender(
-      <SideNav
-        rights={{ canPortal: true, canSupervise: false }}
-        currentPath="/"
-        collapsed
-        onToggle={onToggle}
-      />,
-    );
-
-    expect(
-      screen
-        .getByRole("button", { name: t("nav.expand") })
-        .getAttribute("aria-expanded"),
-    ).toBe("false");
-    // Replié, le libellé n'est plus visible mais reste le nom accessible du lien.
-    expect(
-      screen
-        .getByRole("link", { name: t("nav.services") })
-        .getAttribute("href"),
-    ).toBe("/services");
+    screen.getByRole("link", { name: t("nav.services") }).click();
+    expect(onNavigate).toHaveBeenCalledTimes(1);
   });
 });

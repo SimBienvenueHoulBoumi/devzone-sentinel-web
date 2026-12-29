@@ -14,8 +14,6 @@ export const en: Messages = {
     configuration: "Settings",
     main: "Main navigation",
     drawer: "Navigation",
-    expand: "Expand navigation",
-    collapse: "Collapse navigation",
     open: "Open navigation",
     skip: "Skip to content",
   },

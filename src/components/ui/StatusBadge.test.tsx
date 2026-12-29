@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { StatusBadge } from "./StatusBadge";
-import type { StatusLevel } from "./tones";
+import { TONE_META, type StatusLevel } from "./tones";
 import { t } from "@/i18n/testing";
 
 describe("StatusBadge", () => {
@@ -18,17 +18,27 @@ describe("StatusBadge", () => {
   ];
 
   it.each(levels)(
-    "shows the word and an icon for the level %s",
+    "shows the word and a shape for the level %s",
     (level, word) => {
       const { container } = render(<StatusBadge level={level} />);
 
       expect(screen.getByText(word)).toBeDefined();
-      // L'icône est décorative (aria-hidden) : le mot porte le sens, la couleur n'est jamais seule.
-      const icon = container.querySelector("svg");
-      expect(icon).not.toBeNull();
-      expect(icon?.getAttribute("aria-hidden")).toBe("true");
+      // La forme est décorative (aria-hidden) : le mot porte le sens, la couleur n'est jamais seule.
+      expect(container.querySelector('[aria-hidden="true"]')).not.toBeNull();
     },
   );
+
+  // Pourquoi : deux niveaux qui ne diffèrent que par la couleur se confondraient pour un daltonien.
+  it("gives each level its own shape, colour aside", () => {
+    const shapes = Object.values(TONE_META).map(({ markClass }) =>
+      markClass
+        .split(" ")
+        .map((name) => name.replace(/^(bg|border)-[a-z]+$/, "$1"))
+        .sort()
+        .join(" "),
+    );
+    expect(new Set(shapes).size).toBe(shapes.length);
+  });
 
   it("uses a given label instead of the default label", () => {
     render(<StatusBadge level="warning" label="Custom label" />);

@@ -50,8 +50,6 @@ async function renderServices(query = "") {
       rights={{ canPortal: true, canSupervise: false }}
       currentPath="/services"
       defaultQuery={query}
-      collapsed={false}
-      onToggleCollapsed={() => undefined}
       mobileNavOpen={false}
       onMobileNavChange={() => undefined}
       breadcrumbs={[

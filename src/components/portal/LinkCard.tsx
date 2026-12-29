@@ -1,9 +1,9 @@
 "use client";
 
-import { ExternalLink, Lock } from "lucide-react";
+import { ArrowUpRight, Lock } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
 import type { Link } from "@/models";
-import { ServiceAvatar } from "./ServiceAvatar";
+import { ServiceSymbol } from "./ServiceSymbol";
 
 // Props de la carte : un lien de service, affichage seulement.
 export interface LinkCardProps {
@@ -17,12 +17,10 @@ export function LinkCard({ link }: LinkCardProps) {
   const { t } = useI18n();
   if (link.allowed === false) {
     return (
-      <article className="border-line bg-shell/60 flex h-full items-start gap-3 rounded-lg border p-4">
-        <span className="bg-shell-active text-muted flex size-10 shrink-0 items-center justify-center rounded-lg">
-          <Lock aria-hidden="true" size={18} />
-        </span>
+      <article className="bg-shell-active/60 flex h-full min-h-36 flex-col justify-between gap-4 p-5">
+        <Lock aria-hidden="true" size={24} className="text-muted" />
         <div className="min-w-0">
-          <h3 className="text-muted font-semibold">{link.name}</h3>
+          <h3 className="font-display text-muted font-bold">{link.name}</h3>
           <p className="text-muted text-sm">{t("services.denied")}</p>
         </div>
       </article>
@@ -30,10 +28,17 @@ export function LinkCard({ link }: LinkCardProps) {
   }
   // Le lien couvre toute la carte (after:inset-0) : la zone de clic est grande, un seul lien est annoncé.
   return (
-    <article className="border-line hover:border-signal-strong focus-within:border-signal-strong relative flex h-full items-start gap-3 rounded-lg border p-4 transition-colors">
-      <ServiceAvatar name={link.name} />
-      <div className="min-w-0 flex-1">
-        <h3 className="font-semibold">
+    <article className="group bg-paper hover:border-signal-strong focus-within:border-signal-strong relative flex h-full min-h-36 flex-col justify-between gap-4 border-t-4 border-transparent p-5 pt-4 transition-colors">
+      <div className="flex items-start justify-between">
+        <ServiceSymbol name={link.name} />
+        <ArrowUpRight
+          aria-hidden="true"
+          size={18}
+          className="text-muted group-hover:text-signal-strong"
+        />
+      </div>
+      <div className="min-w-0">
+        <h3 className="font-display font-bold">
           <a
             href={link.url}
             target="_blank"
@@ -49,11 +54,6 @@ export function LinkCard({ link }: LinkCardProps) {
           <p className="text-muted text-sm">{link.description}</p>
         ) : null}
       </div>
-      <ExternalLink
-        aria-hidden="true"
-        size={16}
-        className="text-muted shrink-0"
-      />
     </article>
   );
 }

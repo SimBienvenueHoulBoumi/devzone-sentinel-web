@@ -19,9 +19,9 @@ export function Stat({
   critical = false,
 }: StatProps) {
   return (
-    <div className="border-line bg-paper flex flex-col gap-1 rounded-lg border px-5 py-4">
+    <div className="bg-paper flex flex-col gap-1 px-5 py-4">
       <p className="text-muted text-sm font-medium">{label}</p>
-      <p className="font-display flex items-center gap-2 text-3xl font-semibold tabular-nums">
+      <p className="font-display flex items-center gap-2 text-3xl font-bold tabular-nums">
         {critical ? (
           <XCircle
             aria-hidden="true"

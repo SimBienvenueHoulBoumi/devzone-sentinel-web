@@ -12,8 +12,6 @@ export const fr = {
     configuration: "Configuration",
     main: "Navigation principale",
     drawer: "Navigation",
-    expand: "Déployer la navigation",
-    collapse: "Replier la navigation",
     open: "Ouvrir la navigation",
     skip: "Aller au contenu",
   },

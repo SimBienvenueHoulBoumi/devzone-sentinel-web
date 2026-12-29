@@ -127,15 +127,15 @@ export function Dialog({
         tabIndex={-1}
         className={`bg-paper relative flex flex-col shadow-xl focus:outline-none ${panelSize}`}
       >
-        <div className="border-line flex items-center justify-between gap-4 border-b px-6 py-4">
-          <h2 id={titleId} className="font-display text-lg font-semibold">
+        <div className="bg-lagoon text-paper flex items-center justify-between gap-4 px-6 py-4">
+          <h2 id={titleId} className="font-display text-lg font-bold">
             {title}
           </h2>
           <button
             type="button"
             onClick={() => onCloseRef.current()}
             aria-label={t("common.close")}
-            className="text-muted hover:bg-mist hover:text-graphite focus-visible:outline-signal rounded-md p-1 focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="text-lagoon-ink hover:bg-lagoon-hover hover:text-paper focus-visible:outline-beacon p-1 focus-visible:outline-2"
           >
             <X aria-hidden="true" size={20} />
           </button>
