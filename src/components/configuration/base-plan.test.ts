@@ -94,6 +94,7 @@ describe("moduleProgress", () => {
     [{ name: "m", sync: "External", health: "Healthy" }, "healthy"],
     [{ name: "m", sync: "Synced", health: "Degraded" }, "degraded"],
     [{ name: "m", health: "Missing" }, "degraded"],
+    [{ name: "m", sync: "Synced", health: "Healthy", asleep: true }, "asleep"],
   ] as const)("maps %j to %s", (status, expected) => {
     expect(moduleProgress(status)).toBe(expected);
   });

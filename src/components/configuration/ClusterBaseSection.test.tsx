@@ -360,6 +360,100 @@ describe("ClusterBaseSection", () => {
     expect(screen.getByText(t("base.refusals.busy"))).toBeTruthy();
   });
 
+  describe("standby", () => {
+    const healthy = { sync: "Synced", health: "Healthy" };
+    const base = {
+      allowed: true,
+      phase: "done" as const,
+      modules: [
+        { name: "gitlab", ...healthy, canSleep: true },
+        { name: "nexus", ...healthy, canSleep: true, asleep: true },
+        { name: "traefik", ...healthy },
+      ],
+    };
+    const button = (key: "sleepLabel" | "wakeLabel", module: string) =>
+      screen.queryByRole("button", { name: t(`base.${key}`, { module }) });
+
+    it("puts to sleep after confirmation, and wakes up at once", () => {
+      const onSetAsleep = vi.fn();
+      render(
+        <ClusterBaseSection
+          {...props({ onSetAsleep, cluster: cluster({ base }) })}
+        />,
+      );
+      expect(button("sleepLabel", "traefik")).toBeNull();
+      expect(screen.getByText(t("base.progress.asleep"))).toBeTruthy();
+
+      fireEvent.click(button("sleepLabel", "gitlab")!);
+      expect(onSetAsleep).not.toHaveBeenCalled();
+      fireEvent.click(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: t("base.sleep"),
+        }),
+      );
+      expect(onSetAsleep).toHaveBeenLastCalledWith("gitlab", true);
+
+      fireEvent.click(button("wakeLabel", "nexus")!);
+      expect(onSetAsleep).toHaveBeenLastCalledWith("nexus", false);
+    });
+
+    it("offers nothing while the agent is offline", () => {
+      render(
+        <ClusterBaseSection
+          {...props({
+            onSetAsleep: vi.fn(),
+            cluster: cluster({ base, status: "unreachable" }),
+          })}
+        />,
+      );
+      expect(button("sleepLabel", "gitlab")).toBeNull();
+      expect(button("wakeLabel", "nexus")).toBeNull();
+    });
+
+    it("shows a pending request, its error and the agent's refusal", () => {
+      const { rerender } = render(
+        <ClusterBaseSection
+          {...props({
+            onSetAsleep: vi.fn(),
+            switching: "gitlab",
+            cluster: cluster({ base }),
+          })}
+        />,
+      );
+      expect(
+        screen.getByText(t("base.switching", { module: "gitlab" })),
+      ).toBeTruthy();
+      rerender(
+        <ClusterBaseSection
+          {...props({
+            onSetAsleep: vi.fn(),
+            standbyError: "base.standbyErrors.unsupported",
+            cluster: cluster({ base }),
+            bootstrap: {
+              status: "ready",
+              bootstrap: {
+                ...BOOTSTRAP,
+                standby: {
+                  module: "gitlab",
+                  asleep: true,
+                  actor: "alice",
+                  requestedAt: "2026-12-20T12:00:00Z",
+                  answered: true,
+                  accepted: false,
+                  error: "failed",
+                },
+              },
+            },
+          })}
+        />,
+      );
+      expect(
+        screen.getByText(t("base.standbyErrors.unsupported")),
+      ).toBeTruthy();
+      expect(screen.getByText(t("base.standbyRefusals.failed"))).toBeTruthy();
+    });
+  });
+
   it("locks the self-signed issuer when the SSO needs it", () => {
     const onLaunch = vi.fn();
     const catalog = [

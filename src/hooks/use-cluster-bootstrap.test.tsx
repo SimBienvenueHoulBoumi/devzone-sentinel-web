@@ -5,12 +5,14 @@ import {
   getClusterBootstrap,
   requestClusterBootstrap,
   requestModuleRemoval,
+  requestModuleStandby,
 } from "@/services/bootstrap.service";
 import { ApiError, ForbiddenError, NotFoundError } from "@/services/http";
 import {
   bootstrapLaunchMessage,
   bootstrapLoadMessage,
   moduleRemovalMessage,
+  moduleStandbyMessage,
 } from "./cluster-bootstrap-errors";
 import {
   BOOTSTRAP_POLL_INTERVAL_MS,
@@ -21,6 +23,7 @@ vi.mock("@/services/bootstrap.service", () => ({
   getClusterBootstrap: vi.fn(),
   requestClusterBootstrap: vi.fn(),
   requestModuleRemoval: vi.fn(),
+  requestModuleStandby: vi.fn(),
 }));
 
 const NOW = new Date("2026-12-20T12:00:00Z");
@@ -208,6 +211,63 @@ describe("useClusterBootstrap", () => {
     expect(result.current.removeError).toBe("base.removeErrors.notInstalled");
   });
 
+  it("puts a module to sleep then polls until the agent answers", async () => {
+    vi.mocked(requestModuleStandby).mockResolvedValue({
+      instructionId: "s1",
+      expiresAt: new Date(NOW.getTime() + 60_000),
+    });
+    const onAnswered = vi.fn();
+    const { result } = renderHook(() =>
+      useClusterBootstrap("c1", "c1", onAnswered),
+    );
+    await advance(0);
+    const standby = {
+      module: "gitlab",
+      asleep: true,
+      actor: "alice",
+      requestedAt: NOW.toISOString(),
+      answered: false,
+      accepted: false,
+    };
+    vi.mocked(getClusterBootstrap)
+      .mockResolvedValueOnce({ ...CATALOG, standby })
+      .mockResolvedValueOnce({
+        ...CATALOG,
+        standby: { ...standby, answered: true, accepted: true },
+      });
+
+    act(() => result.current.setAsleep("gitlab", true));
+    expect(result.current.switching).toBe("gitlab");
+    await advance(0);
+    expect(requestModuleStandby).toHaveBeenCalledWith("c1", "gitlab", true);
+
+    // Nothing else can start meanwhile.
+    vi.mocked(requestModuleRemoval).mockClear();
+    act(() => result.current.remove("traefik"));
+    expect(requestModuleRemoval).not.toHaveBeenCalled();
+
+    await advance(BOOTSTRAP_POLL_INTERVAL_MS);
+    expect(result.current.switching).toBe("gitlab");
+    await advance(BOOTSTRAP_POLL_INTERVAL_MS);
+    expect(result.current.switching).toBeNull();
+    expect(result.current.standbyError).toBeNull();
+    expect(onAnswered).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives up on a standby the agent never answers", async () => {
+    vi.mocked(requestModuleStandby).mockResolvedValue({
+      instructionId: "s1",
+      expiresAt: new Date(NOW.getTime() + 1_000),
+    });
+    const { result } = renderHook(() => useClusterBootstrap("c1"));
+    await advance(0);
+    act(() => result.current.setAsleep("gitlab", false));
+    await advance(0);
+    await advance(BOOTSTRAP_POLL_INTERVAL_MS);
+    expect(result.current.switching).toBeNull();
+    expect(result.current.standbyError).toBe("base.errors.timeout");
+  });
+
   it("starts over for a new selection", async () => {
     const { result, rerender } = renderHook(
       ({ key }) => useClusterBootstrap("c1", key),
@@ -251,6 +311,24 @@ describe("bootstrap error messages", () => {
     [new Error("x"), "base.removeErrors.failed"],
   ])("maps a removal failure %#", (error, key) => {
     expect(moduleRemovalMessage(error)).toBe(key);
+  });
+
+  it.each([
+    [new ForbiddenError(), "base.standbyErrors.forbidden"],
+    [new NotFoundError(), "base.errors.launchUnknown"],
+    [new ApiError(409, "", "bootstrap_not_allowed"), "base.errors.notAllowed"],
+    [
+      new ApiError(409, "", "module_not_installed"),
+      "base.removeErrors.notInstalled",
+    ],
+    [
+      new ApiError(409, "", "standby_unsupported"),
+      "base.standbyErrors.unsupported",
+    ],
+    [new ApiError(503, ""), "base.errors.launchUnavailable"],
+    [new Error("x"), "base.standbyErrors.failed"],
+  ])("maps a standby failure %#", (error, key) => {
+    expect(moduleStandbyMessage(error)).toBe(key);
   });
 
   it("maps load failures", () => {

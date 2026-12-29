@@ -235,6 +235,7 @@ export const en: Messages = {
       syncing: "In progress",
       healthy: "Operational",
       degraded: "Failing",
+      asleep: "Asleep",
     },
     waiting: "Request sent to the agent. Waiting for its answer…",
     notLaunched: "Base not started",
@@ -258,6 +259,26 @@ export const en: Messages = {
       invalidModule: "This module is not part of the catalog.",
       notInstalled: "This module is no longer installed on the cluster.",
       failed: "The module could not be removed. Try again later.",
+    },
+    sleep: "Put to sleep",
+    sleepLabel: "Put {module} to sleep",
+    wake: "Wake up",
+    wakeLabel: "Wake {module} up",
+    sleepConfirmTitle: "Put {module} to sleep?",
+    sleepConfirmText:
+      "{module} stops and frees its memory. Nobody can use it until it is woken up. Its data stays.",
+    switching: "Request for {module} sent to the agent…",
+    notSwitched: "Request not sent",
+    standbyRefused: "Request refused by the agent",
+    standbyRefusals: {
+      not_installed: "This module is no longer installed on the cluster.",
+      failed: "The agent could not change this module. Try again later.",
+    },
+    standbyErrors: {
+      forbidden: "Only the superadmin can put a module to sleep or wake it up.",
+      unsupported:
+        "This module cannot sleep on this cluster. Update the agent if it is old.",
+      failed: "The request did not go through. Try again later.",
     },
     loading: "Loading the catalog",
     unavailable: "Catalog unavailable",
@@ -556,6 +577,7 @@ export const en: Messages = {
       text: "Base modules of the connected clusters, with their state. A link opens the service; an address in code is reachable from inside the cluster only.",
       cluster: "Cluster {name}",
       noEntry: "Internal controller, no entry point",
+      asleep: "Asleep: an administrator can wake it up in Configuration.",
     },
   },
   apps: {

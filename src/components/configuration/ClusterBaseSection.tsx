@@ -20,6 +20,7 @@ import type {
   ClusterBase,
   ClusterBootstrapState,
   ClusterProfile,
+  StandbyRefusal,
 } from "@/models";
 import {
   ADMIN_SECRET_COMMANDS,
@@ -49,6 +50,11 @@ const REFUSALS: Record<BootstrapRefusal, MessageKey> = {
   invalid_modules: "base.refusals.invalid_modules",
   busy: "base.refusals.busy",
 };
+const STANDBY_REFUSALS: Record<StandbyRefusal, MessageKey> = {
+  ...REFUSALS,
+  not_installed: "base.standbyRefusals.not_installed",
+  failed: "base.standbyRefusals.failed",
+};
 
 // View props supplied by the configuration container.
 export interface ClusterBaseViewProps {
@@ -61,6 +67,10 @@ export interface ClusterBaseViewProps {
   removing?: string | null;
   removeError?: MessageKey | null;
   onRemove?: (module: string) => void;
+  // Standby: without onSetAsleep, no module can be put to sleep from here.
+  switching?: string | null;
+  standbyError?: MessageKey | null;
+  onSetAsleep?: (module: string, asleep: boolean) => void;
 }
 
 // Props of the base section: view state plus the selected cluster (status, profile, base).
@@ -114,6 +124,9 @@ interface ModuleProgressListProps {
   removing: string | null;
   // Absent when removal is impossible (agent offline, no consent, install running).
   onAskRemove?: (module: string) => void;
+  switching: string | null;
+  // Absent in the same cases as onAskRemove.
+  onAskStandby?: (module: string, asleep: boolean) => void;
 }
 
 // Live state of each module deployed by Argo CD, with its removal action.
@@ -121,8 +134,11 @@ function ModuleProgressList({
   base,
   removing,
   onAskRemove,
+  switching,
+  onAskStandby,
 }: ModuleProgressListProps) {
   const { t } = useI18n();
+  const busy = removing !== null || switching !== null;
   if (base.modules.length === 0) {
     return null;
   }
@@ -154,13 +170,28 @@ function ModuleProgressList({
             </span>
             <span className="flex items-center gap-3">
               <StatusBadge level={view.level} label={t(view.key)} />
+              {onAskStandby && entry.canSleep ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  aria-label={t(
+                    entry.asleep ? "base.wakeLabel" : "base.sleepLabel",
+                    { module: entry.name },
+                  )}
+                  loading={switching === entry.name}
+                  disabled={busy}
+                  onClick={() => onAskStandby(entry.name, !entry.asleep)}
+                >
+                  {t(entry.asleep ? "base.wake" : "base.sleep")}
+                </Button>
+              ) : null}
               {onAskRemove ? (
                 <Button
                   size="sm"
                   variant="secondary"
                   aria-label={t("base.removeLabel", { module: entry.name })}
                   loading={removing === entry.name}
-                  disabled={removing !== null}
+                  disabled={busy}
                   onClick={() => onAskRemove(entry.name)}
                 >
                   {t("base.remove")}
@@ -389,11 +420,16 @@ export function ClusterBaseSection({
   removing = null,
   removeError = null,
   onRemove,
+  switching = null,
+  standbyError = null,
+  onSetAsleep,
 }: ClusterBaseSectionProps) {
   const { t } = useI18n();
   const titleId = useId();
   // Module awaiting the user's confirmation before its removal is sent.
   const [confirming, setConfirming] = useState<string | null>(null);
+  // Module awaiting the confirmation of its sleep.
+  const [sleeping, setSleeping] = useState<string | null>(null);
   const connected = cluster.status === "connected";
   const profile = cluster.profile ?? null;
   const base = cluster.base ?? null;
@@ -410,8 +446,13 @@ export function ClusterBaseSection({
     removal?.answered && !removal.accepted && removal.error
       ? REFUSALS[removal.error]
       : null;
-  const canRemove =
-    onRemove !== undefined &&
+  const standby =
+    bootstrap.status === "ready" ? (bootstrap.bootstrap.standby ?? null) : null;
+  const standbyRefusal =
+    standby?.answered && !standby.accepted && standby.error
+      ? STANDBY_REFUSALS[standby.error]
+      : null;
+  const canAct =
     connected &&
     base?.allowed === true &&
     stage !== "running" &&
@@ -502,7 +543,14 @@ export function ClusterBaseSection({
         <ModuleProgressList
           base={base}
           removing={removing}
-          onAskRemove={canRemove ? setConfirming : undefined}
+          onAskRemove={canAct && onRemove ? setConfirming : undefined}
+          switching={switching}
+          onAskStandby={
+            canAct && onSetAsleep
+              ? (module, asleep) =>
+                  asleep ? setSleeping(module) : onSetAsleep(module, false)
+              : undefined
+          }
         />
       ) : null}
       {removing ? (
@@ -532,6 +580,35 @@ export function ClusterBaseSection({
             onRemove?.(confirming);
           }
           setConfirming(null);
+        }}
+      />
+
+      {switching ? (
+        <p role="status" className="text-muted text-sm">
+          {t("base.switching", { module: switching })}
+        </p>
+      ) : null}
+      {standbyError ? (
+        <Alert level="warning" title={t("base.notSwitched")}>
+          {t(standbyError)}
+        </Alert>
+      ) : null}
+      {standbyRefusal && !switching ? (
+        <Alert level="warning" title={t("base.standbyRefused")}>
+          {t(standbyRefusal)}
+        </Alert>
+      ) : null}
+      <ConfirmDialog
+        open={sleeping !== null}
+        title={t("base.sleepConfirmTitle", { module: sleeping ?? "" })}
+        description={t("base.sleepConfirmText", { module: sleeping ?? "" })}
+        confirmLabel={t("base.sleep")}
+        onCancel={() => setSleeping(null)}
+        onConfirm={() => {
+          if (sleeping !== null) {
+            onSetAsleep?.(sleeping, true);
+          }
+          setSleeping(null);
         }}
       />
 

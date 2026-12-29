@@ -54,3 +54,18 @@ export async function requestModuleRemoval(
     ),
   );
 }
+
+// Asks the connected agent to put a module to sleep or to wake it up (PUT, superadmin); its data stays.
+export async function requestModuleStandby(
+  clusterId: string,
+  module: string,
+  asleep: boolean,
+  api: ApiClient = createBrowserApiClient(),
+): Promise<AuditRequest> {
+  return toAuditRequest(
+    await api.put<{ instructionId: string; expiresAt: string }>(
+      `${bootstrapPath(clusterId)}/modules/${encodeURIComponent(module)}/standby`,
+      { asleep },
+    ),
+  );
+}
