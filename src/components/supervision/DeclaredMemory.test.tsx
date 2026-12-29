@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { MetricSeries } from "@/models";
 import { DeclaredMemory } from "./DeclaredMemory";
-import { buildDeclaredMemory } from "./declared-memory";
+import { buildDeclaredMemory, memoryLevel } from "./declared-memory";
 import { t } from "@/i18n/testing";
 
 const MIB = 1024 * 1024;
@@ -56,6 +56,22 @@ describe("buildDeclaredMemory", () => {
     expect(summary.rows.some((row) => row.name === "ghost")).toBe(false);
     expect(summary.pressured).toBe(1);
     expect(summary.max).toBe(1100 * MIB);
+  });
+});
+
+describe("memoryLevel", () => {
+  it("follows the declaration of the namespace", () => {
+    const { rows } = buildDeclaredMemory(
+      [
+        series("calm", 100 * MIB),
+        series("short", 900 * MIB),
+        series("undeclared", 50 * MIB),
+      ],
+      [series("calm", 1024 * MIB), series("short", 1024 * MIB)],
+    );
+    expect(
+      Object.fromEntries(rows.map((row) => [row.name, memoryLevel(row)])),
+    ).toEqual({ calm: "ok", short: "warning", undeclared: "info" });
   });
 });
 
