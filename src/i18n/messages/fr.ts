@@ -641,13 +641,13 @@ export const fr = {
     service: {
       gitlab: "GitLab",
       nexus: "Nexus",
-      monitoring: "Grafana",
+      monitoring: "Métriques et alertes",
       harbor: "Harbor",
     },
     about: {
       gitlab: "Dépôts Git et intégration continue.",
       nexus: "Bibliothèques pour vos builds : Maven, npm, PyPI.",
-      monitoring: "Métriques et tableaux de bord.",
+      monitoring: "Tableaux de bord Grafana, et alertes affichées ici.",
       harbor: "Registre d'images privé.",
     },
     install: "Installer",
