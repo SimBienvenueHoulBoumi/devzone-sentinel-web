@@ -110,7 +110,7 @@ function ToastCard({ toast, onDismiss }: ToastCardProps) {
   return (
     <div
       role={tone === "critical" || tone === "warning" ? "alert" : "status"}
-      className={`border-line bg-paper text-graphite motion-safe:animate-toast-in pointer-events-auto flex items-start gap-3 rounded-md border border-l-4 p-4 shadow-lg ${meta.accentClass}`}
+      className={`border-line bg-paper text-graphite motion-safe:animate-toast-in pointer-events-auto flex items-start gap-3 rounded-lg border border-l-4 p-4 shadow-lg ${meta.accentClass}`}
     >
       <Icon
         aria-hidden="true"

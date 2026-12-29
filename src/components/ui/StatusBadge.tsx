@@ -25,9 +25,9 @@ export function StatusBadge({
   return (
     <span
       title={compact ? text : undefined}
-      className={`text-graphite inline-flex items-center gap-1.5 rounded-full border text-sm font-medium ${meta.badgeClass} ${compact ? "p-1" : "px-2.5 py-0.5"}`}
+      className={`text-graphite inline-flex items-center gap-1 rounded-full text-xs font-medium ${meta.badgeClass} ${compact ? "p-1" : "px-2 py-0.5"}`}
     >
-      <Icon aria-hidden="true" size={16} className={meta.iconClass} />
+      <Icon aria-hidden="true" size={14} className={meta.iconClass} />
       {compact ? <span className="sr-only">{text}</span> : text}
     </span>
   );

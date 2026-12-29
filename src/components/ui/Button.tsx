@@ -15,9 +15,9 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children?: ReactNode;
 }
 
-// Classes par variante ; le fond primaire est le corail foncé (action) pour tenir le contraste AA avec du texte blanc.
+// Classes par variante ; le fond primaire est la sarcelle foncée, qui tient le contraste AA avec du texte blanc.
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: "bg-coral-strong text-paper shadow-sm hover:opacity-90",
+  primary: "bg-signal-strong text-paper hover:bg-lagoon",
   secondary:
     "border border-line bg-paper text-graphite hover:border-signal hover:text-signal-strong",
   danger: "bg-critical text-paper hover:opacity-90",
@@ -27,7 +27,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 // Classes de taille : la zone cliquable reste au-dessus de 32 px en taille sm.
 const SIZE_CLASSES: Record<ButtonSize, string> = {
   sm: "h-8 px-3 text-sm",
-  md: "h-10 px-4 text-base",
+  md: "h-9 px-4 text-sm",
 };
 
 // Bouton d'action. En chargement il reste visible, désactivé, annoncé comme occupé (aria-busy) et garde son libellé.
@@ -48,7 +48,7 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={`focus-visible:outline-signal inline-flex items-center justify-center gap-2 rounded-md font-medium transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+      className={`focus-visible:outline-signal inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
     >
       {loading ? (
         <Loader2

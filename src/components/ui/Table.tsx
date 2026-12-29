@@ -153,7 +153,7 @@ export function Table<T>({
           aria-busy={loading || undefined}
         >
           <caption className="sr-only">{caption}</caption>
-          <thead className="border-line text-muted border-b">
+          <thead className="border-line bg-shell/60 text-graphite border-b">
             <tr>
               {columns.map((column) => {
                 const active = sort?.key === column.key ? sort.direction : null;

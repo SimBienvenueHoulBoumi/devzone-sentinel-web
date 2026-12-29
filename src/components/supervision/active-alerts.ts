@@ -19,6 +19,28 @@ function byTime(a: PlatformEventRecord, b: PlatformEventRecord): number {
   return a.time.getTime() - b.time.getTime() || Number(a.id) - Number(b.id);
 }
 
+// Identifiants des débuts d'alerte dont la fin est arrivée, pour ne jamais présenter un problème réglé comme en cours.
+export function resolvedAlertIds(events: PlatformEventRecord[]): Set<string> {
+  const open = new Map<string, string[]>();
+  const resolved = new Set<string>();
+  for (const event of [...events].sort(byTime)) {
+    const pair = PAIRS.find(([start, end]) =>
+      [start, end].includes(event.kind),
+    );
+    if (!pair) {
+      continue;
+    }
+    const key = alertKey(pair[0], event.subject);
+    if (event.kind === pair[0]) {
+      open.set(key, [...(open.get(key) ?? []), event.id]);
+    } else {
+      open.get(key)?.forEach((id) => resolved.add(id));
+      open.delete(key);
+    }
+  }
+  return resolved;
+}
+
 // Alertes ouvertes d'un service : un début sans sa fin. Un événement de cluster ne porte pas sur un service.
 export function openAlerts(
   events: PlatformEventRecord[],

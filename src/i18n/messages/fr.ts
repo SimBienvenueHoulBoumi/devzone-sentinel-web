@@ -1,6 +1,7 @@
 // Dictionnaire français : la référence. Chaque autre langue doit fournir les mêmes clés.
 export const fr = {
   nav: {
+    sections: { monitor: "Surveiller", manage: "Gérer" },
     home: "Accueil",
     services: "Services",
     health: "Santé",
@@ -760,6 +761,7 @@ export const fr = {
     ranking: "Classement des applications",
   },
   activity: {
+    resolved: "Résolu",
     timeline: "Chronologie de l'activité",
     none: "Aucune activité",
     noneText:

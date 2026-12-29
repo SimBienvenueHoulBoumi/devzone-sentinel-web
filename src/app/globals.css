@@ -6,12 +6,13 @@
  * pour que tout composant reste cohérent et que la charte puisse évoluer en un seul endroit.
  */
 @theme {
-  /* Charte devzone : un aplat sarcelle profond (barre du haut et navigation), contenu sur blanc franc, corail pour
-     la seule action principale. Aucune décoration : ni dégradé, ni barre d'accent, ni ombre douce.
+  /* Charte devzone : une coque grise et claire (barre du haut, menu), le contenu dans un panneau blanc, et une seule
+     couleur d'accent, la sarcelle, pour la marque, les liens, l'onglet courant et l'action principale.
      Chaque texte tient le contraste AA sur son fond. */
   --color-lagoon: #0b3d42;
-  /* Survol et élément actif sur l'aplat sarcelle : le texte blanc y garde plus de 9:1. */
-  --color-lagoon-bright: #145a5c;
+  /* Fond de la coque, puis survol et entrée courante du menu : le texte graphite y garde plus de 11:1. */
+  --color-shell: #eff2f3;
+  --color-shell-active: #dfe6e7;
   --color-mist: #f3f6f6;
   --color-paper: #ffffff;
   --color-graphite: #1f2a2e;
@@ -20,11 +21,6 @@
   --color-signal-strong: #0b7a74;
   /* Teinte de fond du signal : le signal foncé y garde 4,6:1. */
   --color-signal-soft: #e6f4f3;
-  /* Accent corail : décoratif ; le corail foncé porte les actions, avec du texte blanc (5,0:1) ;
-     plus orangé que le rouge critique pour qu'une action ne se confonde pas avec une alerte. */
-  --color-coral: #f26b4f;
-  --color-coral-strong: #bd4b14;
-  --color-coral-soft: #fdece8;
   --color-muted: #5a6b70;
   --color-line: #dde5e6;
 
@@ -69,7 +65,7 @@
   --text-xl--line-height: 1.75rem;
   --text-2xl: 1.5rem;
   --text-2xl--line-height: 2rem;
-  --text-3xl: 2rem;
+  --text-3xl: 1.75rem;
   --text-3xl--line-height: 2.25rem;
 
   /* Mouvement : une seule animation d'entrée, utilisée seulement en réponse à une action. */

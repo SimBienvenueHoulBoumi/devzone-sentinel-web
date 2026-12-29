@@ -3,6 +3,7 @@ import type {
   HistoryRecord,
   PlatformEventRecord,
 } from "@/models";
+import { resolvedAlertIds } from "./active-alerts";
 
 // Type d'entrée de la chronologie : un événement du flux ou une réparation de l'historique.
 export type ActivityType = "event" | "repair";
@@ -19,6 +20,8 @@ export type ActivityEntry =
       type: "event";
       time: Date;
       severity: EventSeverity;
+      // Alerte dont la fin est arrivée : elle reste dans l'historique, mais n'est plus un problème.
+      resolved: boolean;
       event: PlatformEventRecord;
     }
   | {
@@ -46,12 +49,14 @@ export function mergeActivity(
   events: PlatformEventRecord[],
   repairs: HistoryRecord[],
 ): ActivityEntry[] {
+  const resolved = resolvedAlertIds(events);
   const entries: ActivityEntry[] = [
     ...events.map((event): ActivityEntry => ({
       key: `event-${event.id}`,
       type: "event",
       time: event.time,
       severity: event.severity,
+      resolved: resolved.has(event.id),
       event,
     })),
     ...repairs.map((repair, index): ActivityEntry => ({
@@ -68,6 +73,7 @@ export function mergeActivity(
 }
 
 // Filtre la chronologie par type et par gravité, sans changer l'ordre reçu.
+// Une alerte résolue sort des filtres de gravité : « Critique » ne montre que ce qui l'est encore.
 export function filterActivity(
   entries: ActivityEntry[],
   filters: { type: ActivityTypeFilter; severity: ActivitySeverityFilter },
@@ -75,6 +81,8 @@ export function filterActivity(
   return entries.filter(
     (entry) =>
       (filters.type === "all" || entry.type === filters.type) &&
-      (filters.severity === "all" || entry.severity === filters.severity),
+      (filters.severity === "all" ||
+        (entry.severity === filters.severity &&
+          !(entry.type === "event" && entry.resolved))),
   );
 }

@@ -3,6 +3,7 @@ import { Bell, Menu, Search, UserRound } from "lucide-react";
 import { useId } from "react";
 import { StatusBadge } from "@/components/ui";
 import { useI18n } from "@/i18n/provider";
+import { Brand } from "./Brand";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import type { PlatformStatus } from "@/models";
 import type { NavRights } from "./navigation";
@@ -30,18 +31,18 @@ export function TopBar({
   const searchId = useId();
 
   return (
-    <header className="bg-lagoon text-paper sticky top-0 z-30 flex h-14 items-center gap-2 px-3 sm:gap-3 md:px-4">
+    <header className="bg-shell text-graphite sticky top-0 z-30 flex h-14 items-center gap-2 px-3 sm:gap-3 md:px-4">
       {onOpenNav ? (
         <button
           type="button"
           onClick={onOpenNav}
           aria-label={t("nav.open")}
-          className="hover:bg-paper/10 focus-visible:outline-signal rounded-md p-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 md:hidden"
+          className="hover:bg-shell-active focus-visible:outline-signal rounded-md p-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 md:hidden"
         >
           <Menu aria-hidden="true" size={20} />
         </button>
       ) : null}
-      <span className="font-display text-lg font-semibold">devzone</span>
+      <Brand />
 
       <label htmlFor={scopeId} className="sr-only">
         {t("topbar.scope")}
@@ -49,7 +50,7 @@ export function TopBar({
       <select
         id={scopeId}
         defaultValue="local"
-        className="bg-paper text-graphite hidden h-8 rounded-md px-2 text-sm sm:block"
+        className="border-line bg-paper hidden h-8 rounded-md border px-2 text-sm sm:block"
       >
         <option value="local">{t("topbar.localCluster")}</option>
       </select>
@@ -58,7 +59,7 @@ export function TopBar({
         role="search"
         action="/services"
         method="get"
-        className="ml-auto hidden max-w-md min-w-0 flex-1 items-center sm:flex"
+        className="mx-auto hidden max-w-md min-w-0 flex-1 items-center sm:flex"
       >
         <label htmlFor={searchId} className="sr-only">
           {t("topbar.search")}
@@ -69,12 +70,12 @@ export function TopBar({
           name="q"
           defaultValue={defaultQuery}
           placeholder={t("topbar.search")}
-          className="bg-paper text-graphite placeholder:text-muted focus-visible:outline-signal h-8 w-full min-w-0 rounded-l-md px-3 text-sm focus-visible:outline-2"
+          className="border-line bg-paper placeholder:text-muted focus-visible:outline-signal h-8 w-full min-w-0 rounded-l-md border px-3 text-sm focus-visible:outline-2"
         />
         <button
           type="submit"
           aria-label={t("topbar.searchSubmit")}
-          className="bg-signal-strong text-paper focus-visible:outline-signal flex h-8 items-center rounded-r-md px-3 focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="border-line bg-paper text-muted hover:text-graphite focus-visible:outline-signal flex h-8 items-center rounded-r-md border border-l-0 px-3 focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           <Search aria-hidden="true" size={16} />
         </button>
@@ -84,7 +85,7 @@ export function TopBar({
       <Link
         href="/services"
         aria-label={t("topbar.search")}
-        className="hover:bg-lagoon-bright focus-visible:outline-signal ml-auto rounded-md p-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 sm:hidden"
+        className="hover:bg-shell-active focus-visible:outline-signal ml-auto rounded-md p-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 sm:hidden"
       >
         <Search aria-hidden="true" size={20} />
       </Link>
@@ -113,14 +114,14 @@ export function TopBar({
         type="button"
         disabled
         aria-label={t("topbar.notifications")}
-        className="text-paper/60 hidden rounded-md p-1.5 sm:block"
+        className="text-muted hidden rounded-md p-1.5 opacity-60 sm:block"
       >
         <Bell aria-hidden="true" size={20} />
       </button>
 
       <details className="relative">
-        <summary className="hover:bg-paper/10 focus-visible:outline-signal flex cursor-pointer list-none items-center gap-2 rounded-md p-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
-          <UserRound aria-hidden="true" size={20} />
+        <summary className="border-line bg-paper hover:bg-shell-active focus-visible:outline-signal flex cursor-pointer list-none items-center gap-2 rounded-full border p-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
+          <UserRound aria-hidden="true" size={18} />
           <span className="sr-only">{t("topbar.account")}</span>
         </summary>
         <div className="border-line bg-paper text-graphite absolute right-0 z-40 mt-2 w-64 rounded-md border p-4 text-sm shadow-lg">

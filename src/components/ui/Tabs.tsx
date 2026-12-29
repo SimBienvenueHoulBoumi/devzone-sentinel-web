@@ -63,7 +63,7 @@ export function Tabs({ items, activeId, onChange, label }: TabsProps) {
             onKeyDown={(event) => onKeyDown(event, index)}
             className={`focus-visible:outline-signal -mb-px border-b-2 px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 ${
               selected
-                ? "border-coral text-signal-strong"
+                ? "border-signal-strong text-graphite"
                 : "text-muted hover:text-graphite border-transparent"
             }`}
           >

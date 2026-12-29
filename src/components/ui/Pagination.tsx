@@ -1,7 +1,8 @@
 "use client";
 
 import { useI18n } from "@/i18n/provider";
-import { Button } from "./Button";
+import type { ButtonHTMLAttributes } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { pageBounds, pageCount, pageWindow } from "./pagination-logic";
 
 // Props de la barre de pagination : page courante (1-based), taille de page, total de lignes et changement de page.
@@ -31,46 +32,53 @@ export function Pagination({
       className="flex flex-wrap items-center justify-between gap-3 text-sm"
     >
       <p className="text-muted">{t("table.range", { start, end, total })}</p>
-      <div className="flex flex-wrap items-center gap-1">
-        <Button
-          variant="secondary"
-          size="sm"
+      <div className="border-line divide-line flex items-stretch divide-x overflow-hidden rounded-md border">
+        <PageButton
           disabled={current <= 1}
           onClick={() => onPageChange(current - 1)}
         >
-          {t("table.previous")}
-        </Button>
+          <ChevronLeft aria-hidden="true" size={16} />
+          <span className="sr-only sm:not-sr-only">{t("table.previous")}</span>
+        </PageButton>
         {pageWindow(current, lastPage).map((item, index) =>
           item === "…" ? (
             <span
               key={`gap-${index}`}
-              className="text-muted px-2"
+              className="text-muted flex h-8 items-center px-2"
               aria-hidden="true"
             >
               …
             </span>
           ) : (
-            <Button
+            <PageButton
               key={item}
-              variant={item === current ? "primary" : "ghost"}
-              size="sm"
               aria-current={item === current ? "page" : undefined}
               aria-label={t("table.page", { page: item })}
               onClick={() => onPageChange(item)}
             >
               {item}
-            </Button>
+            </PageButton>
           ),
         )}
-        <Button
-          variant="secondary"
-          size="sm"
+        <PageButton
           disabled={current >= lastPage}
           onClick={() => onPageChange(current + 1)}
         >
-          {t("table.next")}
-        </Button>
+          <span className="sr-only sm:not-sr-only">{t("table.next")}</span>
+          <ChevronRight aria-hidden="true" size={16} />
+        </PageButton>
       </div>
     </nav>
+  );
+}
+
+// Bouton de la barre : accolé à ses voisins, la page courante sur fond gris.
+function PageButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className="hover:bg-shell aria-[current=page]:bg-shell-active focus-visible:outline-signal flex h-8 min-w-8 items-center justify-center gap-1 px-2 tabular-nums focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 aria-[current=page]:font-semibold"
+    />
   );
 }

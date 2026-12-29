@@ -110,7 +110,7 @@ export function Dialog({
       : "items-stretch justify-end";
   const panelSize =
     variant === "center"
-      ? "max-h-[90vh] w-full max-w-lg rounded-lg motion-safe:animate-dialog-in"
+      ? "max-h-[90vh] w-full max-w-lg rounded-xl motion-safe:animate-dialog-in"
       : "h-full w-full max-w-md";
 
   // Pourquoi un portail vers body : rendue dans un panneau, la boîte resterait prise dans sa couche et passerait
@@ -128,7 +128,7 @@ export function Dialog({
         className={`bg-paper relative flex flex-col shadow-xl focus:outline-none ${panelSize}`}
       >
         <div className="border-line flex items-center justify-between gap-4 border-b px-6 py-4">
-          <h2 id={titleId} className="text-lg font-semibold">
+          <h2 id={titleId} className="font-display text-lg font-semibold">
             {title}
           </h2>
           <button
