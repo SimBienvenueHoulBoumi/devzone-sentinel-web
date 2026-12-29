@@ -22,7 +22,6 @@ const ACTIONS: Partial<Record<string, MessageKey>> = {
   Resync: "health.actions.Resync",
   Rollback: "health.actions.Rollback",
   SetMemory: "health.actions.SetMemory",
-  CleanImages: "health.actions.CleanImages",
   GiveUp: "health.actions.GiveUp",
 };
 
@@ -31,16 +30,21 @@ const EFFECTS: Partial<Record<string, MessageKey>> = {
   Resync: "health.effects.Resync",
   Rollback: "health.effects.Rollback",
   SetMemory: "health.effects.SetMemory",
-  CleanImages: "health.effects.CleanImages",
 };
 
 const UNAVAILABLE: Partial<Record<string, MessageKey>> = {
   agent_disconnected: "health.unavailable.agent_disconnected",
   agent_not_allowed: "health.unavailable.agent_not_allowed",
   agent_too_old: "health.unavailable.agent_too_old",
-  not_supported_yet: "health.unavailable.not_supported_yet",
   not_installed_by_devzone: "health.unavailable.not_installed_by_devzone",
+  no_previous_version: "health.unavailable.no_previous_version",
+  no_memory_limit: "health.unavailable.no_memory_limit",
+  limit_reached: "health.unavailable.limit_reached",
 };
+
+// Raison d'un refus, traduite si son code est connu (« repair unavailable: limit_reached »).
+export const refusalReason = (reason: string): MessageKey | undefined =>
+  UNAVAILABLE[reason.slice(reason.lastIndexOf(":") + 1).trim()];
 
 const HELD: Partial<Record<string, MessageKey>> = {
   general_failure: "health.held.general_failure",
@@ -89,15 +93,19 @@ export function problemProgress(
     return { level: "ok", labelKey: "health.progress.recovering" };
   }
   if (problem.attempt) {
-    return (
-      ATTEMPTS[problem.attempt.state] ?? {
-        level: "unknown",
-        labelKey: "tone.unknown",
-      }
-    );
+    const known = ATTEMPTS[problem.attempt.state];
+    return known
+      ? { ...known, detailKey: refusalReason(problem.attempt.reason ?? "") }
+      : { level: "unknown", labelKey: "tone.unknown" };
   }
   if (!problem.action || problem.decision === "alert_only") {
-    return { level: "warning", labelKey: "health.progress.alert_only" };
+    return {
+      level: "warning",
+      labelKey: "health.progress.alert_only",
+      // Le kubelet supprime déjà les images inutilisées : dire ce qu'il reste à faire.
+      detailKey:
+        problem.cause === "disk_full" ? "health.manual.disk_full" : undefined,
+    };
   }
   if (problem.unavailable) {
     return {

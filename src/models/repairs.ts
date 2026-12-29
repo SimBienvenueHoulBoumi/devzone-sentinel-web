@@ -12,8 +12,7 @@ export type RepairCause =
   | "out_of_sync"
   | "disk_full";
 
-export type RepairAction =
-  "Restart" | "Resync" | "Rollback" | "SetMemory" | "CleanImages";
+export type RepairAction = "Restart" | "Resync" | "Rollback" | "SetMemory";
 
 export type RepairAttemptState =
   "running" | "repaired" | "not_repaired" | "refused";

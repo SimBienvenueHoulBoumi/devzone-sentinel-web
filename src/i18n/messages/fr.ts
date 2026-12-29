@@ -383,7 +383,6 @@ export const fr = {
       Resync: "Resynchroniser",
       Rollback: "Revenir à la version précédente",
       SetMemory: "Augmenter la mémoire",
-      CleanImages: "Nettoyer les images inutilisées",
       GiveUp: "Abandon après trop d'essais",
       unknown: "Action non reconnue",
     },
@@ -396,8 +395,6 @@ export const fr = {
         "Le service reprend sa version précédente et redémarre. Ses données sont conservées.",
       SetMemory:
         "La limite de mémoire du service augmente et il redémarre. Les autres services disposent d'autant moins.",
-      CleanImages:
-        "Les images qu'aucun service n'utilise sont supprimées du nœud. Elles seront téléchargées de nouveau si besoin.",
       unknown: "L'effet de cette action n'est pas connu de cette version.",
     },
     progress: {
@@ -418,11 +415,18 @@ export const fr = {
       agent_disconnected: "L'agent du cluster est déconnecté.",
       agent_not_allowed: "L'agent n'a pas été installé avec le droit d'agir.",
       agent_too_old: "L'agent doit être mis à jour.",
-      not_supported_yet:
-        "Cette action n'est pas encore disponible : faites-la à la main.",
       not_installed_by_devzone:
         "Ce service n'a pas été installé par devzone : il n'est pas modifié.",
+      no_previous_version:
+        "Le cluster ne garde aucune autre version de ce service.",
+      no_memory_limit: "Ce service n'a pas de limite de mémoire à augmenter.",
+      limit_reached:
+        "La limite de mémoire est déjà au maximum : cherchez ce qui la consomme.",
       unknown: "Raison non reconnue.",
+    },
+    manual: {
+      disk_full:
+        "Les images inutilisées sont déjà supprimées automatiquement. Libérez de la place ou agrandissez le disque.",
     },
     held: {
       general_failure: "Une panne générale est en cours.",
