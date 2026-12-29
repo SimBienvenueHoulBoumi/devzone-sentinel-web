@@ -11,7 +11,7 @@ export function LanguageSwitcher() {
     <div
       role="group"
       aria-label={t("topbar.language")}
-      className="border-paper/40 flex overflow-hidden rounded-md border text-xs font-semibold"
+      className="border-line bg-paper flex overflow-hidden rounded-md border text-xs font-semibold"
     >
       {LOCALES.map((code) => {
         const current = code === locale;
@@ -28,7 +28,9 @@ export function LanguageSwitcher() {
               }
             }}
             className={`focus-visible:outline-signal px-2 py-1 uppercase focus-visible:outline-2 focus-visible:-outline-offset-2 ${
-              current ? "bg-paper text-lagoon" : "hover:bg-paper/10"
+              current
+                ? "bg-shell-active text-graphite"
+                : "text-muted hover:bg-shell"
             }`}
           >
             {code}

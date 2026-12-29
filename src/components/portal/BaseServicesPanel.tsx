@@ -7,6 +7,7 @@ import {
 } from "@/components/configuration/base-plan";
 import { useI18n } from "@/i18n/provider";
 import type { BaseService } from "@/models";
+import { ServiceAvatar } from "./ServiceAvatar";
 
 // Props du panneau : services du socle déjà filtrés.
 export interface BaseServicesPanelProps {
@@ -20,47 +21,50 @@ export function BaseServicesPanel({ services }: BaseServicesPanelProps) {
   return (
     <Panel title={t("services.base.title")}>
       <p className="text-muted mb-4 text-sm">{t("services.base.text")}</p>
-      <ul className="divide-line divide-y">
+      <ul className="grid gap-4 md:grid-cols-2">
         {services.map((service) => {
           const description = MODULE_DESCRIPTIONS[service.module];
           const view = MODULE_PROGRESS_VIEW[service.progress];
           return (
             <li key={`${service.clusterId}-${service.module}`}>
-              <article className="py-3">
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-semibold">{service.module}</h3>
-                  <StatusBadge level={view.level} label={t(view.key)} />
+              <article className="border-line flex h-full items-start gap-3 rounded-lg border p-4">
+                <ServiceAvatar name={service.module} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="font-semibold">{service.module}</h3>
+                    <StatusBadge level={view.level} label={t(view.key)} />
+                  </div>
+                  <p className="text-muted text-xs">
+                    {t("services.base.cluster", { name: service.clusterName })}
+                  </p>
+                  {description ? (
+                    <p className="text-muted mt-1 text-sm">{t(description)}</p>
+                  ) : null}
+                  <p className="mt-2 text-sm">
+                    {service.progress === "asleep" ? (
+                      <span className="text-muted">
+                        {t("services.base.asleep")}
+                      </span>
+                    ) : service.url ? (
+                      <a
+                        href={service.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-signal-strong focus-visible:outline-signal rounded-sm break-all underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                      >
+                        {service.url}
+                        {/* Espace en nœud texte explicite, comme LinkCard : sinon perdu dans le nom accessible. */}{" "}
+                        <span className="sr-only">{t("common.newTab")}</span>
+                      </a>
+                    ) : service.entry ? (
+                      <code>{service.entry}</code>
+                    ) : (
+                      <span className="text-muted">
+                        {t("services.base.noEntry")}
+                      </span>
+                    )}
+                  </p>
                 </div>
-                <p className="text-muted text-xs">
-                  {t("services.base.cluster", { name: service.clusterName })}
-                </p>
-                {description ? (
-                  <p className="text-muted mt-1 text-sm">{t(description)}</p>
-                ) : null}
-                <p className="mt-2 text-sm">
-                  {service.progress === "asleep" ? (
-                    <span className="text-muted">
-                      {t("services.base.asleep")}
-                    </span>
-                  ) : service.url ? (
-                    <a
-                      href={service.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-signal-strong focus-visible:outline-signal rounded-sm break-all underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
-                    >
-                      {service.url}
-                      {/* Espace en nœud texte explicite, comme LinkCard : sinon perdu dans le nom accessible. */}{" "}
-                      <span className="sr-only">{t("common.newTab")}</span>
-                    </a>
-                  ) : service.entry ? (
-                    <code>{service.entry}</code>
-                  ) : (
-                    <span className="text-muted">
-                      {t("services.base.noEntry")}
-                    </span>
-                  )}
-                </p>
               </article>
             </li>
           );

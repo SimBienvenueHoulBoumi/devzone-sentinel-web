@@ -3,6 +3,7 @@ import type { Messages } from "../translate";
 // Dictionnaire anglais : mêmes clés que le français, vérifiées par le typage.
 export const en: Messages = {
   nav: {
+    sections: { monitor: "Monitor", manage: "Manage" },
     home: "Home",
     services: "Services",
     health: "Health",

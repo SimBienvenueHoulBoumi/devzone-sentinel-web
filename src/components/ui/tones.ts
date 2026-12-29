@@ -18,7 +18,7 @@ export interface ToneMeta {
   icon: LucideIcon;
   iconClass: string;
   accentClass: string;
-  // Fond et bordure teintés de la pastille ; le texte reste graphite.
+  // Fond teinté de la pastille et de l'alerte ; le texte reste graphite.
   badgeClass: string;
   // Remplissage d'une barre (jauge, mémoire), toujours accompagné d'un mot ou d'une valeur.
   barClass: string;
@@ -32,7 +32,7 @@ export const TONE_META: Record<StatusLevel, ToneMeta> = {
     icon: CheckCircle2,
     iconClass: "text-ok",
     accentClass: "border-l-ok",
-    badgeClass: "bg-ok-soft border-ok/30",
+    badgeClass: "bg-ok-soft",
     barClass: "bg-ok",
   },
   warning: {
@@ -40,7 +40,7 @@ export const TONE_META: Record<StatusLevel, ToneMeta> = {
     icon: AlertTriangle,
     iconClass: "text-warning",
     accentClass: "border-l-warning",
-    badgeClass: "bg-warning-soft border-warning/30",
+    badgeClass: "bg-warning-soft",
     barClass: "bg-warning",
   },
   critical: {
@@ -48,7 +48,7 @@ export const TONE_META: Record<StatusLevel, ToneMeta> = {
     icon: XCircle,
     iconClass: "text-critical",
     accentClass: "border-l-critical",
-    badgeClass: "bg-critical-soft border-critical/30",
+    badgeClass: "bg-critical-soft",
     barClass: "bg-critical",
   },
   info: {
@@ -56,7 +56,7 @@ export const TONE_META: Record<StatusLevel, ToneMeta> = {
     icon: Info,
     iconClass: "text-info",
     accentClass: "border-l-info",
-    badgeClass: "bg-info-soft border-info/30",
+    badgeClass: "bg-info-soft",
     barClass: "bg-info",
   },
   unknown: {
@@ -64,7 +64,7 @@ export const TONE_META: Record<StatusLevel, ToneMeta> = {
     icon: CircleHelp,
     iconClass: "text-muted",
     accentClass: "border-l-muted",
-    badgeClass: "bg-mist border-line",
+    badgeClass: "bg-shell-active",
     barClass: "bg-muted",
   },
 };

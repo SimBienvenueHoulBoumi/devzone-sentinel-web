@@ -27,11 +27,15 @@ export interface NavEntry {
   labelKey: MessageKey;
   icon: LucideIcon;
   right: NavRight;
+  // Section du menu ; absente pour les entrées de tête.
+  section?: NavSection;
   href: string;
 }
 
-// Entrées de la console, dans l'ordre d'affichage : une liste plate, nommée par ce qu'on y fait.
-// Pourquoi aucune section : l'utilisateur cherche une tâche, pas un découpage technique.
+// Sections du menu : surveiller la plateforme, puis la régler.
+export type NavSection = "monitor" | "manage";
+
+// Entrées de la console, dans l'ordre d'affichage. Les entrées d'une même section se suivent.
 export const NAV_ENTRIES: NavEntry[] = [
   {
     id: "home",
@@ -52,6 +56,7 @@ export const NAV_ENTRIES: NavEntry[] = [
     labelKey: "nav.health",
     icon: HeartPulse,
     right: "supervise",
+    section: "monitor",
     href: "/sante",
   },
   {
@@ -59,6 +64,7 @@ export const NAV_ENTRIES: NavEntry[] = [
     labelKey: "nav.applications",
     icon: Boxes,
     right: "supervise",
+    section: "monitor",
     href: "/applications",
   },
   {
@@ -66,6 +72,7 @@ export const NAV_ENTRIES: NavEntry[] = [
     labelKey: "nav.resources",
     icon: Activity,
     right: "supervise",
+    section: "monitor",
     href: "/ressources",
   },
   {
@@ -73,6 +80,7 @@ export const NAV_ENTRIES: NavEntry[] = [
     labelKey: "nav.activity",
     icon: History,
     right: "supervise",
+    section: "monitor",
     href: "/activite",
   },
   {
@@ -80,6 +88,7 @@ export const NAV_ENTRIES: NavEntry[] = [
     labelKey: "nav.members",
     icon: Users,
     right: "supervise",
+    section: "manage",
     href: "/membres",
   },
   {
@@ -88,6 +97,7 @@ export const NAV_ENTRIES: NavEntry[] = [
     labelKey: "nav.configuration",
     icon: Settings,
     right: "supervise",
+    section: "manage",
     href: "/configuration",
   },
 ];
@@ -101,6 +111,22 @@ function hasRight(rights: NavRights, right: NavRight): boolean {
 // Entrées visibles pour ces droits, dans l'ordre : les entrées réservées au superadmin sont masquées aux autres.
 export function getNavEntries(rights: NavRights): NavEntry[] {
   return NAV_ENTRIES.filter((entry) => hasRight(rights, entry.right));
+}
+
+// Entrées visibles, regroupées par section dans l'ordre du menu ; une section sans entrée visible n'existe pas.
+export function getNavGroups(
+  rights: NavRights,
+): { section?: NavSection; entries: NavEntry[] }[] {
+  const groups: { section?: NavSection; entries: NavEntry[] }[] = [];
+  for (const entry of getNavEntries(rights)) {
+    const last = groups.at(-1);
+    if (last && last.section === entry.section) {
+      last.entries.push(entry);
+    } else {
+      groups.push({ section: entry.section, entries: [entry] });
+    }
+  }
+  return groups;
 }
 
 // Indique si une entrée correspond au chemin courant, y compris pour une page enfant (ex. détail d'application).
