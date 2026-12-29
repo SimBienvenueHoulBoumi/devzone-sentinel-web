@@ -25,9 +25,33 @@ const DISK = {
   reason: "DiskPressure",
   startedAt: minutesAgo(5),
   recovering: false,
-  action: "CleanImages",
+  decision: "alert_only",
+};
+const ROLLBACK = {
+  ...CRASH,
+  id: "p3",
+  namespace: "devzone-sentinel",
+  name: "sentinel-web",
+  cause: "image_missing",
+  reason: "ImagePullBackOff",
+  action: "Rollback",
   decision: "approval",
-  unavailable: "not_supported_yet",
+};
+const REFUSED = {
+  ...CRASH,
+  id: "p4",
+  namespace: "gitlab",
+  name: "devzone-gitlab",
+  cause: "out_of_memory",
+  action: "SetMemory",
+  decision: "approval",
+  attempt: {
+    action: "SetMemory",
+    author: "ada",
+    at: minutesAgo(1),
+    state: "refused",
+    reason: "repair unavailable: limit_reached",
+  },
 };
 
 const problemsTable = (page: import("@playwright/test").Page) =>
@@ -47,7 +71,7 @@ test("an action is applied after a confirmation that tells its effect", async ({
   const disk = problemsTable(page)
     .getByRole("row")
     .filter({ hasText: "docker-desktop" });
-  await expect(disk).toContainText(t("health.unavailable.not_supported_yet"));
+  await expect(disk).toContainText(t("health.manual.disk_full"));
   await expect(disk.getByRole("button")).toHaveCount(0);
 
   const name = t("health.problems.applyTo", {
@@ -68,6 +92,28 @@ test("an action is applied after a confirmation that tells its effect", async ({
   await expect(dialog).toHaveCount(0);
   await expect(crash.getByRole("button")).toHaveCount(0);
   expect(await posts()).toEqual(["/api/repairs/p1/apply"]);
+});
+
+test("a rollback waits for an approval, a refusal tells its reason", async ({
+  page,
+  mock,
+}) => {
+  await mock.setRepairs({ problems: [ROLLBACK, REFUSED] });
+  await page.goto("/sante");
+  const rows = problemsTable(page).getByRole("row");
+  const refused = rows.filter({ hasText: "devzone-gitlab" });
+  await expect(refused).toContainText(t("health.unavailable.limit_reached"));
+  await expect(refused.getByRole("button")).toHaveCount(0);
+
+  const web = rows.filter({ hasText: "sentinel-web" });
+  await expect(web).toContainText(t("health.progress.approval"));
+  await web.getByRole("button").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText(t("health.effects.Rollback"));
+  await dialog
+    .getByRole("button", { name: t("health.problems.apply") })
+    .click();
+  await expect(web).toContainText(t("health.progress.running"));
 });
 
 test("automatic repair asks for a confirmation, pause is immediate", async ({

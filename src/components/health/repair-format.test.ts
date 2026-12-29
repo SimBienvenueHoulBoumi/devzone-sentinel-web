@@ -59,6 +59,32 @@ describe("problemProgress", () => {
   });
 });
 
+describe("details", () => {
+  it("tells what is left to do for a full disk", () => {
+    const disk = { action: undefined, decision: "alert_only" as const };
+    expect(
+      problemProgress(problem({ ...disk, cause: "disk_full" }), "active")
+        .detailKey,
+    ).toBe("health.manual.disk_full");
+    expect(
+      problemProgress(problem({ ...disk, cause: "image_missing" }), "active")
+        .detailKey,
+    ).toBeUndefined();
+  });
+
+  it("translates a known refusal and leaves any other reason as it is", () => {
+    const refused = (reason: string) =>
+      problemProgress(
+        problem({ attempt: attempt({ state: "refused", reason }) }),
+        "active",
+      ).detailKey;
+    expect(refused("repair unavailable: limit_reached")).toBe(
+      "health.unavailable.limit_reached",
+    );
+    expect(refused("0 of 1 replicas ready")).toBeUndefined();
+  });
+});
+
 describe("canApply", () => {
   it("offers the action in simulation and in automatic mode, never when paused", () => {
     expect(canApply(problem(), "dry-run")).toBe(true);

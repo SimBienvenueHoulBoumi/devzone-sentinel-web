@@ -28,8 +28,10 @@ const REFUSALS: Partial<Record<string, MessageKey>> = {
   agent_disconnected: "health.unavailable.agent_disconnected",
   agent_not_allowed: "health.unavailable.agent_not_allowed",
   agent_too_old: "health.unavailable.agent_too_old",
-  not_supported_yet: "health.unavailable.not_supported_yet",
   not_installed_by_devzone: "health.unavailable.not_installed_by_devzone",
+  no_previous_version: "health.unavailable.no_previous_version",
+  no_memory_limit: "health.unavailable.no_memory_limit",
+  limit_reached: "health.unavailable.limit_reached",
 };
 
 export function repairErrorMessage(error: unknown): MessageKey {

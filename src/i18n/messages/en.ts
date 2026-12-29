@@ -379,7 +379,6 @@ export const en: Messages = {
       Resync: "Resync",
       Rollback: "Go back to the previous version",
       SetMemory: "Raise the memory limit",
-      CleanImages: "Clean up unused images",
       GiveUp: "Gave up after too many attempts",
       unknown: "Action not recognised",
     },
@@ -392,8 +391,6 @@ export const en: Messages = {
         "The service goes back to its previous version and restarts. Its data is kept.",
       SetMemory:
         "The memory limit of the service goes up and it restarts. Other services have that much less.",
-      CleanImages:
-        "Images that no service uses are removed from the node. They are downloaded again if needed.",
       unknown: "This version does not know the effect of this action.",
     },
     progress: {
@@ -414,10 +411,18 @@ export const en: Messages = {
       agent_disconnected: "The cluster agent is disconnected.",
       agent_not_allowed: "The agent was not installed with the right to act.",
       agent_too_old: "The agent needs an update.",
-      not_supported_yet: "This action is not available yet: do it by hand.",
       not_installed_by_devzone:
         "This service was not installed by devzone: it is left alone.",
+      no_previous_version:
+        "This cluster keeps no other version of this service.",
+      no_memory_limit: "This service has no memory limit to raise.",
+      limit_reached:
+        "The memory limit is already at its highest: look at what uses the memory.",
       unknown: "Reason not recognised.",
+    },
+    manual: {
+      disk_full:
+        "Unused images are already removed automatically. Free some space or enlarge the disk.",
     },
     held: {
       general_failure: "A general failure is under way.",
