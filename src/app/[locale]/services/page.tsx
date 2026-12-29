@@ -19,7 +19,7 @@ import { titleMetadata, translatorFor, type LocaleParams } from "@/i18n/server";
 
 export const generateMetadata = titleMetadata("nav.services");
 
-// Services : les services du socle des clusters connectés, puis les outils de la plateforme regroupés par panneau, filtrés par la recherche de la barre haute (paramètre q).
+// Services : les outils de la plateforme regroupés par panneau, puis les services du socle des clusters connectés, filtrés par la recherche de la barre haute (paramètre q).
 // Pourquoi unstable_rethrow : il laisse remonter les erreurs internes de Next au lieu de les transformer en message.
 export default async function ServicesPage({
   params,
@@ -73,9 +73,6 @@ export default async function ServicesPage({
         </h1>
         <p className="text-muted mt-1 text-sm">{t("services.subtitle")}</p>
       </div>
-      {baseServices.length > 0 ? (
-        <BaseServicesPanel services={baseServices} />
-      ) : null}
       {visible.length === 0 && baseServices.length === 0 ? (
         q ? (
           <EmptyState
@@ -101,6 +98,10 @@ export default async function ServicesPage({
           <LinkGroup key={group.name} name={group.name} links={group.links} />
         ))
       )}
+      {/* Après les liens : la plupart des modules du socle n'ont pas d'interface à ouvrir. */}
+      {baseServices.length > 0 ? (
+        <BaseServicesPanel services={baseServices} />
+      ) : null}
     </section>
   );
 }
