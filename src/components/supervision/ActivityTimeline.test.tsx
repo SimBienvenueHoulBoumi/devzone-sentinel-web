@@ -57,6 +57,30 @@ describe("ActivityTimeline", () => {
     }
   });
 
+  it("marks a finished alert as resolved instead of critical", () => {
+    render(
+      <ActivityTimeline
+        entries={mergeActivity(
+          [
+            EVENT,
+            {
+              ...EVENT,
+              id: "43",
+              time: new Date("2026-12-16T10:03:00Z"),
+              kind: "app_recovered",
+              severity: "info",
+            },
+          ],
+          [],
+        )}
+        now={new Date("2026-12-16T10:10:00Z")}
+      />,
+    );
+
+    expect(screen.getByText(t("activity.resolved"))).toBeDefined();
+    expect(screen.queryByText(t("tone.critical"))).toBeNull();
+  });
+
   it("shows the empty state when there is no entry", () => {
     render(
       <ActivityTimeline entries={[]} now={new Date("2026-12-16T10:10:00Z")} />,

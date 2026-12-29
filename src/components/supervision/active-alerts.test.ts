@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EventKind, EventSeverity, PlatformEventRecord } from "@/models";
-import { activeAlerts } from "./active-alerts";
+import { activeAlerts, resolvedAlertIds } from "./active-alerts";
 
 // Événement de test : le genre, le sujet, l'heure et la gravité suffisent à caractériser une alerte.
 // Les fins de problème sont « info » comme dans le flux réel : c'est justement ce que le filtre seul masquait.
@@ -203,5 +203,19 @@ describe("activeAlerts", () => {
     expect(
       activeAlerts([unhealthy, recovered], 5).map((alert) => alert.id),
     ).toEqual(["2"]);
+  });
+});
+
+describe("resolvedAlertIds", () => {
+  it("lists every start whose end arrived, never an alert opened again", () => {
+    const resolved = resolvedAlertIds([
+      event(5, "app_unhealthy", "shop/api", "2026-12-16T10:04:00Z"),
+      event(4, "app_recovered", "shop/api", "2026-12-16T10:03:00Z"),
+      event(3, "app_unhealthy", "shop/web", "2026-12-16T10:02:00Z"),
+      event(2, "app_unhealthy", "shop/api", "2026-12-16T10:01:00Z"),
+      event(1, "app_unhealthy", "shop/api", "2026-12-16T10:00:00Z"),
+      event(6, "saturation_end", "shop/web", "2026-12-16T10:05:00Z"),
+    ]);
+    expect([...resolved].sort()).toEqual(["1", "2"]);
   });
 });

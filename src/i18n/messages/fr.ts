@@ -760,6 +760,7 @@ export const fr = {
     ranking: "Classement des applications",
   },
   activity: {
+    resolved: "Résolu",
     timeline: "Chronologie de l'activité",
     none: "Aucune activité",
     noneText:

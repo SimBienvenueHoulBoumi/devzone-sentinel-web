@@ -44,10 +44,8 @@ test("severity filter keeps one level", async ({ page }) => {
   await expect(timeline(page).getByRole("listitem")).toHaveCount(1);
   await expect(timeline(page)).toContainText("CrashLoopBackOff");
   await severity.getByRole("tab", { name: t("tone.warning") }).click();
-  await expect(timeline(page).getByRole("listitem")).toHaveCount(1);
-  await expect(timeline(page)).toContainText(
-    t("events.kinds.saturation_start"),
-  );
+  // La saturation du jeu de données est terminée : elle n'est plus à surveiller.
+  await expect(page.getByText(t("activity.noneFiltered"))).toBeVisible();
 });
 
 test("an event pushed by the API appears without reloading", async ({
@@ -70,6 +68,51 @@ test("an event pushed by the API appears without reloading", async ({
     message: t("events.kinds.app_recovered"),
   });
   await expect(timeline(page)).toContainText(t("events.kinds.app_recovered"));
+});
+
+test("a finished alert is marked resolved and leaves the critical filter", async ({
+  page,
+  mock,
+}) => {
+  await expect
+    .poll(() => mock.openStreams(), { timeout: 10_000 })
+    .toBeGreaterThan(0);
+  await expect(timeline(page).getByText(t("activity.resolved"))).toHaveCount(1);
+  await mock.pushEvent({
+    id: "e20",
+    time: new Date().toISOString(),
+    source: "sentinel",
+    kind: "app_recovered",
+    severity: "info",
+    subject: "checkout/cart",
+    message: "back",
+  });
+  await expect(timeline(page).getByText(t("activity.resolved"))).toHaveCount(2);
+  await page
+    .getByRole("tablist", { name: t("activity.filterSeverity") })
+    .getByRole("tab", { name: t("tone.critical") })
+    .click();
+  await expect(page.getByText(t("activity.noneFiltered"))).toBeVisible();
+});
+
+test("a long history has pages", async ({ page, mock }) => {
+  await expect
+    .poll(() => mock.openStreams(), { timeout: 10_000 })
+    .toBeGreaterThan(0);
+  for (let n = 0; n < 20; n++) {
+    await mock.pushEvent({
+      id: `p${n}`,
+      time: new Date().toISOString(),
+      source: "console",
+      kind: "info",
+      severity: "info",
+      subject: "lab-1",
+      message: `event ${n}`,
+    });
+  }
+  await expect(timeline(page).getByRole("listitem")).toHaveCount(20);
+  await page.getByRole("button", { name: t("table.next") }).click();
+  await expect(timeline(page).getByRole("listitem")).toHaveCount(5);
 });
 
 test("events of the console and of the cluster registry are listed", async ({
