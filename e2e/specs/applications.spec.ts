@@ -178,3 +178,71 @@ test.describe("detail", () => {
     ).toBeVisible();
   });
 });
+
+test.describe("available services", () => {
+  const offers = (page: import("@playwright/test").Page) =>
+    page.getByRole("region", { name: t("offers.title") });
+
+  test("a service is installed in one click, then leaves the list", async ({
+    page,
+    mock,
+  }) => {
+    // Le domaine se lit dans l'adresse d'un module en place ; 3 Gio allouables : Harbor tient, GitLab non.
+    const portal = {
+      name: "portal",
+      sync: "Synced",
+      health: "Healthy",
+      url: "https://portal.lab.example.org",
+    };
+    await mock.setBase({ allowed: true, phase: "done", modules: [portal] });
+    await page.goto("/applications");
+    const install = (service: string) =>
+      offers(page).getByRole("button", {
+        name: t("offers.installLabel", { service }),
+      });
+    await expect(install("GitLab")).toBeDisabled();
+    await expect(
+      offers(page).getByRole("listitem").filter({ hasText: "GitLab" }),
+    ).toContainText(t("offers.doesNotFit"));
+
+    await install("Harbor").click();
+    const dialog = page.getByRole("dialog", {
+      name: t("offers.confirmTitle", { service: "Harbor" }),
+    });
+    expect(
+      (await mock.calls()).some(
+        (call) => call.method === "POST" && call.path.endsWith("/bootstrap"),
+      ),
+    ).toBe(false);
+    await dialog.getByRole("button", { name: t("offers.install") }).click();
+    await expect
+      .poll(
+        async () =>
+          (await mock.calls()).find(
+            (call) =>
+              call.method === "POST" &&
+              call.path === "/api/clusters/c1/bootstrap",
+          )?.body,
+      )
+      .toEqual({ modules: ["harbor"], domain: "lab.example.org" });
+    await expect(offers(page).getByText(t("offers.running"))).toBeVisible();
+
+    await mock.setBase({
+      phase: "done",
+      modules: [portal, { name: "harbor", sync: "Synced", health: "Healthy" }],
+    });
+    await expect(offers(page).getByText(t("offers.running"))).toHaveCount(0);
+    await expect(install("Harbor")).toHaveCount(0);
+  });
+
+  test("without consent, the block leads to the configuration", async ({
+    page,
+  }) => {
+    await page.goto("/applications");
+    await expect(offers(page)).toContainText(t("offers.consent"));
+    await offers(page)
+      .getByRole("link", { name: t("offers.configure") })
+      .click();
+    await expect(page).toHaveURL(/\/configuration$/);
+  });
+});

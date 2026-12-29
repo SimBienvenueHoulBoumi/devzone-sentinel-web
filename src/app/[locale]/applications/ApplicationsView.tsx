@@ -11,6 +11,7 @@ import { useSupervision } from "@/hooks";
 import { useI18n } from "@/i18n/provider";
 import { getApps } from "@/services/apps.service";
 import { getHistory } from "@/services/history.service";
+import { ServiceOffers } from "./ServiceOffers";
 
 // Chargement des applications : défini hors du composant, il reste stable d'un rendu à l'autre.
 // Pourquoi stable : le rafraîchissement ne doit pas redémarrer à chaque rendu.
@@ -73,6 +74,7 @@ export function ApplicationsView() {
       ) : (
         <Loading label={t("apps.loading")} />
       )}
+      <ServiceOffers />
     </section>
   );
 }

@@ -603,6 +603,46 @@ export const en: Messages = {
       "The state of the applications cannot be read for now. Try again later.",
     loading: "Loading the applications",
   },
+  offers: {
+    title: "Available services",
+    intro:
+      "Install a service in one click: devzone takes care of the address, the certificates and the single sign-on.",
+    names: "Services to install",
+    service: {
+      gitlab: "GitLab",
+      nexus: "Nexus",
+      monitoring: "Grafana",
+      harbor: "Harbor",
+    },
+    about: {
+      gitlab: "Git repositories and continuous integration.",
+      nexus: "Libraries for your builds: Maven, npm, PyPI.",
+      monitoring: "Metrics and dashboards.",
+      harbor: "Private image registry.",
+    },
+    install: "Install",
+    installLabel: "Install {service}",
+    memory: "Memory: {memory}",
+    adds: "Also installs: {modules}",
+    doesNotFit: "Not enough memory on the cluster for this service.",
+    allInstalled: "All the services on offer are installed.",
+    running: "Installation in progress",
+    runningText:
+      "You can keep working: the service appears in the list as soon as it starts.",
+    confirmTitle: "Install {service}?",
+    confirmText:
+      "{service} needs {memory} of memory. The services already installed are kept and checked along the way.",
+    confirmTextAdds:
+      "{service} needs {memory} of memory and also installs: {modules}. The services already installed are kept and checked along the way.",
+    configure: "Open Settings",
+    offline:
+      "The agent of the cluster is not connected: nothing can be installed.",
+    several:
+      "Several clusters are connected: choose one in Settings to install a service there.",
+    consent: "The owner of the cluster must first allow installations.",
+    noDomain:
+      "No domain is known yet: the first installation is made in Settings.",
+  },
   events: {
     kinds: {
       saturation_start: "Saturation",
