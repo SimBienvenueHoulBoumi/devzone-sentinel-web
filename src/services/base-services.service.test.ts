@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Cluster } from "@/models";
+import type { BaseModuleStatus, Cluster } from "@/models";
 import {
   filterBaseServices,
   toBaseServices,
@@ -9,7 +9,7 @@ import {
 function cluster(
   name: string,
   status: Cluster["status"],
-  modules: { name: string; sync?: string; health?: string; url?: string }[],
+  modules: BaseModuleStatus[],
 ): Cluster {
   return {
     id: `id-${name}`,
@@ -129,5 +129,24 @@ describe("withoutLinkedServices", () => {
     expect(withoutLinkedServices(services, links).map((s) => s.module)).toEqual(
       ["nexus", "traefik"],
     );
+  });
+
+  it("keeps a sleeping service: its link does not say why it is silent", () => {
+    const url = "https://gitlab.example.org/";
+    const services = toBaseServices([
+      cluster("lab", "connected", [
+        {
+          name: "gitlab",
+          sync: "Synced",
+          health: "Healthy",
+          url,
+          asleep: true,
+        },
+      ]),
+    ]);
+    const links = [{ name: "GitLab", description: "", group: "", url }];
+    expect(withoutLinkedServices(services, links)).toMatchObject([
+      { module: "gitlab", progress: "asleep" },
+    ]);
   });
 });

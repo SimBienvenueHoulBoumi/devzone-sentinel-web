@@ -215,6 +215,38 @@ test("a module is removed after confirmation", async ({ page, mock }) => {
   ).toHaveCount(1);
 });
 
+test("a service goes to sleep, then wakes up", async ({ page, mock }) => {
+  await mock.setBase({
+    allowed: true,
+    phase: "done",
+    modules: [
+      { name: "traefik", sync: "Synced", health: "Healthy" },
+      { name: "gitlab", sync: "Synced", health: "Healthy", canSleep: true },
+    ],
+  });
+  const card = await openCard(page);
+  const gitlab = card
+    .getByRole("list", { name: t("base.modulesProgress") })
+    .getByRole("listitem")
+    .filter({ hasText: "gitlab" });
+
+  await gitlab
+    .getByRole("button", { name: t("base.sleepLabel", { module: "gitlab" }) })
+    .click();
+  await page
+    .getByRole("dialog", {
+      name: t("base.sleepConfirmTitle", { module: "gitlab" }),
+    })
+    .getByRole("button", { name: t("base.sleep") })
+    .click();
+  await expect(gitlab.getByText(t("base.progress.asleep"))).toBeVisible();
+
+  await gitlab
+    .getByRole("button", { name: t("base.wakeLabel", { module: "gitlab" }) })
+    .click();
+  await expect(gitlab.getByText(t("base.progress.healthy"))).toBeVisible();
+});
+
 test.describe("refusals", () => {
   // The browser logs the 409 answer of the platform: expected here.
   test.use({ allowedConsoleErrors: [/status of 409/] });

@@ -22,6 +22,10 @@ export interface BaseModuleStatus {
   message?: string;
   // Adresse publique (https) tirée de l'Ingress du module par Argo CD ; absente sans Ingress.
   url?: string;
+  // Module en veille : arrêté à la demande d'un administrateur, ses données restent.
+  asleep?: boolean;
+  // Vrai si le module peut être mis en veille ; absent d'un agent plus ancien.
+  canSleep?: boolean;
 }
 
 // Synchronisation rapportée par l'agent pour un module déjà installé hors devzone (sans Application Argo CD).
@@ -36,13 +40,18 @@ export function isOperational(status: BaseModuleStatus): boolean {
 }
 
 // Avancement d'un module tel que la console le montre.
-export type ModuleProgress = "waiting" | "syncing" | "healthy" | "degraded";
+export type ModuleProgress =
+  "waiting" | "syncing" | "healthy" | "degraded" | "asleep";
 
 // Traduit la synchronisation et la santé Argo CD d'un module en avancement.
 // Pourquoi « waiting » sans statut : l'Application n'existe pas encore, Argo CD n'a rien à rapporter.
 export function moduleProgress(
   status: BaseModuleStatus | undefined,
 ): ModuleProgress {
+  // Pourquoi d'abord : Argo CD tient pour sain un service arrêté volontairement.
+  if (status?.asleep) {
+    return "asleep";
+  }
   if (!status || (!status.sync && !status.health)) {
     return "waiting";
   }
@@ -109,6 +118,20 @@ export interface RemovalRequestInfo {
   error?: BootstrapRefusal;
 }
 
+// Refus possibles de l'agent à une mise en veille ou un réveil.
+export type StandbyRefusal = BootstrapRefusal | "not_installed" | "failed";
+
+// Dernière mise en veille (ou dernier réveil) demandée et réponse de l'agent.
+export interface StandbyRequestInfo {
+  module: string;
+  asleep: boolean;
+  actor: string;
+  requestedAt: string;
+  answered: boolean;
+  accepted: boolean;
+  error?: StandbyRefusal;
+}
+
 // Réponse de GET /api/clusters/{id}/bootstrap.
 export interface ClusterBootstrap {
   catalog: BaseModule[];
@@ -116,6 +139,8 @@ export interface ClusterBootstrap {
   request: BootstrapRequestInfo | null;
   // Absent d'une plateforme antérieure au retrait de module.
   removal?: RemovalRequestInfo | null;
+  // Absent d'une plateforme antérieure à la mise en veille.
+  standby?: StandbyRequestInfo | null;
 }
 
 // État d'affichage du catalogue chargé pour le tiroir ouvert.

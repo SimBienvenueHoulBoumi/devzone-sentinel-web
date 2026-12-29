@@ -171,6 +171,7 @@ export const MODULE_PROGRESS_VIEW: Record<
   syncing: { level: "info", key: "base.progress.syncing" },
   healthy: { level: "ok", key: "base.progress.healthy" },
   degraded: { level: "critical", key: "base.progress.degraded" },
+  asleep: { level: "unknown", key: "base.progress.asleep" },
 };
 
 // Étape du socle sur le cluster : accord absent, prêt à installer, installation en cours, terminé ou échoué.
