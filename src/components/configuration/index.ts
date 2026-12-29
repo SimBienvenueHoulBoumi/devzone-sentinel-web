@@ -20,6 +20,11 @@ export {
   canSelect,
   moduleProgress,
 } from "./base-plan";
+export {
+  AvailableServices,
+  type AvailableServicesProps,
+} from "./AvailableServices";
+export { currentOptions } from "./service-offer";
 export { ClustersSection, type ClustersSectionProps } from "./ClustersSection";
 export {
   UpdatesSection,
