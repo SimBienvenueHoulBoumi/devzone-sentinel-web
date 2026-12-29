@@ -812,7 +812,7 @@ export const fr = {
     pressure: "Mémoire bientôt insuffisante",
     rowRecommended: "{recommended} recommandés",
     legend:
-      "Barre : mémoire utilisée. Trait plein : mémoire déclarée, la seule que l'ordonnanceur réserve. Trait pointillé : recommandation du VPA.",
+      "Barre : mémoire utilisée, verte sous 80 % du déclaré, ambre au-delà, bleue sans déclaration. Trait plein : mémoire déclarée, la seule que l'ordonnanceur réserve. Trait pointillé : recommandation du VPA.",
   },
   topApps: {
     title: "Applications les plus gourmandes",
