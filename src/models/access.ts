@@ -19,6 +19,7 @@ const SERVICE_NAMES: Readonly<Record<string, string>> = {
   console: "Console",
   gitlab: "GitLab",
   nexus: "Nexus",
+  monitoring: "Grafana",
   argocd: "Argo CD",
   traefik: "Traefik",
 };
