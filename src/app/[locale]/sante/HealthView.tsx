@@ -7,7 +7,11 @@ import {
   RepairHistoryPanel,
   RepairModePanel,
 } from "@/components/health";
-import { StaleAlert, SupervisionHeader } from "@/components/supervision";
+import {
+  ServiceCriticality,
+  StaleAlert,
+  SupervisionHeader,
+} from "@/components/supervision";
 import { Alert, StatusBadge, type StatusLevel } from "@/components/ui";
 import { useEventStream, useRepairs, useSupervision } from "@/hooks";
 import type { MessageKey } from "@/i18n";
@@ -126,6 +130,7 @@ export function HealthView() {
       ) : (
         <Loading label={t("health.loading")} />
       )}
+      <ServiceCriticality events={events} />
       <RepairHistoryPanel
         entries={history.data}
         failed={history.error !== null}

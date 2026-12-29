@@ -1,166 +1,178 @@
 "use client";
 
 import Link from "next/link";
-import { CheckCircle2 } from "lucide-react";
-import { AccessDenied } from "@/components/common";
+import { AccessDenied, Loading } from "@/components/common";
 import {
-  activeAlerts,
-  EventFeed,
-  HOME_ANOMALY_ROWS,
-  MetricBlock,
-  PANEL_LINK_CLASS,
-  ServiceCriticality,
-  StaleAlert,
-  appKey,
+  attentionItems,
   formatExactDate,
+  formatMetricValue,
   formatRelativeTime,
+  gaugeLevel,
   healthCounts,
-  unhealthyApps,
+  HOME_ANOMALY_ROWS,
+  latestValue,
+  PANEL_LINK_CLASS,
+  type AttentionItem,
 } from "@/components/supervision";
-import {
-  EmptyState,
-  Panel,
-  Stat,
-  Table,
-  type TableColumn,
-} from "@/components/ui";
-import { useEventStream, useSupervision } from "@/hooks";
-import type { Translator } from "@/i18n";
+import { Alert, Panel, Stat, StatusBadge } from "@/components/ui";
+import { PLATFORM_TONE } from "@/components/layout";
+import { useEventStream, useMetrics, useSupervision } from "@/hooks";
 import { useI18n } from "@/i18n/provider";
-import type { SupervisedApp } from "@/models";
+import type { PlatformStatus } from "@/models";
+import { computePlatformStatus } from "@/models/platform-level";
 import { getApps } from "@/services/apps.service";
-
-// Nombre d'alertes montrées sur l'Accueil : les plus récentes suffisent pour un coup d'œil.
-const HOME_ALERT_ROWS = 5;
 
 // Chargement des applications : défini hors du composant, il reste stable d'un rendu à l'autre.
 function loadApps() {
   return getApps();
 }
 
-// Colonnes du tableau court des applications en anomalie ; « now » sert à la date relative.
-function errorColumns(
-  now: Date,
-  { t, locale }: Translator,
-): TableColumn<SupervisedApp>[] {
-  return [
-    {
-      key: "namespace",
-      header: t("apps.columns.namespace"),
-      cell: (app) => app.namespace,
-    },
-    {
-      key: "name",
-      header: t("apps.columns.name"),
-      cell: (app) => app.name,
-    },
-    {
-      key: "reason",
-      header: t("apps.columns.reason"),
-      cell: (app) => app.reason || "—",
-    },
-    {
-      key: "since",
-      header: t("apps.columns.since"),
-      cell: (app) => (
-        <time
-          dateTime={app.since.toISOString()}
-          title={formatExactDate(app.since, locale)}
-        >
-          {formatRelativeTime(app.since, now, locale)}
-        </time>
-      ),
-    },
-  ];
-}
+// Mémoire des nœuds : la dernière heure suffit, seule la valeur la plus récente est montrée.
+const NODE_MEMORY = {
+  metric: "memory",
+  scope: "node",
+  range: "1h",
+  step: "30s",
+} as const;
 
-// Blocs de supervision de l'Accueil : dernières alertes et applications en anomalie.
+// Colonnes communes de l'Accueil : chiffres, problèmes et services s'alignent sur les mêmes quatre colonnes.
+const GRID = "grid grid-cols-2 gap-4 lg:grid-cols-4";
+
+// Aperçu de la plateforme : son état en quatre chiffres, puis ce qui demande une action.
 // Pourquoi un composant client : il porte les rafraîchissements ; il n'est monté que pour un superadmin.
-export function HomeSupervision() {
-  const i18n = useI18n();
-  const { t } = i18n;
+export function HomeSupervision({ platform }: { platform: PlatformStatus }) {
+  const { t, locale } = useI18n();
   const apps = useSupervision(loadApps);
+  const memory = useMetrics(NODE_MEMORY);
   const stream = useEventStream();
 
   if (apps.forbidden || stream.forbidden) {
     return <AccessDenied />;
   }
 
-  const now = new Date();
-  const alerts = activeAlerts(stream.events, HOME_ALERT_ROWS);
-  const anomaliesState = {
-    data: apps.data ? unhealthyApps(apps.data) : null,
-    error: apps.error,
-  };
-  // Compteurs en tête : absents tant que la liste n'est pas lue, l'erreur est déjà dite par le panneau.
+  // L'état lu par le serveur sert au premier affichage ; ensuite la liste rafraîchie fait foi.
+  const { level } = apps.data ? computePlatformStatus(apps.data) : platform;
   const counts = apps.data ? healthCounts(apps.data) : null;
+  const items = attentionItems(apps.data ?? [], stream.events);
+  // Nœud le plus chargé : une moyenne cacherait celui qui sature.
+  const used = (memory.data?.series ?? [])
+    .map(latestValue)
+    .filter((value) => value !== null);
+  const percent = used.length > 0 ? Math.max(...used) : null;
 
   return (
     <>
-      {counts ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Stat
-            label={t("home.health")}
-            value={`${counts.healthy}/${counts.total}`}
-            srDescription={t("home.healthyApps")}
-          />
-          <Stat
-            label={t("home.errors")}
-            value={counts.unhealthy}
-            critical={counts.unhealthy > 0}
-          />
-        </div>
-      ) : null}
-
-      <ServiceCriticality events={stream.events} />
-
-      <Panel
-        title={t("home.latestAlerts")}
-        actions={
-          <Link href="/activite" className={PANEL_LINK_CLASS}>
-            {t("home.seeAll")}
-          </Link>
-        }
-      >
-        <EventFeed
-          events={alerts}
-          status={stream.status}
-          now={now}
-          emptyTitle={t("home.noAlert")}
-          emptyDescription={t("home.noAlertText")}
+      <section aria-label={t("home.platformState")} className={GRID}>
+        <Stat
+          label={t("home.platformState")}
+          value={level === "unknown" ? "—" : t(`home.state.${level}`)}
+          level={level === "unknown" ? "unknown" : PLATFORM_TONE[level]}
+          link={{ href: "/sante", label: t("nav.health") }}
         />
-      </Panel>
+        <Stat
+          label={t("home.healthyLabel")}
+          value={counts ? `${counts.healthy}/${counts.total}` : "—"}
+          srDescription={counts ? t("home.healthyApps") : undefined}
+          level={
+            counts ? (counts.unhealthy > 0 ? "critical" : "ok") : "unknown"
+          }
+          link={{ href: "/applications", label: t("nav.applications") }}
+        />
+        <Stat
+          label={t("home.toHandle")}
+          value={counts ? items.length : "—"}
+          level={counts ? (items[0]?.severity ?? "ok") : "unknown"}
+          link={{ href: "/activite", label: t("nav.activity") }}
+        />
+        <Stat
+          label={t("home.memory")}
+          value={
+            percent === null
+              ? "—"
+              : formatMetricValue(Math.round(percent), "percent", locale)
+          }
+          level={gaugeLevel(percent)}
+          link={{ href: "/ressources", label: t("nav.resources") }}
+        />
+      </section>
 
       <Panel
-        title={t("home.errors")}
+        bare
+        title={t("home.toHandle")}
         actions={
-          <Link href="/applications" className={PANEL_LINK_CLASS}>
-            {t("home.allApps")}
-          </Link>
+          items.length > HOME_ANOMALY_ROWS ? (
+            <Link href="/sante" className={PANEL_LINK_CLASS}>
+              {t("home.allProblems", { count: items.length })}
+            </Link>
+          ) : undefined
         }
       >
-        {apps.error && apps.updatedAt ? (
-          <StaleAlert updatedAt={apps.updatedAt} />
-        ) : null}
-        <MetricBlock state={anomaliesState} label={t("home.errors")}>
-          {(list) =>
-            list.length === 0 ? (
-              <EmptyState
-                icon={CheckCircle2}
-                title={t("home.noError")}
-                description={t("home.noErrorText")}
-              />
-            ) : (
-              <Table
-                caption={t("home.errors")}
-                columns={errorColumns(now, i18n)}
-                rows={list.slice(0, HOME_ANOMALY_ROWS)}
-                getRowKey={appKey}
-              />
+        <div className="flex flex-col gap-4">
+          {apps.error ? (
+            <Alert level="critical" title={t("supervision.unavailable")}>
+              {t("supervision.unavailableText")}
+            </Alert>
+          ) : null}
+          {/* Pourquoi le dire : sans le flux, une liste courte ou vide ne prouve pas que tout va bien. */}
+          {stream.status === "disconnected" ? (
+            <Alert level="warning" title={t("events.disconnected")}>
+              {t("home.feedLost")}
+            </Alert>
+          ) : null}
+          {items.length > 0 ? (
+            <ul className="bg-paper divide-line divide-y">
+              {items.slice(0, HOME_ANOMALY_ROWS).map((item) => (
+                <li key={item.subject}>
+                  <AttentionRow item={item} />
+                </li>
+              ))}
+            </ul>
+          ) : apps.data ? (
+            stream.status === "disconnected" ? null : (
+              <p className="bg-paper flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-4 text-sm">
+                <StatusBadge level="ok" label={t("home.nothing")} />
+                <span className="text-muted">{t("home.nothingText")}</span>
+              </p>
             )
-          }
-        </MetricBlock>
+          ) : apps.error ? null : (
+            <Loading label={t("supervision.loadingNow")} />
+          )}
+        </div>
       </Panel>
     </>
+  );
+}
+
+// Ligne d'un problème : gravité, sujet et cause, ancienneté ; mêmes colonnes que les chiffres du dessus.
+function AttentionRow({ item }: { item: AttentionItem }) {
+  const { locale } = useI18n();
+  return (
+    <div className="grid items-center gap-x-4 gap-y-1 py-3.5 text-sm lg:grid-cols-4">
+      <div className="px-5">
+        <StatusBadge level={item.severity} />
+      </div>
+      <div className="min-w-0 px-5 lg:col-span-2">
+        <p className="font-semibold break-words">
+          {item.path ? (
+            <Link
+              href={item.path}
+              className="focus-visible:outline-signal underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              {item.subject}
+            </Link>
+          ) : (
+            item.subject
+          )}
+        </p>
+        <p className="text-muted break-words">{item.detail}</p>
+      </div>
+      <time
+        dateTime={item.since.toISOString()}
+        title={formatExactDate(item.since, locale)}
+        className="text-muted px-5"
+      >
+        {formatRelativeTime(item.since, new Date(), locale)}
+      </time>
+    </div>
   );
 }

@@ -55,7 +55,7 @@ export function AppShell({
             rights={rights}
             onOpenNav={() => onMobileNavChange(true)}
           />
-          <div className="hidden lg:-mx-3.5 lg:block">
+          <div className="hidden lg:block">
             <MainNav rights={rights} currentPath={currentPath} />
           </div>
         </div>

@@ -16,7 +16,7 @@ describe("unhealthyApps", () => {
 
 describe("HOME_ANOMALY_ROWS", () => {
   it("limits the short table to five applications", () => {
-    expect(HOME_ANOMALY_ROWS).toBe(5);
+    expect(HOME_ANOMALY_ROWS).toBe(3);
   });
 });
 

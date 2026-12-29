@@ -1,8 +1,6 @@
-import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { AccessDenied } from "@/components/common";
-import { LinkCard, PlatformHeadline } from "@/components/portal";
-import { Alert, EmptyState, Panel } from "@/components/ui";
+import { Alert, EmptyState } from "@/components/ui";
 import type { PlatformStatus } from "@/models";
 import { getAccess, type Access } from "@/services/access.service";
 import { ForbiddenError } from "@/services/http";
@@ -12,11 +10,12 @@ import {
   UNKNOWN_PLATFORM_STATUS,
 } from "@/services/platform-status.service";
 import { titleMetadata, translatorFor, type LocaleParams } from "@/i18n/server";
+import { HomeServices } from "./HomeServices";
 import { HomeSupervision } from "./HomeSupervision";
 
 export const generateMetadata = titleMetadata("nav.home");
 
-// Accueil : état global, raccourcis vers les services et, pour un superadmin seulement, alertes et anomalies.
+// Accueil : un aperçu, pas un inventaire. Un superadmin y lit l'état et ce qu'il doit traiter ; chacun y ouvre ses services.
 // Pourquoi unstable_rethrow : il laisse remonter les erreurs internes de Next au lieu de les transformer en message.
 export default async function HomePage({ params }: { params: LocaleParams }) {
   const { t } = await translatorFor(params);
@@ -71,46 +70,20 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
         <p className="text-muted mt-1 text-sm">{t("home.subtitle")}</p>
       </div>
 
-      {platform.level !== "unknown" ? (
-        <PlatformHeadline
-          platform={{ ...platform, level: platform.level }}
-          t={t}
+      {access.canSupervise ? <HomeSupervision platform={platform} /> : null}
+
+      {linksError ? (
+        <Alert level="critical" title={t("services.unavailable")}>
+          {t("services.unavailableText")}
+        </Alert>
+      ) : links.length === 0 ? (
+        <EmptyState
+          title={t("services.none")}
+          description={t("services.noneText")}
         />
-      ) : null}
-
-      <Panel
-        bare
-        title={t("services.title")}
-        actions={
-          <Link
-            href="/services"
-            className="text-signal-strong focus-visible:outline-signal rounded-md text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
-          >
-            {t("home.allServices")}
-          </Link>
-        }
-      >
-        {linksError ? (
-          <Alert level="critical" title={t("services.unavailable")}>
-            {t("services.unavailableText")}
-          </Alert>
-        ) : links.length === 0 ? (
-          <EmptyState
-            title={t("services.none")}
-            description={t("services.noneText")}
-          />
-        ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {links.map((link) => (
-              <li key={`${link.name}-${link.url}`}>
-                <LinkCard link={link} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </Panel>
-
-      {access.canSupervise ? <HomeSupervision /> : null}
+      ) : (
+        <HomeServices links={links} />
+      )}
     </section>
   );
 }

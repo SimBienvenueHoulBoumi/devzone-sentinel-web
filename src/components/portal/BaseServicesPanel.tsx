@@ -21,7 +21,7 @@ export function BaseServicesPanel({ services }: BaseServicesPanelProps) {
   return (
     <Panel bare title={t("services.base.title")}>
       <p className="text-muted mb-4 text-sm">{t("services.base.text")}</p>
-      <ul className="grid gap-4 md:grid-cols-2">
+      <ul className="grid gap-4 lg:grid-cols-2">
         {services.map((service) => {
           const description = MODULE_DESCRIPTIONS[service.module];
           const view = MODULE_PROGRESS_VIEW[service.progress];
