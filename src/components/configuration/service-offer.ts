@@ -48,7 +48,8 @@ export interface ServiceOffer {
   added: string[];
   // Mémoire du service et de ce qu'il ajoute.
   memoryBytes: number;
-  fits: boolean;
+  // Mémoire qui manque au cluster ; 0 si le service tient.
+  missingBytes: number;
 }
 
 // Modules installés, connus du catalogue, avec leurs dépendances : la plateforme refuse une demande incomplète.
@@ -81,6 +82,12 @@ export function serviceOffers(
     const fresh = catalog.filter(
       (entry) => wanted.has(entry.name) && !present.has(entry.name),
     );
+    const { neededBytes, availableBytes } = baseBudget(
+      catalog,
+      argocdMemoryBytes,
+      wanted,
+      profile,
+    );
     return {
       module,
       nameKey,
@@ -89,9 +96,14 @@ export function serviceOffers(
         .map((entry) => entry.name)
         .filter((entry) => entry !== module),
       memoryBytes: fresh.reduce((sum, entry) => sum + entry.memoryBytes, 0),
-      fits: baseBudget(catalog, argocdMemoryBytes, wanted, profile).fits,
+      missingBytes: Math.max(0, neededBytes - availableBytes),
     };
   });
+}
+
+// Service proposé qui correspond à un module ; undefined pour un module technique.
+export function offeredService(module: string) {
+  return OFFERED_SERVICES.find((entry) => entry.module === module);
 }
 
 // Domaine et émetteur en place : ceux de la dernière demande, sinon déduits des adresses des modules.

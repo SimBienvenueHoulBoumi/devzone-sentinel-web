@@ -1,0 +1,412 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Loading } from "@/components/common";
+import {
+  anyBaseRunning,
+  baseStage,
+  currentOptions,
+  formatMemory,
+  installRequest,
+  MODULE_PROGRESS_VIEW,
+  moduleProgress,
+  offeredService,
+  serviceOffers,
+  UninstallDialog,
+  type ServiceOffer,
+} from "@/components/configuration";
+import {
+  LinkCard,
+  SERVICE_CARD_CLASS,
+  ServiceSymbol,
+} from "@/components/portal";
+import { PANEL_LINK_CLASS } from "@/components/supervision";
+import {
+  Alert,
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  Panel,
+  StatusBadge,
+} from "@/components/ui";
+import { rememberService, useClusterBootstrap, usePolling } from "@/hooks";
+import type { MessageKey } from "@/i18n";
+import { useI18n } from "@/i18n/provider";
+import type {
+  BaseModuleStatus,
+  Cluster,
+  Link as ServiceLink,
+  RemovalRefusal,
+} from "@/models";
+import { getClusters } from "@/services/clusters.service";
+import { installedServices } from "./installed-services";
+
+// Même cadence que la Configuration : lente au repos, rapide pendant une installation ou un retrait.
+const REFRESH_INTERVAL_MS = 10_000;
+const RUNNING_REFRESH_INTERVAL_MS = 3_000;
+
+const REFUSALS: Record<RemovalRefusal, MessageKey> = {
+  not_allowed: "base.refusals.not_allowed",
+  invalid_modules: "base.refusals.invalid_modules",
+  busy: "base.refusals.busy",
+  not_erasable: "base.removeErrors.notErasable",
+};
+
+// Une rangée de quatre, comme l'Accueil.
+const GRID = "grid gap-4 sm:grid-cols-2 lg:grid-cols-4";
+
+function loadClusters() {
+  return getClusters();
+}
+
+// Ce qui empêche d'installer d'ici, dit à l'utilisateur ; null si le cluster est prêt.
+function obstacle(connected: Cluster[]): MessageKey | null {
+  if (connected.length === 0) {
+    return "offers.offline";
+  }
+  if (connected.length > 1) {
+    return "offers.several";
+  }
+  const [{ base, profile }] = connected;
+  return base?.allowed && profile ? null : "offers.consent";
+}
+
+// Services vus par l'administrateur : ceux qui sont installés, puis ceux qu'il peut ajouter, sur la même grille.
+export function ServicesManager({
+  links,
+  query,
+}: {
+  links: ServiceLink[];
+  query: string;
+}) {
+  const { t, tag } = useI18n();
+  const router = useRouter();
+  const [fast, setFast] = useState(false);
+  const [offer, setOffer] = useState<ServiceOffer | null>(null);
+  const [leaving, setLeaving] = useState<BaseModuleStatus | null>(null);
+  const clusters = usePolling(loadClusters, {
+    intervalMs: fast ? RUNNING_REFRESH_INTERVAL_MS : REFRESH_INTERVAL_MS,
+  });
+  const moving = anyBaseRunning(clusters.data ?? undefined);
+  if (moving !== fast) {
+    setFast(moving);
+  }
+  const connected = (clusters.data ?? []).filter(
+    (cluster) => Boolean(cluster.id) && cluster.status === "connected",
+  );
+  const blocked = obstacle(connected);
+  const cluster = blocked ? undefined : connected[0];
+  const controller = useClusterBootstrap(
+    cluster?.id ?? null,
+    0,
+    clusters.refresh,
+  );
+  const base = cluster?.base ?? null;
+  const modules = base?.modules ?? [];
+
+  // Les liens viennent du serveur : ils sont relus quand un service devient disponible ou disparaît.
+  const available = modules
+    .filter((entry) => moduleProgress(entry) === "healthy")
+    .map((entry) => entry.name)
+    .sort()
+    .join();
+  const known = useRef<string | null>(null);
+  useEffect(() => {
+    if (!base) {
+      return;
+    }
+    if (known.current !== null && known.current !== available) {
+      router.refresh();
+    }
+    known.current = available;
+  }, [available, base, router]);
+
+  const { bootstrap: state } = controller;
+  const bootstrap = state.status === "ready" ? state.bootstrap : null;
+  const sending =
+    controller.launching || controller.waiting || controller.removing !== null;
+  const installing = baseStage(base) === "running";
+  const busy = sending || installing;
+  const noDomain =
+    bootstrap && base && !currentOptions(bootstrap.request, base).domain;
+  const reason = blocked ?? (noDomain ? "offers.noDomain" : null);
+
+  function refusal(
+    request:
+      | { answered: boolean; accepted: boolean; error?: RemovalRefusal }
+      | null
+      | undefined,
+  ): MessageKey | null {
+    return request?.answered && !request.accepted && request.error
+      ? REFUSALS[request.error]
+      : null;
+  }
+  const installError =
+    controller.launchError ?? (busy ? null : refusal(bootstrap?.request));
+  const removeError =
+    controller.removeError ?? (busy ? null : refusal(bootstrap?.removal));
+
+  const wanted = query.trim().toLocaleLowerCase();
+  const found = (...texts: (string | undefined)[]) =>
+    !wanted || texts.some((text) => text?.toLocaleLowerCase().includes(wanted));
+  const nameOf = (module: BaseModuleStatus) => {
+    const service = offeredService(module.name);
+    return service ? t(service.nameKey) : module.name;
+  };
+  const installed = installedServices(links, modules).filter(
+    ({ link, module }) =>
+      found(link?.name, link?.description, module && nameOf(module)),
+  );
+  const offers =
+    bootstrap && base && cluster?.profile
+      ? serviceOffers(bootstrap, base, cluster.profile).filter((entry) =>
+          found(t(entry.nameKey), t(entry.aboutKey)),
+        )
+      : [];
+
+  function install(module: string) {
+    if (bootstrap && base) {
+      const request = installRequest(module, bootstrap, base);
+      controller.launch(request.modules, request.options);
+    }
+  }
+
+  // État et actions d'un service installé ; rien pour ceux dont la plateforme a besoin.
+  function management(module: BaseModuleStatus) {
+    const progress = moduleProgress(module);
+    const removing =
+      progress === "removing" || controller.removing === module.name;
+    const name = nameOf(module);
+    const view = MODULE_PROGRESS_VIEW[removing ? "removing" : progress];
+    const failed = progress === "degraded" && !installing;
+    const cause =
+      module.message && progress !== "healthy" ? module.message : "";
+    return {
+      badge:
+        progress === "healthy" && !removing && !module.attention ? undefined : (
+          <StatusBadge
+            level={module.attention && !removing ? "warning" : view.level}
+            label={
+              module.attention && !removing
+                ? t("services.attention")
+                : t(view.key)
+            }
+          />
+        ),
+      footer: (
+        <div className="flex flex-col gap-3 text-sm">
+          {cause || module.attention ? (
+            <p className="text-muted break-words">{module.message}</p>
+          ) : null}
+          {removing ? (
+            <p className="text-muted">{t("uninstall.running")}</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {failed ? (
+                <Button
+                  size="sm"
+                  disabled={busy}
+                  aria-label={t("offers.retryLabel", { service: name })}
+                  onClick={() => install(module.name)}
+                >
+                  {t("offers.retry")}
+                </Button>
+              ) : null}
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={busy}
+                aria-label={t("uninstall.label", { service: name })}
+                onClick={() => setLeaving(module)}
+              >
+                {t("uninstall.action")}
+              </Button>
+            </div>
+          )}
+        </div>
+      ),
+    };
+  }
+
+  return (
+    <>
+      <Panel bare title={t("services.installed")}>
+        <div className="flex flex-col gap-4">
+          {removeError ? (
+            <Alert level="warning" title={t("base.notRemoved")}>
+              {t(removeError)}
+            </Alert>
+          ) : null}
+          {installed.length === 0 ? (
+            <EmptyState
+              title={wanted ? t("services.noMatch") : t("services.none")}
+            />
+          ) : (
+            <ul className={GRID}>
+              {installed.map(({ link, module }) => (
+                <li key={link ? `${link.name}-${link.url}` : module?.name}>
+                  <LinkCard
+                    link={
+                      link ?? {
+                        name: module ? nameOf(module) : "",
+                        description:
+                          module && moduleProgress(module) === "asleep"
+                            ? t("services.base.asleep")
+                            : "",
+                        group: "",
+                        url: "",
+                      }
+                    }
+                    onOpen={rememberService}
+                    {...(module ? management(module) : {})}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </Panel>
+
+      <Panel bare title={t("offers.title")}>
+        <div className="flex flex-col gap-4">
+          {installError ? (
+            <Alert level="warning" title={t("base.notLaunched")}>
+              {t(installError)}
+            </Alert>
+          ) : null}
+          {!busy && baseStage(base) === "failed" ? (
+            <Alert level="critical" title={t("base.failed")}>
+              {base?.error || t("base.failedText")}
+            </Alert>
+          ) : null}
+          {busy && controller.removing === null ? (
+            <p role="status" className="bg-paper px-5 py-4 text-sm">
+              <span className="font-semibold">{t("offers.running")}</span>{" "}
+              <span className="text-muted">{t("offers.runningText")}</span>
+            </p>
+          ) : null}
+          {reason && clusters.data ? (
+            <div className="bg-paper flex flex-col items-start gap-2 px-5 py-4 text-sm">
+              <p className="text-muted">{t(reason)}</p>
+              <Link href="/configuration" className={PANEL_LINK_CLASS}>
+                {t("offers.configure")}
+              </Link>
+            </div>
+          ) : state.status === "error" ? (
+            <Alert level="warning" title={t("base.unavailable")}>
+              {t(state.message)}
+            </Alert>
+          ) : clusters.error && !clusters.data ? (
+            <Alert level="warning" title={t("base.unavailable")}>
+              {t("services.unavailableText")}
+            </Alert>
+          ) : !bootstrap ? (
+            <Loading label={t("base.loading")} />
+          ) : offers.length === 0 ? (
+            <EmptyState
+              title={wanted ? t("services.noMatch") : t("offers.allInstalled")}
+            />
+          ) : (
+            <ul className={GRID}>
+              {offers.map((entry) => (
+                <li key={entry.module}>
+                  <OfferCard
+                    offer={entry}
+                    busy={busy}
+                    onInstall={() => setOffer(entry)}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </Panel>
+
+      <ConfirmDialog
+        open={offer !== null}
+        title={t("offers.confirmTitle", {
+          service: offer ? t(offer.nameKey) : "",
+        })}
+        description={t(
+          offer?.added.length ? "offers.confirmTextAdds" : "offers.confirmText",
+          {
+            service: offer ? t(offer.nameKey) : "",
+            memory: formatMemory(offer?.memoryBytes ?? 0, tag, t),
+            modules: offer?.added.join(", ") ?? "",
+          },
+        )}
+        confirmLabel={t("offers.install")}
+        onCancel={() => setOffer(null)}
+        onConfirm={() => {
+          if (offer) {
+            install(offer.module);
+          }
+          setOffer(null);
+        }}
+      />
+      {leaving ? (
+        <UninstallDialog
+          service={nameOf(leaving)}
+          erasable={leaving.erasable === true}
+          onCancel={() => setLeaving(null)}
+          onConfirm={(eraseData) => {
+            controller.remove(leaving.name, eraseData);
+            setLeaving(null);
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
+// Carte d'un service à installer : à quoi il sert, ce qu'il demande, et ce qui manque s'il ne tient pas.
+function OfferCard({
+  offer,
+  busy,
+  onInstall,
+}: {
+  offer: ServiceOffer;
+  busy: boolean;
+  onInstall: () => void;
+}) {
+  const { t, tag } = useI18n();
+  const fits = offer.missingBytes === 0;
+  return (
+    <article className={`bg-paper ${SERVICE_CARD_CLASS}`}>
+      <ServiceSymbol name={offer.module} />
+      <div className="min-w-0 flex-1 text-sm">
+        <h3 className="font-display text-base font-bold">{t(offer.nameKey)}</h3>
+        <p className="text-muted">{t(offer.aboutKey)}</p>
+        <p className="text-muted mt-2">
+          {t("offers.memory", {
+            memory: formatMemory(offer.memoryBytes, tag, t),
+          })}
+        </p>
+        {offer.added.length > 0 ? (
+          <p className="text-muted">
+            {t("offers.adds", { modules: offer.added.join(", ") })}
+          </p>
+        ) : null}
+        {fits ? null : (
+          <p className="text-critical mt-2">
+            {t("offers.missing", {
+              memory: formatMemory(offer.missingBytes, tag, t),
+            })}
+          </p>
+        )}
+      </div>
+      <div>
+        <Button
+          size="sm"
+          aria-label={t("offers.installLabel", { service: t(offer.nameKey) })}
+          disabled={busy || !fits}
+          onClick={onInstall}
+        >
+          {t("offers.install")}
+        </Button>
+      </div>
+    </article>
+  );
+}

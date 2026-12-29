@@ -15,7 +15,7 @@ import { useI18n } from "@/i18n/provider";
 import type {
   BaseModule,
   BootstrapOptions,
-  BootstrapRefusal,
+  RemovalRefusal,
   Cluster,
   ClusterBase,
   ClusterBootstrapState,
@@ -46,10 +46,11 @@ import {
 const DEFAULT_MODULES = ["traefik", "cert-manager"];
 
 // Refus de l'agent, expliqués à l'utilisateur.
-const REFUSALS: Record<BootstrapRefusal, MessageKey> = {
+const REFUSALS: Record<RemovalRefusal, MessageKey> = {
   not_allowed: "base.refusals.not_allowed",
   invalid_modules: "base.refusals.invalid_modules",
   busy: "base.refusals.busy",
+  not_erasable: "base.removeErrors.notErasable",
 };
 const STANDBY_REFUSALS: Record<StandbyRefusal, MessageKey> = {
   ...REFUSALS,

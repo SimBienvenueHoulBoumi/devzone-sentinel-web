@@ -235,6 +235,7 @@ export const en: Messages = {
       healthy: "Operational",
       degraded: "Failing",
       asleep: "Asleep",
+      removing: "Uninstalling",
     },
     waiting: "Request sent to the agent. Waiting for its answer…",
     notLaunched: "Base not started",
@@ -249,7 +250,7 @@ export const en: Messages = {
     removeLabel: "Remove {module}",
     removeConfirmTitle: "Remove {module}?",
     removeConfirmText:
-      "Argo CD deletes {module} and all its resources from the cluster, data included. You can install it again from this base.",
+      "{module} and its resources are removed from the cluster. Its data stays, and you get it back by installing it again; to erase it, use the Services page.",
     removing: "Removal of {module} sent to the agent. Waiting for its answer…",
     notRemoved: "Module not removed",
     removalRefused: "Removal refused by the agent",
@@ -258,6 +259,9 @@ export const en: Messages = {
       invalidModule: "This module is not part of the catalog.",
       notInstalled: "This module is no longer installed on the cluster.",
       failed: "The module could not be removed. Try again later.",
+      removing: "This module is already being uninstalled.",
+      notErasable:
+        "The data of this service cannot be erased from here: its space holds something else, or the agent must be updated.",
     },
     sleep: "Put to sleep",
     sleepLabel: "Put {module} to sleep",
@@ -559,6 +563,8 @@ export const en: Messages = {
     },
   },
   services: {
+    installed: "Installed",
+    attention: "Needs attention",
     title: "Services",
     subtitle: "The platform tools, already connected to your session.",
     denied: "Access not granted: ask an administrator for it.",
@@ -620,11 +626,24 @@ export const en: Messages = {
       "The state of the applications cannot be read for now. Try again later.",
     loading: "Loading the applications",
   },
+  uninstall: {
+    action: "Uninstall",
+    label: "Uninstall {service}",
+    title: "Uninstall {service}?",
+    question: "The service stops and frees its memory. What about its data?",
+    keep: "Keep the data",
+    keepText: "You get it back by installing the service again.",
+    erase: "Erase everything",
+    eraseText:
+      "Repositories, files, accounts and settings of the service are lost for good.",
+    eraseUnavailable:
+      "Not possible yet: the agent of the cluster must be updated first.",
+    typeName: "To confirm, type {service}",
+    confirmErase: "Erase for good",
+    running: "The service is stopping. Its card goes away once done.",
+  },
   offers: {
     title: "Available services",
-    intro:
-      "Install a service in one click: devzone takes care of the address, the certificates and the single sign-on.",
-    names: "Services to install",
     service: {
       gitlab: "GitLab",
       nexus: "Nexus",
@@ -639,7 +658,9 @@ export const en: Messages = {
     installLabel: "Install {service}",
     memory: "Memory: {memory}",
     adds: "Also installs: {modules}",
-    doesNotFit: "Not enough memory on the cluster for this service.",
+    missing: "The cluster lacks {memory} of memory.",
+    retry: "Try again",
+    retryLabel: "Try to install {service} again",
     allInstalled: "All the services on offer are installed.",
     running: "Installation in progress",
     runningText:

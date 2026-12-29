@@ -185,7 +185,7 @@ describe("useClusterBootstrap", () => {
     act(() => result.current.remove("traefik"));
     expect(result.current.removing).toBe("traefik");
     await advance(0);
-    expect(requestModuleRemoval).toHaveBeenCalledWith("c1", "traefik");
+    expect(requestModuleRemoval).toHaveBeenCalledWith("c1", "traefik", false);
 
     // No bootstrap can start while a removal is pending.
     act(() => result.current.launch(["traefik"]));

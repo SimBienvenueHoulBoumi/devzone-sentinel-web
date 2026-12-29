@@ -461,15 +461,25 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     if (!base.modules.some((m) => m.name === name)) {
       return send(res, 409, { error: "module_not_installed" });
     }
-    // L'agent accepte aussitôt et supprime l'Application : le module disparaît du socle.
+    const eraseData = url.searchParams.get("data") === "erase";
+    // L'agent accepte aussitôt. Un module dont les données s'effacent reste visible, en cours de retrait ; sinon il
+    // disparaît du socle.
     removalRequest = {
       module: name,
+      eraseData,
       actor: "e2e",
       requestedAt: new Date(data.NOW()).toISOString(),
       answered: true,
       accepted: true,
     };
-    base = { ...base, modules: base.modules.filter((m) => m.name !== name) };
+    base = {
+      ...base,
+      modules: eraseData
+        ? base.modules.map((m) =>
+            m.name === name ? { ...m, removing: true } : m,
+          )
+        : base.modules.filter((m) => m.name !== name),
+    };
     return send(res, 202, {
       instructionId: "0123456789abcdef0123456789abcdef",
       expiresAt: new Date(data.NOW() + 60_000).toISOString(),
