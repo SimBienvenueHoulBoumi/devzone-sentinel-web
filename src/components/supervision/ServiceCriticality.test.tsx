@@ -26,7 +26,7 @@ describe("ServiceCriticality", () => {
     cleanup();
   });
 
-  it("shows the open alert in its own table, before the past incidents", () => {
+  it("shows the open alerts only, never what is over", () => {
     render(
       <ServiceCriticality
         events={[
@@ -54,11 +54,7 @@ describe("ServiceCriticality", () => {
         .getByRole("link", { name: "shop/cart" })
         .getAttribute("href"),
     ).toBe("/applications/shop/cart");
-    const past = within(
-      screen.getByRole("table", { name: t("criticality.past") }),
-    ).getAllByRole("row");
-    expect(past).toHaveLength(2);
-    expect(past[1].textContent).toContain("node-1");
+    expect(screen.queryByText("node-1")).toBeNull();
   });
 
   it("says that nothing is open when every service recovered", () => {
@@ -74,8 +70,6 @@ describe("ServiceCriticality", () => {
     expect(
       screen.queryByRole("table", { name: t("criticality.title") }),
     ).toBeNull();
-    expect(
-      screen.getByRole("table", { name: t("criticality.past") }).textContent,
-    ).toContain("shop/cart");
+    expect(screen.queryByText("shop/cart")).toBeNull();
   });
 });
