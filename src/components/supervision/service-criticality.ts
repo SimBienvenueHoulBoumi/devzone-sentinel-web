@@ -19,31 +19,18 @@ export interface OpenService {
   // Gravité de la pire alerte ouverte.
   severity: AlertSeverity;
   since: Date;
-  past: number;
-}
-
-// Service sans alerte ouverte, mais en difficulté plus tôt dans la période.
-export interface PastService {
-  service: string;
-  past: number;
-  last: Date;
 }
 
 export interface Criticality {
   open: OpenService[];
-  past: PastService[];
-  // Alertes ouvertes par gravité, et événements passés comptés à part.
+  // Alertes ouvertes par gravité.
   totals: Record<AlertSeverity, number>;
-  pastEvents: number;
-  // Plus ancien événement connu : début de la période couverte ; null sans événement.
-  from: Date | null;
 }
 
-// Sépare ce qui est en panne maintenant de ce qui l'a été : un service est le sujet d'un événement (application
-// « namespace/nom » ou nœud). Pourquoi : un service rétabli affiché en rouge fait croire à une panne en cours.
+// Ce qui est en panne maintenant, par service ; un service est le sujet d'un événement (application
+// « namespace/nom » ou nœud). Pourquoi : un service rétabli affiché ici ferait croire à une panne en cours.
 export function serviceCriticality(events: PlatformEventRecord[]): Criticality {
   const alerts = openAlerts(events);
-  const openIds = new Set(alerts.map((alert) => alert.id));
   const open = new Map<string, OpenService>();
   const totals: Criticality["totals"] = { critical: 0, warning: 0 };
   for (const alert of alerts) {
@@ -56,33 +43,12 @@ export function serviceCriticality(events: PlatformEventRecord[]): Criticality {
         open: 1,
         severity,
         since: alert.time,
-        past: 0,
       });
       continue;
     }
     row.open += 1;
     row.severity = severity === "critical" ? severity : row.severity;
     row.since = alert.time < row.since ? alert.time : row.since;
-  }
-
-  const past = new Map<string, PastService>();
-  let pastEvents = 0;
-  for (const event of events) {
-    if (!isAlert(event.severity) || openIds.has(event.id)) {
-      continue;
-    }
-    pastEvents += 1;
-    const current = open.get(event.subject);
-    if (current) {
-      current.past += 1;
-      continue;
-    }
-    const row = past.get(event.subject);
-    past.set(event.subject, {
-      service: event.subject,
-      past: (row?.past ?? 0) + 1,
-      last: row && row.last > event.time ? row.last : event.time,
-    });
   }
 
   return {
@@ -92,16 +58,6 @@ export function serviceCriticality(events: PlatformEventRecord[]): Criticality {
         b.open - a.open ||
         a.service.localeCompare(b.service),
     ),
-    past: [...past.values()].sort(
-      (a, b) =>
-        b.last.getTime() - a.last.getTime() ||
-        a.service.localeCompare(b.service),
-    ),
     totals,
-    pastEvents,
-    from:
-      events.length > 0
-        ? new Date(Math.min(...events.map((event) => event.time.getTime())))
-        : null,
   };
 }

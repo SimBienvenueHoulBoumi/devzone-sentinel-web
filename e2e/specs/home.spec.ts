@@ -60,24 +60,18 @@ test("errors table lists the failing application", async ({ page }) => {
   await expect(page).toHaveURL(/\/applications$/);
 });
 
-test("criticality by service keeps the open alert apart from the past incidents", async ({
-  page,
-}) => {
+test("criticality by service shows the open alerts only", async ({ page }) => {
   const panel = page.getByRole("region", { name: t("criticality.title") });
   const totals = panel.getByRole("list", { name: t("criticality.totals") });
   await expect(totals.getByRole("listitem")).toHaveText([
     new RegExp(`${t("tone.critical")}\\s*1`),
     new RegExp(`${t("tone.warning")}\\s*0`),
   ]);
-  const past = panel
-    .getByRole("table", { name: t("criticality.past") })
-    .getByRole("row");
-  await expect(past).toHaveCount(2);
-  await expect(past.nth(1)).toContainText("docker-desktop");
   const open = panel
     .getByRole("table", { name: t("criticality.title") })
     .getByRole("row");
   await expect(open).toHaveCount(2);
+  await expect(panel).not.toContainText("docker-desktop");
   await expect(open.nth(1)).toContainText(
     t("criticality.openCount", { count: 1 }),
   );
