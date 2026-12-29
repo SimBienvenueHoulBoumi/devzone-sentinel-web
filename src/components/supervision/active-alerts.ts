@@ -19,8 +19,7 @@ function byTime(a: PlatformEventRecord, b: PlatformEventRecord): number {
   return a.time.getTime() - b.time.getTime() || Number(a.id) - Number(b.id);
 }
 
-// Alertes ouvertes au sens strict : un début sans sa fin. Un événement ponctuel (réparation échouée, mémoire
-// épuisée) n'a pas de fin : il appartient au passé et n'ouvre jamais d'alerte.
+// Alertes ouvertes d'un service : un début sans sa fin. Un événement de cluster ne porte pas sur un service.
 export function openAlerts(
   events: PlatformEventRecord[],
 ): PlatformEventRecord[] {
@@ -29,36 +28,41 @@ export function openAlerts(
   );
 }
 
-// Alertes encore ouvertes de l'accueil : on lit toutes les fins (souvent « info », donc masquées
-// par un simple filtre de gravité), puis on ne garde que le dernier début non résolu de chaque paire.
-// Les autres événements non-info (réparations échouées…) passent tels quels.
+// Problèmes encore présents, pour l'accueil : on lit toutes les fins (souvent « info », donc masquées par un simple
+// filtre de gravité), puis on garde le dernier début non résolu de chaque paire. Un cluster n'a pas de fin dédiée :
+// son dernier événement fait foi (injoignable, puis de nouveau connecté).
+// Les autres événements ponctuels (mémoire épuisée, éviction, réparation échouée) restent dans l'activité. Pourquoi :
+// sans fin, ils s'afficheraient encore une fois le problème réglé ; s'il dure, l'alerte du service est ouverte.
 export function activeAlerts(
   events: PlatformEventRecord[],
   limit: number,
 ): PlatformEventRecord[] {
   const active = new Map<string, PlatformEventRecord>();
-  const others: PlatformEventRecord[] = [];
 
   for (const event of [...events].sort(byTime)) {
-    const pair = PAIRS.find(
-      ([start, end]) => event.kind === start || event.kind === end,
-    );
-    if (pair) {
-      const [start, end] = pair;
-      const key = alertKey(start, event.subject);
-      if (event.kind === start) {
-        active.set(key, event);
-      } else if (event.kind === end) {
+    if (event.kind === "cluster") {
+      const key = alertKey(event.kind, event.subject);
+      if (event.severity === "info") {
         active.delete(key);
+      } else {
+        active.set(key, event);
       }
       continue;
     }
-    if (event.severity !== "info") {
-      others.push(event);
+    const pair = PAIRS.find(
+      ([start, end]) => event.kind === start || event.kind === end,
+    );
+    if (!pair) {
+      continue;
+    }
+    const [start, end] = pair;
+    const key = alertKey(start, event.subject);
+    if (event.kind === end) {
+      active.delete(key);
+    } else {
+      active.set(key, event);
     }
   }
 
-  return [...active.values(), ...others]
-    .sort((a, b) => byTime(b, a))
-    .slice(0, limit);
+  return [...active.values()].sort((a, b) => byTime(b, a)).slice(0, limit);
 }
