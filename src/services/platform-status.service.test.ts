@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppState } from "@/models";
 import { ApiError, ForbiddenError } from "@/services/http";
 import { createServerApiClient } from "@/services/http/server";
+import { computePlatformStatus } from "@/models/platform-level";
 import {
-  computePlatformStatus,
   getPlatformStatus,
   UNKNOWN_PLATFORM_STATUS,
 } from "./platform-status.service";

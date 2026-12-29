@@ -18,7 +18,7 @@ describe("Stat", () => {
   it("adds the extra text as sr-only without showing it", () => {
     render(
       <Stat
-        label={t("home.health")}
+        label={t("home.healthyLabel")}
         value="3/5"
         srDescription={t("home.healthyApps")}
       />,

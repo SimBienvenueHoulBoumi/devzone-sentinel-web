@@ -1,10 +1,12 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlatformEventRecord, SupervisedApp } from "@/models";
+import { memoryStorage } from "@/hooks/memory-storage.testing";
 import { getAccess } from "@/services/access.service";
 import { getApps } from "@/services/apps.service";
 import { getEvents, openEventStream } from "@/services/events.service";
 import { getLinkGroups } from "@/services/links.service";
+import { getMetrics } from "@/services/metrics.service";
 import { getPlatformStatus } from "@/services/platform-status.service";
 import HomePage from "./page";
 import { t } from "@/i18n/testing";
@@ -29,6 +31,9 @@ vi.mock("@/services/platform-status.service", async (importOriginal) => ({
 }));
 vi.mock("@/services/apps.service", () => ({
   getApps: vi.fn(),
+}));
+vi.mock("@/services/metrics.service", () => ({
+  getMetrics: vi.fn(),
 }));
 vi.mock("@/services/events.service", () => ({
   getEvents: vi.fn(),
@@ -89,10 +94,21 @@ describe("HomePage", () => {
     vi.mocked(getEvents).mockReset();
     vi.mocked(openEventStream).mockReset();
     vi.mocked(openEventStream).mockReturnValue(() => undefined);
+    vi.stubGlobal("localStorage", memoryStorage());
+    vi.mocked(getMetrics).mockReset();
+    vi.mocked(getMetrics).mockResolvedValue({
+      metric: "memory",
+      unit: "percent",
+      series: [
+        { labels: { scope: "node", name: "n1" }, points: [[1, 41]] },
+        { labels: { scope: "node", name: "n2" }, points: [[1, 57.6]] },
+      ],
+    } as unknown as Awaited<ReturnType<typeof getMetrics>>);
   });
 
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
   });
 
   it("shows the service shortcuts and hides the superadmin blocks for the portal only", async () => {
@@ -115,17 +131,16 @@ describe("HomePage", () => {
     expect(screen.getByRole("link", { name: /Grafana/ })).toBeDefined();
     expect(
       screen
-        .getByRole("link", { name: t("home.allServices") })
+        .getByRole("link", { name: t("home.allServices", { count: 1 }) })
         .getAttribute("href"),
     ).toBe("/services");
-    expect(screen.queryByText(t("home.latestAlerts"))).toBeNull();
-    expect(screen.queryByText(t("apps.failingTitle"))).toBeNull();
-    expect(screen.queryByText(t("home.health"))).toBeNull();
+    expect(screen.queryByText(t("home.toHandle"))).toBeNull();
+    expect(screen.queryByText(t("home.healthyLabel"))).toBeNull();
     expect(getApps).not.toHaveBeenCalled();
     expect(getEvents).not.toHaveBeenCalled();
   });
 
-  it("shows the counters, the alerts and the errors to the superadmin", async () => {
+  it("shows four figures and one line per problem to the superadmin", async () => {
     vi.mocked(getAccess).mockResolvedValue({
       canPortal: true,
       canSupervise: true,
@@ -141,43 +156,88 @@ describe("HomePage", () => {
 
     render(await HomePage({ params: Promise.resolve({ locale: "fr" }) }));
 
+    // La même panne vient de la liste et du flux : une seule ligne, avec le message le plus parlant.
+    expect(await screen.findByText(ALERT.message)).toBeDefined();
+    expect(screen.queryByText("crashloop")).toBeNull();
     expect(
-      screen.getByText(
-        t("platform.counts", {
-          label: t("platform.critical"),
-          unhealthy: 1,
-          total: 2,
-        }),
-      ),
-    ).toBeDefined();
-    expect(
-      await screen.findByText("Deployment failing: CrashLoopBackOff"),
-    ).toBeDefined();
-    const table = await screen.findByRole("table", {
-      name: t("apps.failingTitle"),
+      screen.getByRole("link", { name: "data/base" }).getAttribute("href"),
+    ).toBe("/applications/data/base");
+    const figures = screen.getByRole("region", {
+      name: t("home.platformState"),
     });
-    expect(within(table).getByText("base")).toBeDefined();
-    // Compteurs : une application saine sur deux, une en erreur (valeur critique).
-    const health = screen.getByText(t("home.health"), {
-      selector: "p",
-    }).parentElement;
-    expect(health?.textContent).toContain("1/2");
-    expect(health?.textContent).toContain(t("home.healthyApps"));
-    const errors = screen.getByText(t("apps.failingTitle"), {
-      selector: "p",
-    }).parentElement;
-    expect(errors?.textContent).toBe(`${t("apps.failingTitle")}1`);
-    expect(within(errors as HTMLElement).getByText("1").className).toContain(
-      "text-critical",
+    // Une application en défaut : la liste rafraîchie l'emporte sur l'état lu au chargement (critique).
+    expect(within(figures).getByText(t("home.state.warning"))).toBeDefined();
+    expect(within(figures).getByText("1/2")).toBeDefined();
+    // Mémoire : le nœud le plus chargé, pas la moyenne.
+    expect(await within(figures).findByText(/58/)).toBeDefined();
+    expect(
+      within(figures)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(["/sante", "/applications", "/activite", "/ressources"]);
+  });
+
+  it("shows three problems at most, then leads to the others", async () => {
+    vi.mocked(getAccess).mockResolvedValue({
+      canPortal: true,
+      canSupervise: true,
+    });
+    vi.mocked(getLinkGroups).mockResolvedValue(GROUPS);
+    vi.mocked(getPlatformStatus).mockResolvedValue({
+      level: "critical",
+      unhealthyCount: 5,
+      total: 5,
+    });
+    vi.mocked(getApps).mockResolvedValue(
+      [1, 2, 3, 4, 5].map((n) => ({ ...APPS[1]!, name: `base-${n}` })),
     );
+    vi.mocked(getEvents).mockResolvedValue([]);
+
+    render(await HomePage({ params: Promise.resolve({ locale: "fr" }) }));
+
+    const all = await screen.findByRole("link", {
+      name: t("home.allProblems", { count: 5 }),
+    });
+    expect(all.getAttribute("href")).toBe("/sante");
+    expect(screen.getAllByRole("link", { name: /^data\/base-/ })).toHaveLength(
+      3,
+    );
+  });
+
+  it("shows four services at most, the last opened first, never a refused one", async () => {
+    vi.mocked(getAccess).mockResolvedValue({
+      canPortal: true,
+      canSupervise: false,
+    });
+    const link = GROUPS[0]!.links[0]!;
+    vi.mocked(getLinkGroups).mockResolvedValue([
+      {
+        name: "Outils",
+        links: ["A", "B", "C", "D", "E", "F"].map((name) => ({
+          ...link,
+          name,
+          allowed: name !== "B",
+        })),
+      },
+    ]);
+    vi.mocked(getPlatformStatus).mockResolvedValue({
+      level: "unknown",
+      unhealthyCount: 0,
+      total: 0,
+    });
+    window.localStorage.setItem(
+      "devzone.services.recent",
+      JSON.stringify(["F", "B"]),
+    );
+
+    render(await HomePage({ params: Promise.resolve({ locale: "fr" }) }));
+
     expect(
-      screen.getByRole("link", { name: t("home.seeAll") }).getAttribute("href"),
-    ).toBe("/activite");
+      screen.getAllByRole("article").map((card) => card.textContent?.[0]),
+    ).toEqual(["F", "A", "C", "D"]);
     expect(
-      screen
-        .getByRole("link", { name: t("home.allApps") })
-        .getAttribute("href"),
-    ).toBe("/applications");
+      screen.getByRole("link", { name: t("home.allServices", { count: 6 }) }),
+    ).toBeDefined();
   });
 
   it("hides on the home page an alert already recovered", async () => {
@@ -217,7 +277,7 @@ describe("HomePage", () => {
     expect(screen.queryByText(ALERT.message)).toBeNull();
   });
 
-  it("shows the empty states of the alerts and the anomalies", async () => {
+  it("says in one sentence that nothing is to handle", async () => {
     vi.mocked(getAccess).mockResolvedValue({
       canPortal: true,
       canSupervise: true,
@@ -233,17 +293,8 @@ describe("HomePage", () => {
 
     render(await HomePage({ params: Promise.resolve({ locale: "fr" }) }));
 
-    expect(await screen.findByText(t("home.noAlert"))).toBeDefined();
-    expect(screen.getByText(t("home.noAlertText"))).toBeDefined();
-    expect(await screen.findByText(t("home.noError"))).toBeDefined();
-    // Aucune erreur : le compteur reste à zéro, sans mise en critique.
-    const errors = screen.getByText(t("apps.failingTitle"), {
-      selector: "p",
-    }).parentElement;
-    expect(errors?.textContent).toBe(`${t("apps.failingTitle")}0`);
-    expect(
-      within(errors as HTMLElement).getByText("0").className,
-    ).not.toContain("text-critical");
+    expect(await screen.findByText(t("home.nothing"))).toBeDefined();
+    expect(screen.queryByRole("table")).toBeNull();
   });
 
   it("shows access denied without the portal right", async () => {

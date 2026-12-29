@@ -5,7 +5,3 @@ export {
   BaseServicesPanel,
   type BaseServicesPanelProps,
 } from "./BaseServicesPanel";
-export {
-  PlatformHeadline,
-  type PlatformHeadlineProps,
-} from "./PlatformHeadline";

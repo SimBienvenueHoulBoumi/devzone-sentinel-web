@@ -72,4 +72,5 @@ export {
   type DeclaredMemoryRow,
   type DeclaredMemorySummary,
 } from "./declared-memory";
+export { attentionItems, type AttentionItem } from "./attention";
 export { saturationKey } from "./saturation-trigger";
