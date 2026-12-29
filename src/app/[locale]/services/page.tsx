@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { AccessDenied } from "@/components/common";
-import { BaseServicesPanel, LinkGroup } from "@/components/portal";
+import { BaseServicesPanel } from "@/components/portal";
+import { ServiceGroup } from "./ServiceGroup";
 import { Alert, EmptyState } from "@/components/ui";
 import type { BaseService } from "@/models";
 import {
@@ -95,7 +96,11 @@ export default async function ServicesPage({
         )
       ) : (
         visible.map((group) => (
-          <LinkGroup key={group.name} name={group.name} links={group.links} />
+          <ServiceGroup
+            key={group.name}
+            name={group.name}
+            links={group.links}
+          />
         ))
       )}
       {/* Après les liens : la plupart des modules du socle n'ont pas d'interface à ouvrir. */}

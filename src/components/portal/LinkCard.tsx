@@ -8,12 +8,14 @@ import { ServiceSymbol } from "./ServiceSymbol";
 // Props de la carte : un lien de service, affichage seulement.
 export interface LinkCardProps {
   link: Link;
+  // Appelé quand l'utilisateur ouvre le service.
+  onOpen?: (name: string) => void;
 }
 
 // Carte d'un service : le lien ouvre l'URL dans un nouvel onglet ; le nom accessible l'annonce.
 // Un service que l'utilisateur ne peut pas ouvrir reste visible, sans lien : il sait qu'il existe et quoi demander.
 // Pourquoi le texte masqué : un lecteur d'écran doit savoir que le lien ouvre un autre onglet.
-export function LinkCard({ link }: LinkCardProps) {
+export function LinkCard({ link, onOpen }: LinkCardProps) {
   const { t } = useI18n();
   if (link.allowed === false) {
     return (
@@ -43,6 +45,7 @@ export function LinkCard({ link }: LinkCardProps) {
             href={link.url}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => onOpen?.(link.name)}
             className="focus-visible:outline-signal rounded-sm after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             {link.name}

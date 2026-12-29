@@ -46,3 +46,4 @@ export {
   useRepairs,
   type RepairsController,
 } from "./use-repairs";
+export { rememberService, useRecentFirst } from "./use-recent-services";

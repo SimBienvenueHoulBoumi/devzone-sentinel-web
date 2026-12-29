@@ -37,7 +37,7 @@ test.describe("portal role", () => {
       page.getByRole("region", { name: t("home.platformState") }),
     ).toHaveCount(0);
     await expect(
-      page.getByRole("region", { name: t("home.latestAlerts") }),
+      page.getByRole("region", { name: t("home.toHandle") }),
     ).toHaveCount(0);
   });
 
