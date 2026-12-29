@@ -299,7 +299,7 @@ export const fr = {
     health: "Santé",
     healthyApps: "applications en bon état",
     errors: "Erreurs",
-    latestAlerts: "Dernières alertes",
+    latestAlerts: "Alertes en cours",
     seeAll: "Tout voir",
     noAlert: "Aucune alerte",
     noAlertText: "Les sondes signalent ici tout problème détecté.",
