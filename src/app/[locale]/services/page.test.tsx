@@ -74,7 +74,7 @@ describe("ServicesPage", () => {
     vi.mocked(getBaseServices).mockReset().mockResolvedValue([]);
   });
 
-  it("lists the base services of connected clusters before the links", async () => {
+  it("lists the base services of connected clusters after the links", async () => {
     vi.mocked(getLinkGroups).mockResolvedValue(groups);
     vi.mocked(getBaseServices).mockResolvedValue([
       {
@@ -105,7 +105,14 @@ describe("ServicesPage", () => {
     const panel = screen.getByRole("heading", {
       name: t("services.base.title"),
     });
-    expect(panel).toBeDefined();
+    // The services a member can open come first: most base modules have no interface.
+    const headings = screen
+      .getAllByRole("heading", { level: 2 })
+      .map((heading) => heading.textContent);
+    expect(headings.indexOf("Outils")).toBeGreaterThanOrEqual(0);
+    expect(headings.indexOf("Outils")).toBeLessThan(
+      headings.indexOf(panel.textContent),
+    );
     // The public address wins over the internal one and opens in a new tab.
     const link = screen.getByRole("link", {
       name: `https://harbor.example.org/ ${t("common.newTab")}`,
