@@ -14,17 +14,22 @@ export {
   type ClusterBaseViewProps,
 } from "./ClusterBaseSection";
 export {
+  MODULE_PROGRESS_VIEW,
   anyBaseRunning,
   baseBudget,
   baseStage,
   canSelect,
+  formatMemory,
   moduleProgress,
 } from "./base-plan";
+export { UninstallDialog, type UninstallDialogProps } from "./UninstallDialog";
 export {
-  AvailableServices,
-  type AvailableServicesProps,
-} from "./AvailableServices";
-export { currentOptions } from "./service-offer";
+  currentOptions,
+  installRequest,
+  offeredService,
+  serviceOffers,
+  type ServiceOffer,
+} from "./service-offer";
 export { ClustersSection, type ClustersSectionProps } from "./ClustersSection";
 export {
   UpdatesSection,

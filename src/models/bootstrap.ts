@@ -26,6 +26,12 @@ export interface BaseModuleStatus {
   asleep?: boolean;
   // Vrai si le module peut être mis en veille ; absent d'un agent plus ancien.
   canSleep?: boolean;
+  // Module en cours de retrait, ou dont les données s'effacent.
+  removing?: boolean;
+  // Vrai si ses données peuvent être effacées avec lui ; absent d'un agent plus ancien.
+  erasable?: boolean;
+  // Vrai si l'agent ne peut pas remettre seul ses réglages en état ; message dit pourquoi.
+  attention?: boolean;
 }
 
 // Synchronisation rapportée par l'agent pour un module déjà installé hors devzone (sans Application Argo CD).
@@ -41,13 +47,16 @@ export function isOperational(status: BaseModuleStatus): boolean {
 
 // Avancement d'un module tel que la console le montre.
 export type ModuleProgress =
-  "waiting" | "syncing" | "healthy" | "degraded" | "asleep";
+  "waiting" | "syncing" | "healthy" | "degraded" | "asleep" | "removing";
 
 // Traduit la synchronisation et la santé Argo CD d'un module en avancement.
 // Pourquoi « waiting » sans statut : l'Application n'existe pas encore, Argo CD n'a rien à rapporter.
 export function moduleProgress(
   status: BaseModuleStatus | undefined,
 ): ModuleProgress {
+  if (status?.removing) {
+    return "removing";
+  }
   // Pourquoi d'abord : Argo CD tient pour sain un service arrêté volontairement.
   if (status?.asleep) {
     return "asleep";
@@ -108,14 +117,19 @@ export interface BootstrapRequestInfo {
   error?: BootstrapRefusal;
 }
 
+// Refus possibles de l'agent au retrait d'un module.
+export type RemovalRefusal = BootstrapRefusal | "not_erasable";
+
 // Dernier retrait de module demandé et réponse de l'agent (mêmes refus que le bootstrap).
 export interface RemovalRequestInfo {
   module: string;
+  // Absent d'une plateforme antérieure à ce choix.
+  eraseData?: boolean;
   actor: string;
   requestedAt: string;
   answered: boolean;
   accepted: boolean;
-  error?: BootstrapRefusal;
+  error?: RemovalRefusal;
 }
 
 // Refus possibles de l'agent à une mise en veille ou un réveil.

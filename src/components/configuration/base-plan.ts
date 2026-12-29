@@ -176,6 +176,7 @@ export const MODULE_PROGRESS_VIEW: Record<
   healthy: { level: "ok", key: "base.progress.healthy" },
   degraded: { level: "critical", key: "base.progress.degraded" },
   asleep: { level: "unknown", key: "base.progress.asleep" },
+  removing: { level: "info", key: "base.progress.removing" },
 };
 
 // Étape du socle sur le cluster : accord absent, prêt à installer, installation en cours, terminé ou échoué.
@@ -199,11 +200,13 @@ export function baseStage(base: ClusterBase | null | undefined): BaseStage {
   }
 }
 
-// Vrai tant qu'une installation est en cours sur l'un des clusters : la liste se rafraîchit alors plus souvent.
+// Vrai tant qu'une installation ou un retrait est en cours sur l'un des clusters : la liste se rafraîchit alors plus souvent.
 export function anyBaseRunning(
   clusters: { base?: ClusterBase | null }[] | undefined,
 ): boolean {
   return (clusters ?? []).some(
-    (cluster) => baseStage(cluster.base) === "running",
+    (cluster) =>
+      baseStage(cluster.base) === "running" ||
+      (cluster.base?.modules ?? []).some((entry) => entry.removing),
   );
 }

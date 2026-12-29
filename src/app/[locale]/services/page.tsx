@@ -2,7 +2,9 @@ import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { AccessDenied } from "@/components/common";
 import { BaseServicesPanel } from "@/components/portal";
+import { offeredService } from "@/components/configuration";
 import { ServiceGroup } from "./ServiceGroup";
+import { ServicesManager } from "./ServicesManager";
 import { Alert, EmptyState } from "@/components/ui";
 import type { BaseService } from "@/models";
 import {
@@ -10,6 +12,7 @@ import {
   getBaseServices,
   withoutLinkedServices,
 } from "@/services/base-services.service";
+import { getAccess } from "@/services/access.service";
 import { ForbiddenError } from "@/services/http";
 import {
   filterGroups,
@@ -37,6 +40,13 @@ export default async function ServicesPage({
     unstable_rethrow(error);
     return [] as BaseService[];
   });
+  // Sans lecture possible des droits, la page reste celle d'un membre : elle ouvre les services, rien de plus.
+  const manageRequest = getAccess()
+    .then((access) => access.canSupervise)
+    .catch((error: unknown) => {
+      unstable_rethrow(error);
+      return false;
+    });
   let groups: GroupedLinks[];
   try {
     groups = await getLinkGroups();
@@ -66,6 +76,12 @@ export default async function ServicesPage({
     q,
   );
 
+  const manage = await manageRequest;
+  // L'administrateur voit déjà ces services, avec leurs actions, dans les blocs du dessus.
+  const technical = manage
+    ? baseServices.filter(({ module }) => !offeredService(module))
+    : baseServices;
+
   return (
     <section className="flex flex-col gap-6">
       <div>
@@ -74,7 +90,12 @@ export default async function ServicesPage({
         </h1>
         <p className="text-muted mt-1 text-sm">{t("services.subtitle")}</p>
       </div>
-      {visible.length === 0 && baseServices.length === 0 ? (
+      {manage ? (
+        <ServicesManager
+          links={groups.flatMap((group) => group.links)}
+          query={q}
+        />
+      ) : visible.length === 0 && baseServices.length === 0 ? (
         q ? (
           <EmptyState
             title={t("services.noMatch")}
@@ -104,9 +125,7 @@ export default async function ServicesPage({
         ))
       )}
       {/* Après les liens : la plupart des modules du socle n'ont pas d'interface à ouvrir. */}
-      {baseServices.length > 0 ? (
-        <BaseServicesPanel services={baseServices} />
-      ) : null}
+      {technical.length > 0 ? <BaseServicesPanel services={technical} /> : null}
     </section>
   );
 }

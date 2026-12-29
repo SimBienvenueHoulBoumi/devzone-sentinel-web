@@ -74,3 +74,17 @@ test("every base module of connected clusters shows its state and address", asyn
   await expect(base).toContainText(t("base.progress.healthy"));
   await expect(base).toContainText(t("base.progress.syncing"));
 });
+
+test("a member sees no way to install or uninstall", async ({ page, mock }) => {
+  await mock.setBase({
+    allowed: true,
+    phase: "done",
+    modules: [{ name: "nexus", sync: "Synced", health: "Healthy" }],
+  });
+  await page.goto("/services");
+  await expect(page.getByRole("region", { name: "Plateforme" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
+  await expect(
+    page.getByRole("region", { name: t("offers.title") }),
+  ).toHaveCount(0);
+});

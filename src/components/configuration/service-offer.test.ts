@@ -43,7 +43,7 @@ describe("serviceOffers", () => {
         aboutKey: "offers.about.gitlab",
         added: ["cloudnative-pg"],
         memoryBytes: 7 * GIB,
-        fits: true,
+        missingBytes: 0,
       },
     ]);
   });
@@ -61,12 +61,12 @@ describe("serviceOffers", () => {
     const installed = base({ name: "traefik" }, { name: "nexus" });
 
     // Argo CD 1 + traefik 1 + nexus 3 + gitlab 6 + base de données 1 = 12 Gio.
-    expect(serviceOffers(BOOTSTRAP, installed, profile(11))[0]?.fits).toBe(
-      false,
-    );
-    expect(serviceOffers(BOOTSTRAP, installed, profile(12))[0]?.fits).toBe(
-      true,
-    );
+    expect(
+      serviceOffers(BOOTSTRAP, installed, profile(11))[0]?.missingBytes,
+    ).toBe(GIB);
+    expect(
+      serviceOffers(BOOTSTRAP, installed, profile(12))[0]?.missingBytes,
+    ).toBe(0);
   });
 });
 

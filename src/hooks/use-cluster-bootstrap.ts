@@ -33,7 +33,7 @@ export interface ClusterBootstrapController {
   // Module whose removal is being sent or awaits the agent's answer.
   removing: string | null;
   removeError: MessageKey | null;
-  remove: (module: string) => void;
+  remove: (module: string, eraseData?: boolean) => void;
   // Module going to sleep or waking up, until the agent answers.
   switching: string | null;
   standbyError: MessageKey | null;
@@ -178,12 +178,12 @@ export function useClusterBootstrap(
   );
 
   const remove = useCallback(
-    (module: string) => {
+    (module: string, eraseData = false) => {
       if (clusterId === null || busy) {
         return;
       }
       update(key, { removing: module, removalSent: false, removeError: null });
-      requestModuleRemoval(clusterId, module)
+      requestModuleRemoval(clusterId, module, eraseData)
         .then((request) => {
           deadline.current = request.expiresAt.getTime();
           update(key, { removalSent: true });

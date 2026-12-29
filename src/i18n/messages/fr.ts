@@ -237,6 +237,7 @@ export const fr = {
       healthy: "Opérationnel",
       degraded: "En échec",
       asleep: "En veille",
+      removing: "Désinstallation",
     },
     waiting: "Demande envoyée à l'agent. En attente de sa réponse…",
     notLaunched: "Socle non lancé",
@@ -251,7 +252,7 @@ export const fr = {
     removeLabel: "Retirer {module}",
     removeConfirmTitle: "Retirer {module} ?",
     removeConfirmText:
-      "Argo CD supprime {module} et toutes ses ressources du cluster, données comprises. Vous pourrez le réinstaller depuis ce socle.",
+      "{module} et ses ressources sont retirés du cluster. Ses données restent, et vous les retrouvez en le réinstallant ; pour les effacer, passez par la page Services.",
     removing: "Retrait de {module} envoyé à l'agent. En attente de sa réponse…",
     notRemoved: "Module non retiré",
     removalRefused: "Retrait refusé par l'agent",
@@ -260,6 +261,9 @@ export const fr = {
       invalidModule: "Ce module ne fait pas partie du catalogue.",
       notInstalled: "Ce module n'est plus installé sur le cluster.",
       failed: "Le module n'a pas pu être retiré. Réessayez plus tard.",
+      removing: "Ce module est déjà en cours de désinstallation.",
+      notErasable:
+        "Les données de ce service ne peuvent pas être effacées d'ici : son espace contient autre chose, ou l'agent doit être mis à jour.",
     },
     sleep: "Mettre en veille",
     sleepLabel: "Mettre {module} en veille",
@@ -568,9 +572,13 @@ export const fr = {
     },
   },
   services: {
+    installed: "Installés",
+    attention: "À vérifier",
     title: "Services",
     subtitle: "Les outils de la plateforme, déjà connectés à votre session.",
     denied: "Accès non accordé : demandez-le à un administrateur.",
+    renew: "Accès accordé depuis ? Actualiser mes droits",
+    renewLabel: "Actualiser mes droits pour {service}",
     unavailable: "Services indisponibles",
     unavailableText:
       "Les services sont indisponibles pour le moment. Réessayez plus tard.",
@@ -632,11 +640,25 @@ export const fr = {
       "L'état des applications ne peut pas être lu pour le moment. Réessayez plus tard.",
     loading: "Chargement des applications",
   },
+  uninstall: {
+    action: "Désinstaller",
+    label: "Désinstaller {service}",
+    title: "Désinstaller {service} ?",
+    question:
+      "Le service s'arrête et libère sa mémoire. Que faire de ses données ?",
+    keep: "Garder les données",
+    keepText: "Vous les retrouvez en réinstallant le service.",
+    erase: "Tout effacer",
+    eraseText:
+      "Dépôts, fichiers, comptes et réglages du service sont perdus, sans retour possible.",
+    eraseUnavailable:
+      "Impossible pour l'instant : l'agent du cluster doit d'abord être mis à jour.",
+    typeName: "Pour confirmer, tapez {service}",
+    confirmErase: "Effacer définitivement",
+    running: "Le service s'arrête. Sa carte disparaît dès que c'est fini.",
+  },
   offers: {
     title: "Services disponibles",
-    intro:
-      "Installez un service en un clic : devzone s'occupe de l'adresse, des certificats et de la connexion unique.",
-    names: "Services à installer",
     service: {
       gitlab: "GitLab",
       nexus: "Nexus",
@@ -651,7 +673,9 @@ export const fr = {
     installLabel: "Installer {service}",
     memory: "Mémoire : {memory}",
     adds: "Installe aussi : {modules}",
-    doesNotFit: "Mémoire insuffisante sur le cluster pour ce service.",
+    missing: "Il manque {memory} de mémoire sur le cluster.",
+    retry: "Réessayer",
+    retryLabel: "Réessayer d'installer {service}",
     allInstalled: "Tous les services proposés sont installés.",
     running: "Installation en cours",
     runningText:
