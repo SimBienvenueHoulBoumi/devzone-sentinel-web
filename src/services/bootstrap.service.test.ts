@@ -5,6 +5,7 @@ import {
   getClusterBootstrap,
   requestClusterBootstrap,
   requestModuleRemoval,
+  requestModuleStandby,
 } from "./bootstrap.service";
 
 function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
@@ -82,5 +83,22 @@ describe("bootstrap.service", () => {
       "/api/clusters/a%2Fb/bootstrap/modules/cert-manager",
     );
     expect(request.instructionId).toBe("r1");
+  });
+
+  it.each([true, false])("asks for a standby (asleep: %s)", async (asleep) => {
+    const api = fakeApi({
+      put: vi.fn().mockResolvedValue({
+        instructionId: "s1",
+        expiresAt: "2026-12-20T12:01:00Z",
+      }),
+    });
+
+    const request = await requestModuleStandby("a/b", "gitlab", asleep, api);
+
+    expect(api.put).toHaveBeenCalledWith(
+      "/api/clusters/a%2Fb/bootstrap/modules/gitlab/standby",
+      { asleep },
+    );
+    expect(request.instructionId).toBe("s1");
   });
 });

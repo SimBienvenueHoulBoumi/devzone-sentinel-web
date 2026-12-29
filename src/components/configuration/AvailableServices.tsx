@@ -54,8 +54,9 @@ export function AvailableServices({
   const [chosen, setChosen] = useState<ServiceOffer | null>(null);
   const running = busy || baseStage(base) === "running";
   const offers = serviceOffers(bootstrap, base, profile);
+  // Un service en veille n'est pas en cours d'installation.
   const pending = base.modules.filter(
-    (entry) => moduleProgress(entry) !== "healthy",
+    (entry) => !["healthy", "asleep"].includes(moduleProgress(entry)),
   );
 
   const chosenName = chosen ? t(chosen.nameKey) : "";

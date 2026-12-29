@@ -49,11 +49,14 @@ interface BaseState {
     health?: string;
     message?: string;
     url?: string;
+    asleep?: boolean;
+    canSleep?: boolean;
   }[];
 }
 let base: BaseState = { allowed: false, modules: [] };
 let bootstrapRequest: Record<string, unknown> | null = null;
 let removalRequest: Record<string, unknown> | null = null;
+let standbyRequest: Record<string, unknown> | null = null;
 // Membres de la plateforme, modifiés par les écritures de la page Membres.
 let memberList = data.members();
 // Versions (GET/POST /api/updates) : en service, et disponibles une fois déposées par le test (/__mock/release).
@@ -177,6 +180,7 @@ async function control(
     base = { allowed: false, modules: [] };
     bootstrapRequest = null;
     removalRequest = null;
+    standbyRequest = null;
     memberList = data.members();
     running = { ...RUNNING };
     release = {};
@@ -471,6 +475,37 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       expiresAt: new Date(data.NOW() + 60_000).toISOString(),
     });
   }
+  const moduleStandby = path.match(
+    /^\/api\/clusters\/([^/]+)\/bootstrap\/modules\/([^/]+)\/standby$/,
+  );
+  if (moduleStandby && method === "PUT") {
+    if (!groups.includes("superadmin")) {
+      return send(res, 403, { error: "forbidden" });
+    }
+    const name = decodeURIComponent(moduleStandby[2]);
+    const { asleep } = body as { asleep: boolean };
+    if (!base.modules.some((m) => m.name === name && m.canSleep)) {
+      return send(res, 409, { error: "standby_unsupported" });
+    }
+    standbyRequest = {
+      module: name,
+      asleep,
+      actor: "e2e",
+      requestedAt: new Date(data.NOW()).toISOString(),
+      answered: true,
+      accepted: true,
+    };
+    base = {
+      ...base,
+      modules: base.modules.map((m) =>
+        m.name === name ? { ...m, asleep } : m,
+      ),
+    };
+    return send(res, 202, {
+      instructionId: "0123456789abcdef0123456789abcdef",
+      expiresAt: new Date(data.NOW() + 60_000).toISOString(),
+    });
+  }
   // Membres : mêmes règles que l'API (rôles connus, au moins un, pas d'auto-verrouillage pour m1).
   if (path === "/api/members") {
     if (!groups.includes("superadmin")) {
@@ -550,6 +585,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
         ...data.bootstrapCatalog(),
         request: bootstrapRequest,
         removal: removalRequest,
+        standby: standbyRequest,
       });
     }
     if (!groups.includes("superadmin")) {

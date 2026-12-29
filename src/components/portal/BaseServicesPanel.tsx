@@ -38,7 +38,11 @@ export function BaseServicesPanel({ services }: BaseServicesPanelProps) {
                   <p className="text-muted mt-1 text-sm">{t(description)}</p>
                 ) : null}
                 <p className="mt-2 text-sm">
-                  {service.url ? (
+                  {service.progress === "asleep" ? (
+                    <span className="text-muted">
+                      {t("services.base.asleep")}
+                    </span>
+                  ) : service.url ? (
                     <a
                       href={service.url}
                       target="_blank"

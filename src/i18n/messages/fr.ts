@@ -237,6 +237,7 @@ export const fr = {
       syncing: "En cours",
       healthy: "Opérationnel",
       degraded: "En échec",
+      asleep: "En veille",
     },
     waiting: "Demande envoyée à l'agent. En attente de sa réponse…",
     notLaunched: "Socle non lancé",
@@ -260,6 +261,27 @@ export const fr = {
       invalidModule: "Ce module ne fait pas partie du catalogue.",
       notInstalled: "Ce module n'est plus installé sur le cluster.",
       failed: "Le module n'a pas pu être retiré. Réessayez plus tard.",
+    },
+    sleep: "Mettre en veille",
+    sleepLabel: "Mettre {module} en veille",
+    wake: "Réveiller",
+    wakeLabel: "Réveiller {module}",
+    sleepConfirmTitle: "Mettre {module} en veille ?",
+    sleepConfirmText:
+      "{module} s'arrête et libère sa mémoire. Personne ne peut l'utiliser tant qu'il n'est pas réveillé. Ses données restent.",
+    switching: "Demande pour {module} envoyée à l'agent…",
+    notSwitched: "Demande non envoyée",
+    standbyRefused: "Demande refusée par l'agent",
+    standbyRefusals: {
+      not_installed: "Ce module n'est plus installé sur le cluster.",
+      failed: "L'agent n'a pas pu modifier ce module. Réessayez plus tard.",
+    },
+    standbyErrors: {
+      forbidden:
+        "Seul le superadmin peut mettre un module en veille ou le réveiller.",
+      unsupported:
+        "Ce module ne peut pas être mis en veille sur ce cluster. Mettez l'agent à jour s'il est ancien.",
+      failed: "La demande n'a pas abouti. Réessayez plus tard.",
     },
     loading: "Chargement du catalogue",
     unavailable: "Catalogue indisponible",
@@ -564,6 +586,8 @@ export const fr = {
       text: "Modules du socle des clusters connectés, avec leur état. Un lien ouvre le service ; une adresse en code n'est joignable que depuis l'intérieur du cluster.",
       cluster: "Cluster {name}",
       noEntry: "Contrôleur interne, sans point d'entrée",
+      asleep:
+        "En veille : un administrateur peut le réveiller dans Configuration.",
     },
   },
   apps: {

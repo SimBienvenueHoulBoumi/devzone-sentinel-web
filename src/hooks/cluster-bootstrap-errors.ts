@@ -63,3 +63,27 @@ export function moduleRemovalMessage(error: unknown): MessageKey {
   }
   return "base.removeErrors.failed";
 }
+
+// Maps a PUT or polling failure of a standby request to the message shown in the base section.
+export function moduleStandbyMessage(error: unknown): MessageKey {
+  if (error instanceof ForbiddenError) {
+    return "base.standbyErrors.forbidden";
+  }
+  if (error instanceof NotFoundError) {
+    return "base.errors.launchUnknown";
+  }
+  if (error instanceof ApiError) {
+    switch (error.code) {
+      case "bootstrap_not_allowed":
+        return "base.errors.notAllowed";
+      case "module_not_installed":
+        return "base.removeErrors.notInstalled";
+      case "standby_unsupported":
+        return "base.standbyErrors.unsupported";
+    }
+    if (error.status === 503) {
+      return "base.errors.launchUnavailable";
+    }
+  }
+  return "base.standbyErrors.failed";
+}

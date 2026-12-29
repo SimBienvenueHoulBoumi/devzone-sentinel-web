@@ -53,6 +53,8 @@ export class MockApi {
       health?: string;
       message?: string;
       url?: string;
+      asleep?: boolean;
+      canSleep?: boolean;
     }[];
   }) {
     await this.request.post(`${MOCK_URL}/__mock/base`, { data: change });

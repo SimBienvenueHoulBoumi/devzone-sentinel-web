@@ -53,12 +53,15 @@ function sameAddress(url: string): string {
 }
 
 // Retire les services du socle déjà présents parmi les liens : le lien dit en plus si l'utilisateur peut l'ouvrir.
+// Un service en veille reste : le lien seul ne dirait pas pourquoi il ne répond pas.
 export function withoutLinkedServices(
   services: BaseService[],
   links: Link[],
 ): BaseService[] {
   const linked = new Set(links.map((link) => sameAddress(link.url)));
-  return services.filter((s) => !s.url || !linked.has(sameAddress(s.url)));
+  return services.filter(
+    (s) => s.progress === "asleep" || !s.url || !linked.has(sameAddress(s.url)),
+  );
 }
 
 // Filtre par texte sur le module ou le cluster, comme la recherche des liens.
