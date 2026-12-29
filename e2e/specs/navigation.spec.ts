@@ -1,4 +1,4 @@
-// Navigation : menu latéral, fil d'Ariane, repli du menu, anciennes adresses redirigées.
+// Navigation : menu, fil d'Ariane, anciennes adresses redirigées.
 import { expect, test } from "../support/fixtures.ts";
 import { t } from "../support/i18n.ts";
 
@@ -25,7 +25,7 @@ const PAGES = [
   { link: t("nav.home"), path: "/", heading: t("nav.home") },
 ];
 
-test("the side menu reaches every page and marks the current one", async ({
+test("the menu reaches every page and marks the current one", async ({
   page,
 }) => {
   await page.goto("/");
@@ -57,34 +57,12 @@ test("breadcrumbs lead back to the parent pages", async ({ page }) => {
   await expect(
     page.getByRole("heading", { level: 1, name: t("nav.applications") }),
   ).toBeVisible();
-  await page
-    .getByRole("navigation", { name: t("common.breadcrumbs") })
-    .getByRole("link", { name: t("nav.home") })
-    .click();
+  // Au premier niveau, le menu suffit : pas de fil d'Ariane.
+  await expect(crumbs).toHaveCount(0);
+  await page.goBack();
+  await crumbs.getByRole("link", { name: t("nav.home") }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: t("nav.home") }),
-  ).toBeVisible();
-});
-
-test("the side menu folds and stays folded after a reload", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const nav = page.getByRole("navigation", { name: t("nav.main") });
-  const unfold = nav.getByRole("button", { name: t("nav.expand") });
-  // Le bouton rendu par le serveur ne réagit qu'une fois l'interface hydratée : on réessaie jusque-là.
-  await expect(async () => {
-    await nav
-      .getByRole("button", { name: t("nav.collapse") })
-      .click({ timeout: 1_000 });
-    await expect(unfold).toBeVisible({ timeout: 1_000 });
-  }).toPass();
-  await expect(unfold).toHaveAttribute("aria-expanded", "false");
-  await page.reload();
-  await expect(
-    page
-      .getByRole("navigation", { name: t("nav.main") })
-      .getByRole("button", { name: t("nav.expand") }),
   ).toBeVisible();
 });
 

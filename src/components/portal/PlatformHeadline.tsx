@@ -11,7 +11,7 @@ export interface PlatformHeadlineProps {
   t: Translator["t"];
 }
 
-// Constat de l'accueil : l'état de la plateforme dit en grand, avec son icône, sur le fond de son niveau.
+// Constat de l'accueil : l'état de la plateforme dit en grand, avec son icône, sous un filet de la couleur de son niveau.
 // Pourquoi une région titrée : les lecteurs d'écran retrouvent « État de la plateforme » comme avant.
 export function PlatformHeadline({ platform, t }: PlatformHeadlineProps) {
   const meta = TONE_META[PLATFORM_TONE[platform.level]];
@@ -19,12 +19,12 @@ export function PlatformHeadline({ platform, t }: PlatformHeadlineProps) {
   return (
     <section
       aria-labelledby="platform-state"
-      className={`flex flex-col gap-1 rounded-lg px-5 py-4 ${meta.badgeClass}`}
+      className={`bg-paper flex flex-col gap-1 border-t-4 px-5 py-4 ${meta.ruleClass}`}
     >
-      <h2 id="platform-state" className="text-graphite text-sm font-medium">
+      <h2 id="platform-state" className="text-muted text-sm font-medium">
         {t("home.platformState")}
       </h2>
-      <p className="font-display flex items-center gap-3 text-2xl font-semibold">
+      <p className="font-display flex items-center gap-3 text-2xl font-bold">
         <Icon
           aria-hidden="true"
           size={28}

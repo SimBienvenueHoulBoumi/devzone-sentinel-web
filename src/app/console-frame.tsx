@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { AppShell, getBreadcrumbs, type NavRights } from "@/components/layout";
 import { UpdateNotice } from "@/components/layout/UpdateNotice";
-import { useSidenavCollapsed, useUpdateNotice } from "@/hooks";
+import { useUpdateNotice } from "@/hooks";
 import { useI18n, useVisiblePathname } from "@/i18n/provider";
 import type { PlatformStatus } from "@/models";
 
@@ -15,7 +15,7 @@ export interface ConsoleFrameProps {
   children: ReactNode;
 }
 
-// Conteneur client de la console : il porte l'état d'interface (repli, tiroir mobile, recherche)
+// Conteneur client de la console : il porte l'état d'interface (tiroir mobile, recherche)
 // et le transmet à la coque, qui reste sans état.
 // Pourquoi ici et pas dans la coque : les hooks et le routeur ne peuvent être appelés que depuis un composant client.
 export function ConsoleFrame({
@@ -26,7 +26,6 @@ export function ConsoleFrame({
   const { t } = useI18n();
   const pathname = useVisiblePathname();
   const query = useSearchParams().get("q") ?? "";
-  const [collapsed, toggleCollapsed] = useSidenavCollapsed();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   // Avertissement réservé aux administrateurs ; inutile sur la page Configuration, qui montre déjà les versions.
   const updateAvailable = useUpdateNotice(access.canSupervise);
@@ -38,8 +37,6 @@ export function ConsoleFrame({
       rights={access}
       currentPath={pathname}
       defaultQuery={query}
-      collapsed={collapsed}
-      onToggleCollapsed={toggleCollapsed}
       mobileNavOpen={mobileNavOpen}
       onMobileNavChange={setMobileNavOpen}
       breadcrumbs={getBreadcrumbs(pathname, t)}
@@ -67,8 +64,6 @@ export function ConsoleFallback({ children }: { children: ReactNode }) {
       rights={{ canPortal: false, canSupervise: false }}
       currentPath=""
       defaultQuery=""
-      collapsed={false}
-      onToggleCollapsed={() => undefined}
       mobileNavOpen={false}
       onMobileNavChange={() => undefined}
       breadcrumbs={[]}

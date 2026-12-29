@@ -7,7 +7,7 @@ import {
 } from "@/components/configuration/base-plan";
 import { useI18n } from "@/i18n/provider";
 import type { BaseService } from "@/models";
-import { ServiceAvatar } from "./ServiceAvatar";
+import { ServiceSymbol } from "./ServiceSymbol";
 
 // Props du panneau : services du socle déjà filtrés.
 export interface BaseServicesPanelProps {
@@ -19,7 +19,7 @@ export interface BaseServicesPanelProps {
 export function BaseServicesPanel({ services }: BaseServicesPanelProps) {
   const { t } = useI18n();
   return (
-    <Panel title={t("services.base.title")}>
+    <Panel bare title={t("services.base.title")}>
       <p className="text-muted mb-4 text-sm">{t("services.base.text")}</p>
       <ul className="grid gap-4 md:grid-cols-2">
         {services.map((service) => {
@@ -27,11 +27,11 @@ export function BaseServicesPanel({ services }: BaseServicesPanelProps) {
           const view = MODULE_PROGRESS_VIEW[service.progress];
           return (
             <li key={`${service.clusterId}-${service.module}`}>
-              <article className="border-line flex h-full items-start gap-3 rounded-lg border p-4">
-                <ServiceAvatar name={service.module} />
+              <article className="bg-paper flex h-full items-start gap-4 p-5">
+                <ServiceSymbol name={service.module} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-semibold">{service.module}</h3>
+                    <h3 className="font-display font-bold">{service.module}</h3>
                     <StatusBadge level={view.level} label={t(view.key)} />
                   </div>
                   <p className="text-muted text-xs">

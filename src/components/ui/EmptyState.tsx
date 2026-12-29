@@ -20,7 +20,7 @@ export function EmptyState({
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
       {Icon ? (
-        <span className="bg-signal-soft flex size-12 items-center justify-center rounded-full">
+        <span className="bg-signal-soft flex size-12 items-center justify-center">
           <Icon aria-hidden="true" size={24} className="text-signal-strong" />
         </span>
       ) : null}

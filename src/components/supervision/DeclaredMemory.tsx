@@ -97,12 +97,9 @@ export function DeclaredMemory({
                 ) : null}
               </span>
               <div className="flex flex-col gap-1">
-                <div
-                  aria-hidden="true"
-                  className="bg-mist relative h-3 w-full rounded-full"
-                >
+                <div aria-hidden="true" className="bg-mist relative h-3 w-full">
                   <div
-                    className={`h-full rounded-full ${TONE_META[memoryLevel(row)].barClass}`}
+                    className={`h-full ${TONE_META[memoryLevel(row)].barClass}`}
                     style={{ width: width(row.used) }}
                   />
                   {row.declared ? (

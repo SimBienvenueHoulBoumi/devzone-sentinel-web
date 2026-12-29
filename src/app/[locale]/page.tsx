@@ -79,6 +79,7 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
       ) : null}
 
       <Panel
+        bare
         title={t("services.title")}
         actions={
           <Link

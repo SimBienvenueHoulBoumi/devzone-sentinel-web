@@ -61,10 +61,7 @@ export function MembersTable({
       cell: (member) => (
         <ul className="flex flex-wrap gap-1">
           {member.roles.map((key) => (
-            <li
-              key={key}
-              className="border-line bg-mist rounded-full border px-2 py-0.5 text-xs"
-            >
+            <li key={key} className="bg-shell px-2 py-0.5 text-xs font-medium">
               {roleLabel(roles, key)}
             </li>
           ))}

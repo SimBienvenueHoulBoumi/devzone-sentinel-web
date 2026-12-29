@@ -60,7 +60,7 @@ src/
     history.service.ts          historique des réparations (/api/history)
   hooks/                        état côté client (useSupervision : rafraîchissement 15 s, arrêt au démontage)
   components/                   affichage seulement : props typées, aucun appel réseau, aucune logique métier
-    layout/                     AppShell, TopBar, SideNav, navigation
+    layout/                     AppShell, TopBar, MainNav, navigation
     portal/                     LinkGroup, LinkCard
     supervision/                EventFeed, AppsTable, HistoryTable, ActivityTimeline
     common/                     AccessDenied, ErrorMessage, Loading
