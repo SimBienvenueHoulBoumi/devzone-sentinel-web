@@ -180,6 +180,7 @@ test.describe("detail", () => {
 });
 
 test.describe("available services", () => {
+  const METRICS = t("offers.service.monitoring");
   const offers = (page: import("@playwright/test").Page) =>
     page.getByRole("region", { name: t("offers.title") });
 
@@ -187,7 +188,7 @@ test.describe("available services", () => {
     page,
     mock,
   }) => {
-    // Le domaine se lit dans l'adresse d'un module en place ; 3 Gio allouables : Harbor tient, GitLab non.
+    // Le domaine se lit dans l'adresse d'un module en place ; 3 Gio allouables : les métriques tiennent, GitLab non.
     const portal = {
       name: "portal",
       sync: "Synced",
@@ -205,9 +206,11 @@ test.describe("available services", () => {
       offers(page).getByRole("listitem").filter({ hasText: "GitLab" }),
     ).toContainText(t("offers.doesNotFit"));
 
-    await install("Harbor").click();
+    await expect(install("Harbor")).toHaveCount(0);
+
+    await install(METRICS).click();
     const dialog = page.getByRole("dialog", {
-      name: t("offers.confirmTitle", { service: "Harbor" }),
+      name: t("offers.confirmTitle", { service: METRICS }),
     });
     expect(
       (await mock.calls()).some(
@@ -224,15 +227,21 @@ test.describe("available services", () => {
               call.path === "/api/clusters/c1/bootstrap",
           )?.body,
       )
-      .toEqual({ modules: ["harbor"], domain: "lab.example.org" });
+      .toEqual({
+        modules: ["traefik", "monitoring"],
+        domain: "lab.example.org",
+      });
     await expect(offers(page).getByText(t("offers.running"))).toBeVisible();
 
     await mock.setBase({
       phase: "done",
-      modules: [portal, { name: "harbor", sync: "Synced", health: "Healthy" }],
+      modules: [
+        portal,
+        { name: "monitoring", sync: "Synced", health: "Healthy" },
+      ],
     });
     await expect(offers(page).getByText(t("offers.running"))).toHaveCount(0);
-    await expect(install("Harbor")).toHaveCount(0);
+    await expect(install(METRICS)).toHaveCount(0);
   });
 
   test("without consent, the block leads to the configuration", async ({

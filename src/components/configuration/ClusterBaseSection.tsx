@@ -39,6 +39,7 @@ import {
   withDependencies,
   withoutDependents,
   MODULE_PROGRESS_VIEW,
+  WITHDRAWN_MODULES,
 } from "./base-plan";
 
 // Modules proposés par défaut sur un cluster neuf : l'entrée HTTP et les certificats, socle de tout le reste.
@@ -247,6 +248,10 @@ function ModulePicker({
     }
     return start;
   });
+  // Un module retiré de l'offre reste listé là où il est déjà en place, pour que la demande ne l'oublie pas.
+  const offered = catalog.filter(
+    ({ name }) => !WITHDRAWN_MODULES.has(name) || initial.includes(name),
+  );
   const budget = baseBudget(catalog, argocdMemoryBytes, selected, profile);
   const domainNeeded = needsDomain(catalog, selected);
   const cleanDomain = domain.trim();
@@ -292,7 +297,7 @@ function ModulePicker({
             memory: formatMemory(argocdMemoryBytes, tag, t),
           })}
         </p>
-        {catalog.map((entry) => {
+        {offered.map((entry) => {
           const id = `${baseId}-${entry.name}`;
           const fits = canSelect(
             entry,

@@ -23,7 +23,8 @@ const BOOTSTRAP: ClusterBootstrap = {
   catalog: [
     { name: "traefik", memoryBytes: 256 * MIB },
     { name: "cert-manager", memoryBytes: 512 * MIB },
-    { name: "harbor", memoryBytes: 2 * GIB },
+    { name: "nexus", memoryBytes: 2 * GIB },
+    { name: "harbor", memoryBytes: 256 * MIB },
   ],
   argocdMemoryBytes: GIB,
   request: null,
@@ -97,8 +98,8 @@ describe("ClusterBaseSection", () => {
   it("sends the default modules and blocks those over the memory budget", () => {
     const onLaunch = vi.fn();
     render(<ClusterBaseSection {...props({ onLaunch })} />);
-    const harbor = screen.getByRole("checkbox", { name: /^harbor/ });
-    expect((harbor as HTMLInputElement).disabled).toBe(true);
+    const nexus = screen.getByRole("checkbox", { name: /^nexus/ });
+    expect((nexus as HTMLInputElement).disabled).toBe(true);
     expect(screen.getByText(t("base.doesNotFit"))).toBeTruthy();
     expect(
       (screen.getByRole("checkbox", { name: /^traefik/ }) as HTMLInputElement)
@@ -107,6 +108,26 @@ describe("ClusterBaseSection", () => {
 
     fireEvent.click(screen.getByRole("button", { name: t("base.prepare") }));
     expect(onLaunch).toHaveBeenCalledWith(["traefik", "cert-manager"], {});
+  });
+
+  it("offers a withdrawn module only where it is already installed", () => {
+    render(<ClusterBaseSection {...props()} />);
+    expect(screen.queryByRole("checkbox", { name: /^harbor/ })).toBeNull();
+    cleanup();
+    render(
+      <ClusterBaseSection
+        {...props({
+          cluster: cluster({
+            base: {
+              allowed: true,
+              phase: "done",
+              modules: [{ name: "harbor", sync: "Synced", health: "Healthy" }],
+            },
+          }),
+        })}
+      />,
+    );
+    expect(screen.getByRole("checkbox", { name: /^harbor/ })).toBeTruthy();
   });
 
   it("disables the action when nothing is chosen", () => {
