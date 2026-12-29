@@ -4,7 +4,7 @@ import Link from "next/link";
 import { LinkCard } from "@/components/portal";
 import { PANEL_LINK_CLASS } from "@/components/supervision";
 import { Panel } from "@/components/ui";
-import { rememberService, useRecentFirst } from "@/hooks";
+import { rememberService, useRecentFirst, renewAccess } from "@/hooks";
 import { useI18n } from "@/i18n/provider";
 import type { Link as ServiceLink } from "@/models";
 
@@ -32,7 +32,11 @@ export function HomeServices({ links }: { links: ServiceLink[] }) {
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {shown.map((link) => (
           <li key={`${link.name}-${link.url}`}>
-            <LinkCard link={link} onOpen={rememberService} />
+            <LinkCard
+              link={link}
+              onOpen={rememberService}
+              onRenew={renewAccess}
+            />
           </li>
         ))}
       </ul>

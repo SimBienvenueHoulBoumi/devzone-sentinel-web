@@ -577,6 +577,8 @@ export const fr = {
     title: "Services",
     subtitle: "Les outils de la plateforme, déjà connectés à votre session.",
     denied: "Accès non accordé : demandez-le à un administrateur.",
+    renew: "Accès accordé depuis ? Actualiser mes droits",
+    renewLabel: "Actualiser mes droits pour {service}",
     unavailable: "Services indisponibles",
     unavailableText:
       "Les services sont indisponibles pour le moment. Réessayez plus tard.",

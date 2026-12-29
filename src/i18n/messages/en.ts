@@ -568,6 +568,8 @@ export const en: Messages = {
     title: "Services",
     subtitle: "The platform tools, already connected to your session.",
     denied: "Access not granted: ask an administrator for it.",
+    renew: "Granted since? Refresh my access",
+    renewLabel: "Refresh my access to {service}",
     unavailable: "Services unavailable",
     unavailableText: "Services are unavailable for now. Try again later.",
     none: "No service available",

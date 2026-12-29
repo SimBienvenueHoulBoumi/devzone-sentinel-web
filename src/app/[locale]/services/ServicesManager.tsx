@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loading } from "@/components/common";
@@ -31,12 +31,18 @@ import {
   Panel,
   StatusBadge,
 } from "@/components/ui";
-import { rememberService, useClusterBootstrap, usePolling } from "@/hooks";
+import {
+  renewAccess,
+  rememberService,
+  useClusterBootstrap,
+  usePolling,
+} from "@/hooks";
 import type { MessageKey } from "@/i18n";
 import { useI18n } from "@/i18n/provider";
 import type {
   BaseModuleStatus,
   Cluster,
+  ClusterBase,
   Link as ServiceLink,
   RemovalRefusal,
 } from "@/models";
@@ -104,24 +110,63 @@ export function ServicesManager({
     clusters.refresh,
   );
   const base = cluster?.base ?? null;
+  const asking = offer !== null || leaving !== null;
   const modules = base?.modules ?? [];
 
-  // Les liens viennent du serveur : ils sont relus quand un service devient disponible ou disparaît.
+  // Les liens viennent du serveur : ils sont relus quand un service devient disponible ou disparaît, puis tant que le
+  // lien d'un nouveau service manque.
   const available = modules
     .filter((entry) => moduleProgress(entry) === "healthy")
     .map((entry) => entry.name)
     .sort()
     .join();
   const known = useRef<string | null>(null);
+  // Services devenus disponibles pendant que la page est ouverte.
+  const arrived = useRef(new Set<string>());
+  // Lus par une référence : relire les liens à chaque nouvelle liste tournerait sans fin tant qu'un lien manque.
+  const latest = useRef(links);
+  useEffect(() => {
+    latest.current = links;
+  }, [links]);
+  const awaited = useCallback(
+    (from: ServiceLink[], { modules: reported }: ClusterBase) =>
+      installedServices(from, reported).filter(
+        ({ module }) => module && arrived.current.has(module.name),
+      ),
+    [],
+  );
   useEffect(() => {
     if (!base) {
       return;
     }
     if (known.current !== null && known.current !== available) {
+      const before = known.current.split(",");
+      for (const name of available.split(",")) {
+        if (!before.includes(name)) {
+          arrived.current.add(name);
+        }
+      }
       router.refresh();
     }
     known.current = available;
-  }, [available, base, router]);
+    if (awaited(latest.current, base).some(({ link }) => link === null)) {
+      router.refresh();
+    }
+  }, [available, awaited, base, router]);
+
+  useEffect(() => {
+    if (
+      base &&
+      // Le droit vient d'être donné avec le service, mais la session date d'avant : elle est refaite une fois. Pas
+      // pendant une question posée à l'utilisateur, ni une autre installation.
+      !asking &&
+      !anyBaseRunning([{ base }]) &&
+      awaited(links, base).some(({ link }) => link?.allowed === false)
+    ) {
+      arrived.current.clear();
+      renewAccess();
+    }
+  }, [asking, awaited, base, links]);
 
   const { bootstrap: state } = controller;
   const bootstrap = state.status === "ready" ? state.bootstrap : null;
@@ -260,6 +305,7 @@ export function ServicesManager({
                       }
                     }
                     onOpen={rememberService}
+                    onRenew={renewAccess}
                     {...(module ? management(module) : {})}
                   />
                 </li>

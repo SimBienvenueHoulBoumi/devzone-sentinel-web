@@ -11,6 +11,8 @@ export interface LinkCardProps {
   link: Link;
   // Appelé quand l'utilisateur ouvre le service.
   onOpen?: (name: string) => void;
+  // Relit les droits de l'utilisateur ; proposé sur un service qu'il ne peut pas ouvrir.
+  onRenew?: () => void;
   // État du service et actions de l'administrateur ; absents pour les autres utilisateurs.
   badge?: ReactNode;
   footer?: ReactNode;
@@ -26,7 +28,13 @@ export const SERVICE_CARD_CLASS =
 // Un service que l'utilisateur ne peut pas ouvrir reste visible, sans lien : il sait qu'il existe et quoi demander.
 // Un service sans adresse encore connue (il démarre, il dort) est montré sans lien.
 // Pourquoi le texte masqué : un lecteur d'écran doit savoir que le lien ouvre un autre onglet.
-export function LinkCard({ link, onOpen, badge, footer }: LinkCardProps) {
+export function LinkCard({
+  link,
+  onOpen,
+  onRenew,
+  badge,
+  footer,
+}: LinkCardProps) {
   const { t } = useI18n();
   const denied = link.allowed === false;
   const opens = !denied && link.url !== "";
@@ -76,6 +84,16 @@ export function LinkCard({ link, onOpen, badge, footer }: LinkCardProps) {
           )}
         </h3>
         {text ? <p className="text-muted text-sm break-words">{text}</p> : null}
+        {denied && onRenew ? (
+          <button
+            type="button"
+            onClick={onRenew}
+            aria-label={t("services.renewLabel", { service: link.name })}
+            className="text-signal-strong focus-visible:outline-signal mt-2 cursor-pointer rounded-sm text-left text-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            {t("services.renew")}
+          </button>
+        ) : null}
       </div>
       {/* Au-dessus du lien qui couvre la carte : un bouton ne doit pas ouvrir le service. */}
       {footer ? <div className="relative z-10">{footer}</div> : null}
