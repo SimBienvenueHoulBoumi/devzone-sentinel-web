@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { Brand } from "@/components/layout";
 import { ClusterConnectScreen } from "@/components/setup";
 import { useRegistration } from "@/hooks";
 import { OnboardingServices } from "./onboarding-services";
@@ -48,8 +49,8 @@ export function ClusterGate({
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="bg-lagoon text-paper flex h-14 items-center px-4">
-        <span className="font-display text-lg font-semibold">devzone</span>
+      <header className="border-line bg-shell flex h-14 items-center border-b px-4">
+        <Brand />
       </header>
       <main
         id="contenu"

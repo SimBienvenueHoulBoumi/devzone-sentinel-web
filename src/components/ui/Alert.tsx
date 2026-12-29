@@ -25,7 +25,7 @@ export function Alert({ level, title, children, onDismiss }: AlertProps) {
   return (
     <div
       role={level === "critical" ? "alert" : "status"}
-      className={`border-line bg-paper text-graphite flex items-start gap-3 rounded-md border border-l-4 p-4 ${meta.accentClass}`}
+      className={`text-graphite flex items-start gap-3 rounded-lg p-4 ${meta.badgeClass}`}
     >
       <Icon
         aria-hidden="true"
@@ -46,7 +46,7 @@ export function Alert({ level, title, children, onDismiss }: AlertProps) {
           type="button"
           onClick={onDismiss}
           aria-label={t("common.closeMessage")}
-          className="text-muted hover:bg-mist hover:text-graphite focus-visible:outline-signal rounded-md p-1 focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="text-muted hover:bg-graphite/10 hover:text-graphite focus-visible:outline-signal rounded-md p-1 focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           <X aria-hidden="true" size={16} />
         </button>

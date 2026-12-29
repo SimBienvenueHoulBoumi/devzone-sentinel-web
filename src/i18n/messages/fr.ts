@@ -1,6 +1,7 @@
 // Dictionnaire français : la référence. Chaque autre langue doit fournir les mêmes clés.
 export const fr = {
   nav: {
+    sections: { monitor: "Surveiller", manage: "Gérer" },
     home: "Accueil",
     services: "Services",
     health: "Santé",

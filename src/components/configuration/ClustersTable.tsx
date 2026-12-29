@@ -35,6 +35,7 @@ export function ClustersTable({
       cell: (cluster) => (
         <Button
           variant="ghost"
+          className="-ml-3"
           size="sm"
           aria-haspopup="dialog"
           onClick={() => onSelect(cluster)}

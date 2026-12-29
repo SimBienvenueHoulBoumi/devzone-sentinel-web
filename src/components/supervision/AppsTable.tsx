@@ -45,6 +45,7 @@ export function AppsTable({ apps, history }: AppsTableProps) {
       cell: (app) => (
         <Button
           variant="ghost"
+          className="-ml-3"
           size="sm"
           aria-haspopup="dialog"
           onClick={() => setSelectedKey(appKey(app))}

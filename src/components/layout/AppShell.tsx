@@ -43,7 +43,7 @@ export function AppShell({
 }: AppShellProps) {
   const { t } = useI18n();
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="bg-shell flex min-h-screen flex-col">
       <a
         href="#contenu"
         className="bg-paper sr-only z-50 rounded-md px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
@@ -58,17 +58,16 @@ export function AppShell({
       />
       <div className="flex flex-1">
         <aside
-          className={`bg-lagoon hidden shrink-0 motion-safe:transition-[width] md:block ${
+          className={`hidden shrink-0 motion-safe:transition-[width] md:block ${
             collapsed ? "w-16" : "w-60"
           }`}
         >
-          <div className="sticky top-14 max-h-[calc(100vh-3.5rem)]">
+          <div className="sticky top-14 h-[calc(100vh-3.5rem)]">
             <SideNav
               rights={rights}
               currentPath={currentPath}
               collapsed={collapsed}
               onToggle={onToggleCollapsed}
-              tone="dark"
             />
           </div>
         </aside>
@@ -87,11 +86,15 @@ export function AppShell({
         <main
           id="contenu"
           tabIndex={-1}
-          className="min-w-0 flex-1 p-4 focus:outline-none md:p-8"
+          className="border-line bg-paper min-w-0 flex-1 border-t p-4 focus:outline-none md:mr-2 md:rounded-t-xl md:border-x md:px-8 md:py-5"
         >
-          {breadcrumbs.length > 0 ? <Breadcrumbs items={breadcrumbs} /> : null}
-          {notice ? <div className="mt-4">{notice}</div> : null}
-          <div className="mt-4">{children}</div>
+          <div className="mx-auto max-w-7xl">
+            {breadcrumbs.length > 0 ? (
+              <Breadcrumbs items={breadcrumbs} />
+            ) : null}
+            {notice ? <div className="mt-4">{notice}</div> : null}
+            <div className="mt-4">{children}</div>
+          </div>
         </main>
       </div>
     </div>

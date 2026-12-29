@@ -78,6 +78,28 @@ describe("SideNav", () => {
     ]);
   });
 
+  it("groups the entries in named sections, still named once folded", () => {
+    const rights = { canPortal: true, canSupervise: true };
+    const { rerender } = render(
+      <SideNav rights={rights} currentPath="/" collapsed={false} />,
+    );
+    const linksOf = (name: string) =>
+      within(screen.getByRole("list", { name }))
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href"));
+    expect(linksOf(t("nav.sections.monitor"))).toEqual([
+      "/sante",
+      "/applications",
+      "/ressources",
+      "/activite",
+    ]);
+    rerender(<SideNav rights={rights} currentPath="/" collapsed />);
+    expect(linksOf(t("nav.sections.manage"))).toEqual([
+      "/membres",
+      "/configuration",
+    ]);
+  });
+
   it("marks the entry of the current page, child pages included", () => {
     const { rerender } = render(
       <SideNav
