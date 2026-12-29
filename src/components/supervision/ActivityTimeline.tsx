@@ -47,7 +47,11 @@ export function ActivityTimeline({
           <div className="flex flex-wrap items-center gap-2">
             {entry.type === "event" ? (
               <>
-                <StatusBadge level={severityLevel(entry.severity)} />
+                {entry.resolved ? (
+                  <StatusBadge level="ok" label={t("activity.resolved")} />
+                ) : (
+                  <StatusBadge level={severityLevel(entry.severity)} />
+                )}
                 <span className="font-medium">
                   {t(kindLabel(entry.event.kind))}
                 </span>

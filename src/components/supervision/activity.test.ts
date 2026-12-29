@@ -114,3 +114,23 @@ describe("repairSeverity", () => {
     expect(repairSeverity("error: patch refused")).toBe("critical");
   });
 });
+
+describe("a finished alert", () => {
+  const end: PlatformEventRecord = {
+    ...event("2", "2026-12-16T10:10:00Z", "info"),
+    kind: "app_recovered",
+  };
+  const entries = mergeActivity(
+    [end, event("1", "2026-12-16T10:00:00Z", "critical")],
+    [],
+  );
+
+  it("stays in the history but leaves the severity filters", () => {
+    expect(
+      filterActivity(entries, { type: "all", severity: "all" }),
+    ).toHaveLength(2);
+    expect(
+      filterActivity(entries, { type: "all", severity: "critical" }),
+    ).toEqual([]);
+  });
+});

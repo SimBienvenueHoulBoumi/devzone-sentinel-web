@@ -118,6 +118,37 @@ describe("ActivityPage", () => {
     );
   });
 
+  it("splits a long history into pages and goes back to the first on a filter", async () => {
+    vi.mocked(getAccess).mockResolvedValue({
+      canPortal: false,
+      canSupervise: true,
+    });
+    vi.mocked(getEvents).mockResolvedValue(
+      Array.from({ length: 45 }, (_, index) => ({
+        ...EVENT,
+        id: String(index + 1),
+        subject: `shop/app-${index + 1}`,
+      })),
+    );
+    vi.mocked(getHistory).mockResolvedValue([]);
+
+    render(await ActivityPage({ params: Promise.resolve({ locale: "fr" }) }));
+
+    await screen.findByRole("navigation", { name: t("table.pagination") });
+    expect(screen.getAllByRole("listitem")).toHaveLength(20);
+    fireEvent.click(
+      screen.getByRole("button", { name: t("table.page", { page: 3 }) }),
+    );
+    expect(screen.getAllByRole("listitem")).toHaveLength(5);
+    fireEvent.click(screen.getByRole("tab", { name: t("tone.critical") }));
+    expect(screen.getAllByRole("listitem")).toHaveLength(20);
+    expect(
+      screen
+        .getByRole("button", { name: t("table.page", { page: 1 }) })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+  });
+
   it("shows an explicit empty state when there is no activity", async () => {
     vi.mocked(getAccess).mockResolvedValue({
       canPortal: false,
