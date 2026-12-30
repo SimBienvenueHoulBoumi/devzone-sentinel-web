@@ -97,3 +97,9 @@ La console est en français par défaut ; le sélecteur FR/EN de la barre haute 
 
 Ajouter une langue : copier `en.ts` en `<code>.ts` et le traduire, puis ajouter le code à `LOCALES` et `LOCALE_TAGS`
 (`src/i18n/config.ts`), à `dictionaries` (`src/i18n/messages/index.ts`) et son nom à `languages` dans chaque dictionnaire.
+
+## Licence
+
+devzone est publié sous la [Business Source License 1.1](LICENSE). Vous pouvez l’utiliser librement, y compris en
+production et en entreprise ; vous ne pouvez pas le vendre ni le proposer à des tiers comme service. Chaque version passe
+sous licence Apache 2.0 quatre ans après sa publication.
