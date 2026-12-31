@@ -24,6 +24,7 @@ import { useI18n } from "@/i18n/provider";
 import {
   accessLevel,
   ACCESS_LEVELS,
+  offeredRoles,
   rolesWithAccess,
   serviceAccess,
   type AccessLevel,
@@ -45,7 +46,7 @@ interface AccessChange {
 // Page Membres : liste, invitation, rôles, activation et retrait ; chaque écriture est confirmée par une notification.
 // Pourquoi l'erreur dans la modale ouverte : elle reste à côté de la saisie qui l'a provoquée.
 export function MembersView() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { notify } = useToast();
   const members = useMembers();
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -65,7 +66,7 @@ export function MembersView() {
 
   const overview = members.overview;
   const roles = overview?.roles ?? [];
-  const services = serviceAccess(roles);
+  const services = serviceAccess(roles, locale);
 
   function closeInvite() {
     setInviteOpen(false);
@@ -228,7 +229,7 @@ export function MembersView() {
       >
         {inviteOpen ? (
           <InviteMemberForm
-            roles={roles}
+            roles={offeredRoles(roles)}
             submitting={members.busy === "invite"}
             error={inviteError}
             fieldErrors={inviteFields}
@@ -264,7 +265,7 @@ export function MembersView() {
         {editing ? (
           <MemberRolesForm
             key={editing.id}
-            roles={roles}
+            roles={offeredRoles(roles, editing.roles)}
             member={editing}
             submitting={members.busy === editing.id}
             error={editError}

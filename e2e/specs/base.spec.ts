@@ -1,7 +1,7 @@
 // Socle : détection du cluster, accord du propriétaire, choix des modules dans le budget mémoire et suivi du
 // déploiement module par module, depuis la fiche du cluster (Configuration).
 import { expect, test } from "../support/fixtures.ts";
-import { t } from "../support/i18n.ts";
+import { moduleText, t } from "../support/i18n.ts";
 
 // Opens the lab-1 card and returns it.
 async function openCard(page: import("@playwright/test").Page) {
@@ -38,7 +38,7 @@ test("the base is prepared and followed module by module", async ({
   await mock.setBase({ allowed: true });
   const card = await openCard(page);
 
-  // 3 GiB allocatable: Argo CD (1 GiB) + traefik + cert-manager fit, monitoring (1.5 GiB) no longer does.
+  // 3.5 GiB allocatable: Argo CD (1 GiB) + traefik + cert-manager fit, monitoring (2 GiB) no longer does.
   await expect(card.getByRole("checkbox", { name: /^traefik/ })).toBeChecked();
   await expect(
     card.getByRole("checkbox", { name: /^cert-manager/ }),
@@ -47,9 +47,9 @@ test("the base is prepared and followed module by module", async ({
     card.getByRole("checkbox", { name: /^monitoring/ }),
   ).toBeDisabled();
   await expect(card.getByRole("checkbox", { name: /^harbor/ })).toHaveCount(0);
-  // L'opérateur d'organisations est proposé, décrit, et ne tient pas avec Zitadel dans 3 Gio.
+  // L'opérateur d'organisations est proposé, décrit, et ne tient pas avec Zitadel dans 3,5 Gio.
   await expect(
-    card.getByText(t("base.modules.devzone-org-operator")),
+    card.getByText(moduleText("devzone-org-operator").about),
   ).toBeVisible();
   await expect(
     card.getByRole("checkbox", { name: /^devzone-org-operator/ }),
@@ -99,7 +99,7 @@ test("a module brings its dependencies and asks for a domain", async ({
   const card = await openCard(page);
   const prepare = card.getByRole("button", { name: t("base.prepare") });
 
-  // 3 GiB: Argo CD (1) + traefik + cloudnative-pg + zitadel (1.5) fit once cert-manager is left out.
+  // 3.5 GiB: Argo CD (1) + traefik + cloudnative-pg + zitadel (1.5) fit once cert-manager is left out.
   await card.getByRole("checkbox", { name: /^cert-manager/ }).uncheck();
   await expect(
     card.getByRole("checkbox", { name: t("base.selfSigned") }),

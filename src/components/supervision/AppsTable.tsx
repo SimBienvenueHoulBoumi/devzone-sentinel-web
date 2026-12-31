@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Button, StatusBadge, Table, type TableColumn } from "@/components/ui";
-import type { HistoryRecord, SupervisedApp } from "@/models";
+import type { AppPart, HistoryRecord, SupervisedApp } from "@/models";
+import type { MessageKey } from "@/i18n";
 import { useI18n } from "@/i18n/provider";
 import { AppDetailDrawer } from "./AppDetailDrawer";
 import { formatExactDate, formatRelativeTime } from "./format";
@@ -12,6 +13,12 @@ export interface AppsTableProps {
   apps: SupervisedApp[];
   history: HistoryRecord[];
 }
+
+const PART_LABELS: Record<AppPart, MessageKey> = {
+  application: "apps.part.application",
+  service: "apps.part.service",
+  platform: "apps.part.platform",
+};
 
 // Clé d'une application : namespace et nom identifient une ressource de façon unique dans le cluster.
 // Pourquoi « / » : c'est la notation usuelle namespace/nom de Kubernetes, qui ne peut pas apparaître dans un nom DNS.
@@ -25,11 +32,17 @@ export function appKey(app: Pick<SupervisedApp, "namespace" | "name">): string {
 export function AppsTable({ apps, history }: AppsTableProps) {
   const { t, locale } = useI18n();
   const [onlyErrors, setOnlyErrors] = useState(false);
+  const [withPlatform, setWithPlatform] = useState(false);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
   // Pourquoi « maintenant » ici : la date relative se recalcule à chaque rendu, donc à chaque rafraîchissement.
   const now = new Date();
-  const visible = onlyErrors ? apps.filter((app) => !app.healthy) : apps;
+  // Pourquoi une pièce de la plateforme en erreur reste visible : ses pannes touchent les applications.
+  const visible = apps.filter(
+    (app) =>
+      !app.healthy ||
+      (!onlyErrors && (withPlatform || app.part !== "platform")),
+  );
   const selected = apps.find((app) => appKey(app) === selectedKey);
 
   const columns: TableColumn<SupervisedApp>[] = [
@@ -54,6 +67,12 @@ export function AppsTable({ apps, history }: AppsTableProps) {
         </Button>
       ),
       sortValue: (app) => app.name,
+    },
+    {
+      key: "part",
+      header: t("apps.columns.part"),
+      cell: (app) => t(PART_LABELS[app.part ?? "application"]),
+      sortValue: (app) => t(PART_LABELS[app.part ?? "application"]),
     },
     {
       key: "kind",
@@ -97,7 +116,7 @@ export function AppsTable({ apps, history }: AppsTableProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div>
+      <div className="flex flex-wrap gap-2">
         <Button
           variant={onlyErrors ? "primary" : "secondary"}
           size="sm"
@@ -106,6 +125,16 @@ export function AppsTable({ apps, history }: AppsTableProps) {
         >
           {t("apps.onlyErrors")}
         </Button>
+        {apps.some((app) => app.part === "platform") ? (
+          <Button
+            variant={withPlatform ? "primary" : "secondary"}
+            size="sm"
+            aria-pressed={withPlatform}
+            onClick={() => setWithPlatform((current) => !current)}
+          >
+            {t("apps.withPlatform")}
+          </Button>
+        ) : null}
       </div>
       <Table
         caption={t("apps.caption")}

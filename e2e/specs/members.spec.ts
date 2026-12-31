@@ -43,6 +43,13 @@ test("a member is invited after the form is validated", async ({
   await expect(
     dialog.getByRole("checkbox", { name: /Service portal/ }),
   ).toBeChecked();
+  // A service that is not installed cannot be opened to anyone.
+  await expect(
+    dialog.getByRole("checkbox", { name: /nexus-read/ }),
+  ).toBeVisible();
+  await expect(dialog.getByRole("checkbox", { name: /grafana/i })).toHaveCount(
+    0,
+  );
   await dialog.getByRole("button", { name: t("members.send") }).click();
   await expect(dialog.getByText(t("members.errors.email"))).toBeVisible();
   await expect(dialog.getByText(t("members.errors.givenName"))).toBeVisible();

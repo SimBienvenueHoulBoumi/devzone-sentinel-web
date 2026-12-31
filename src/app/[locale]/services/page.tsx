@@ -2,7 +2,6 @@ import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { AccessDenied } from "@/components/common";
 import { BaseServicesPanel } from "@/components/portal";
-import { offeredService } from "@/components/configuration";
 import { ServiceGroup } from "./ServiceGroup";
 import { ServicesManager } from "./ServicesManager";
 import { Alert, EmptyState } from "@/components/ui";
@@ -79,7 +78,7 @@ export default async function ServicesPage({
   const manage = await manageRequest;
   // L'administrateur voit déjà ces services, avec leurs actions, dans les blocs du dessus.
   const technical = manage
-    ? baseServices.filter(({ module }) => !offeredService(module))
+    ? baseServices.filter(({ about }) => !about?.service)
     : baseServices;
 
   return (

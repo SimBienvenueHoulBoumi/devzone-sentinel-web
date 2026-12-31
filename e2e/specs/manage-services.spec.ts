@@ -1,8 +1,8 @@
 // Page Services vue par l'administrateur : installer, suivre, désinstaller, avec ou sans les données.
 import { expect, test } from "../support/fixtures.ts";
-import { t } from "../support/i18n.ts";
+import { moduleText, t } from "../support/i18n.ts";
 
-const METRICS = t("offers.service.monitoring");
+const METRICS = moduleText("monitoring").title;
 const portal = {
   name: "portal",
   sync: "Synced",
@@ -40,7 +40,7 @@ test("a service is installed in one click, then moves to the installed ones", as
   page,
   mock,
 }) => {
-  // Le domaine se lit dans l'adresse d'un module en place ; 3 Gio allouables : les métriques tiennent, GitLab non.
+  // Le domaine se lit dans l'adresse d'un module en place ; 3,5 Gio allouables : les métriques tiennent, GitLab non.
   await mock.setBase({ allowed: true, phase: "done", modules: [portal] });
   await page.goto("/services");
   await expect(install(page, "GitLab")).toBeDisabled();

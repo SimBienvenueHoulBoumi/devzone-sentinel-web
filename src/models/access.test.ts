@@ -1,18 +1,48 @@
 import { describe, expect, it } from "vitest";
-import { accessLevel, rolesWithAccess, serviceAccess } from "./access";
+import {
+  accessLevel,
+  offeredRoles,
+  rolesWithAccess,
+  serviceAccess,
+} from "./access";
 import type { Member, MemberRole } from "./members";
 
 const roles: MemberRole[] = [
-  { key: "nexus", displayName: "", service: "nexus", level: "administer" },
-  { key: "nexus-read", displayName: "", service: "nexus", level: "read" },
-  { key: "gitlab-user", displayName: "", service: "gitlab", level: "use" },
+  {
+    key: "nexus",
+    displayName: "",
+    service: "nexus",
+    serviceTitle: { fr: "Nexus", en: "Nexus" },
+    level: "administer",
+  },
+  {
+    key: "nexus-read",
+    displayName: "",
+    service: "nexus",
+    serviceTitle: { fr: "Nexus", en: "Nexus" },
+    level: "read",
+  },
+  {
+    key: "gitlab-user",
+    displayName: "",
+    service: "gitlab",
+    serviceTitle: { fr: "GitLab", en: "GitLab" },
+    level: "use",
+  },
   {
     key: "superadmin",
     displayName: "",
     service: "console",
+    serviceTitle: { fr: "Console", en: "Console" },
     level: "administer",
   },
-  { key: "portal", displayName: "", service: "console", level: "use" },
+  {
+    key: "portal",
+    displayName: "",
+    service: "console",
+    serviceTitle: { fr: "Console", en: "Console" },
+    level: "use",
+  },
   { key: "custom", displayName: "Custom" },
 ];
 
@@ -28,10 +58,10 @@ function member(...held: string[]): Member {
 }
 
 describe("access", () => {
-  const [consoleAccess, gitlab, nexus] = serviceAccess(roles);
+  const [consoleAccess, gitlab, nexus] = serviceAccess(roles, "en");
 
   it("lists the console first, then services by name, weakest level first", () => {
-    expect(serviceAccess(roles).map((s) => s.name)).toEqual([
+    expect(serviceAccess(roles, "en").map((s) => s.name)).toEqual([
       "Console",
       "GitLab",
       "Nexus",
@@ -39,10 +69,27 @@ describe("access", () => {
     expect(nexus.levels.map((l) => l.role)).toEqual(["nexus-read", "nexus"]);
   });
 
-  it("offers nothing when the platform does not describe its roles", () => {
-    expect(serviceAccess([{ key: "portal", displayName: "Portal" }])).toEqual(
-      [],
+  it("does not offer a service that is not installed", () => {
+    const missing: MemberRole = {
+      key: "grafana-user",
+      displayName: "Grafana",
+      service: "monitoring",
+      level: "use",
+      installed: false,
+    };
+    const all = [...roles, missing];
+    expect(serviceAccess(all, "en").map((s) => s.service)).not.toContain(
+      "monitoring",
     );
+    expect(offeredRoles(all)).toEqual(roles);
+    // Still listed for whoever holds it, so that it can be taken away.
+    expect(offeredRoles(all, ["grafana-user"])).toEqual(all);
+  });
+
+  it("offers nothing when the platform does not describe its roles", () => {
+    expect(
+      serviceAccess([{ key: "portal", displayName: "Portal" }], "en"),
+    ).toEqual([]);
   });
 
   it("reads the strongest level held", () => {

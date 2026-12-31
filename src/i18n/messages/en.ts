@@ -184,21 +184,6 @@ export const en: Messages = {
     chooseModules: "Base modules",
     argocdIncluded:
       "Argo CD ({memory}) is always installed: it deploys and keeps the chosen modules in place.",
-    modules: {
-      traefik: "HTTP and HTTPS entry point of the services.",
-      "cert-manager": "TLS certificates issued and renewed automatically.",
-      "cloudnative-pg": "PostgreSQL databases managed in the cluster.",
-      kyverno: "Security rules enforced on deployments.",
-      harbor: "Private image registry.",
-      zitadel: "Single sign-on (SSO) for the services.",
-      nexus: "Artifact repository (Maven, npm, PyPI…).",
-      monitoring:
-        "Metrics and dashboards (Prometheus, Grafana under grafana.<domain>).",
-      gitlab: "Git repositories and CI (GitLab CE under gitlab.<domain>).",
-      sso: "Single sign-on to the services through Zitadel (oauth2-proxy under auth.<domain>).",
-      "devzone-org-operator":
-        "Each Zitadel organization gets its own namespace, quotas and Argo CD project.",
-    },
     requires: "Also installs: {modules}",
     domain: "Domain",
     domainHint:
@@ -589,7 +574,14 @@ export const en: Messages = {
     },
   },
   apps: {
+    part: {
+      application: "Application",
+      service: "Service",
+      platform: "Platform",
+    },
+    withPlatform: "Show the platform",
     columns: {
+      part: "Category",
       namespace: "Namespace",
       name: "Application",
       reason: "Reason",
@@ -677,16 +669,6 @@ export const en: Messages = {
   },
   offers: {
     title: "Available services",
-    service: {
-      gitlab: "GitLab",
-      nexus: "Nexus",
-      monitoring: "Metrics and alerts",
-    },
-    about: {
-      gitlab: "Git repositories and continuous integration.",
-      nexus: "Libraries for your builds: Maven, npm, PyPI.",
-      monitoring: "Grafana dashboards, and alerts shown here.",
-    },
     install: "Install",
     installLabel: "Install {service}",
     memory: "Memory: {memory}",
