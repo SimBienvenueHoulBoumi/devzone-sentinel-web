@@ -2,6 +2,7 @@ import type {
   AuditRequest,
   BootstrapOptions,
   ClusterBootstrap,
+  VersionTarget,
 } from "@/models";
 import { createBrowserApiClient, type ApiClient } from "@/services/http";
 import { toAuditRequest } from "./audit.service";
@@ -67,6 +68,21 @@ export async function requestModuleStandby(
     await api.put<{ instructionId: string; expiresAt: string }>(
       `${bootstrapPath(clusterId)}/modules/${encodeURIComponent(module)}/standby`,
       { asleep },
+    ),
+  );
+}
+
+// Asks the connected agent to move a service to the version it knows, or back to the previous one (PUT, superadmin).
+export async function requestModuleVersion(
+  clusterId: string,
+  module: string,
+  to: VersionTarget,
+  api: ApiClient = createBrowserApiClient(),
+): Promise<AuditRequest> {
+  return toAuditRequest(
+    await api.put<{ instructionId: string; expiresAt: string }>(
+      `${bootstrapPath(clusterId)}/modules/${encodeURIComponent(module)}/version`,
+      { to },
     ),
   );
 }

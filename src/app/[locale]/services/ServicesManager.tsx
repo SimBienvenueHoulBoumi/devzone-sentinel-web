@@ -44,7 +44,11 @@ import type {
   Cluster,
   ClusterBase,
   Link as ServiceLink,
+  ModuleUpdate,
   RemovalRefusal,
+  UpdateStep,
+  VersionRefusal,
+  VersionTarget,
 } from "@/models";
 import { getClusters } from "@/services/clusters.service";
 import { installedServices } from "./installed-services";
@@ -59,6 +63,33 @@ const REFUSALS: Record<RemovalRefusal, MessageKey> = {
   busy: "base.refusals.busy",
   not_erasable: "base.removeErrors.notErasable",
 };
+
+const VERSION_REFUSALS: Record<VersionRefusal, MessageKey> = {
+  not_allowed: "base.refusals.not_allowed",
+  invalid_modules: "base.refusals.invalid_modules",
+  busy: "base.refusals.busy",
+  not_installed: "base.standbyRefusals.not_installed",
+  asleep: "serviceUpdate.errors.asleep",
+  no_version: "serviceUpdate.errors.noVersion",
+  failed: "serviceUpdate.errors.failed",
+};
+
+const UPDATE_STEPS: Record<Exclude<UpdateStep, "failed">, MessageKey> = {
+  stopping: "serviceUpdate.steps.stopping",
+  copying: "serviceUpdate.steps.copying",
+  applying: "serviceUpdate.steps.applying",
+  starting: "serviceUpdate.steps.starting",
+};
+
+// Texte de l'étape en cours ; au retour, la copie est remise au lieu d'être faite.
+function updateStep({ step, back }: ModuleUpdate): MessageKey {
+  if (step === "failed") {
+    return "base.progress.degraded";
+  }
+  return back && step === "copying"
+    ? "serviceUpdate.steps.restoring"
+    : UPDATE_STEPS[step];
+}
 
 // Une rangée de quatre, comme l'Accueil.
 const GRID = "grid gap-4 sm:grid-cols-2 lg:grid-cols-4";
@@ -93,6 +124,11 @@ export function ServicesManager({
   const [fast, setFast] = useState(false);
   const [offer, setOffer] = useState<ServiceOffer | null>(null);
   const [leaving, setLeaving] = useState<BaseModuleStatus | null>(null);
+  // Changement de version proposé, en attente d'accord.
+  const [change, setChange] = useState<{
+    module: BaseModuleStatus;
+    to: VersionTarget;
+  } | null>(null);
   const clusters = usePolling(loadClusters, {
     intervalMs: fast ? RUNNING_REFRESH_INTERVAL_MS : REFRESH_INTERVAL_MS,
   });
@@ -111,7 +147,7 @@ export function ServicesManager({
     clusters.refresh,
   );
   const base = cluster?.base ?? null;
-  const asking = offer !== null || leaving !== null;
+  const asking = offer !== null || leaving !== null || change !== null;
   const modules = base?.modules ?? [];
 
   // Les liens viennent du serveur : ils sont relus quand un service devient disponible ou disparaît, puis tant que le
@@ -172,9 +208,15 @@ export function ServicesManager({
   const { bootstrap: state } = controller;
   const bootstrap = state.status === "ready" ? state.bootstrap : null;
   const sending =
-    controller.launching || controller.waiting || controller.removing !== null;
+    controller.launching ||
+    controller.waiting ||
+    controller.removing !== null ||
+    controller.moving !== null;
+  const updating = modules.some(
+    (entry) => moduleProgress(entry) === "updating",
+  );
   const installing = baseStage(base) === "running";
-  const busy = sending || installing;
+  const busy = sending || installing || updating;
   const noDomain =
     bootstrap && base && !currentOptions(bootstrap.request, base).domain;
   const reason = blocked ?? (noDomain ? "offers.noDomain" : null);
@@ -194,6 +236,13 @@ export function ServicesManager({
     controller.launchError ?? (busy ? null : refusal(bootstrap?.request));
   const removeError =
     controller.removeError ?? (busy ? null : refusal(bootstrap?.removal));
+
+  const versionRequest = bootstrap?.version;
+  const versionError =
+    controller.versionError ??
+    (!busy && versionRequest?.answered && versionRequest.error
+      ? VERSION_REFUSALS[versionRequest.error]
+      : null);
 
   const wanted = query.trim().toLocaleLowerCase();
   // Vrai si l'un des textes répond à la recherche de la barre du haut.
@@ -232,26 +281,53 @@ export function ServicesManager({
     const view = MODULE_PROGRESS_VIEW[removing ? "removing" : progress];
     const failed = progress === "degraded" && !installing;
     const cause =
-      module.message && progress !== "healthy" ? module.message : "";
+      module.message && progress !== "healthy" && progress !== "updating"
+        ? module.message
+        : "";
+    const { update } = module;
+    const attention = module.attention && !removing && !update;
+    // Ce qui mérite l'œil d'abord : un problème, une opération en cours, puis une nouvelle version.
+    const status = attention
+      ? { level: "warning" as const, key: "services.attention" as const }
+      : progress !== "healthy" || removing
+        ? view
+        : module.available
+          ? module.security
+            ? {
+                level: "warning" as const,
+                key: "serviceUpdate.security" as const,
+              }
+            : { level: "info" as const, key: "serviceUpdate.newer" as const }
+          : null;
     return {
       badge:
-        progress === "healthy" && !removing && !module.attention ? undefined : (
-          <StatusBadge
-            level={module.attention && !removing ? "warning" : view.level}
-            label={
-              module.attention && !removing
-                ? t("services.attention")
-                : t(view.key)
-            }
-          />
+        status === null ? undefined : (
+          <StatusBadge level={status.level} label={t(status.key)} />
         ),
       footer: (
         <div className="flex flex-col gap-3 text-sm">
-          {cause || module.attention ? (
+          {module.version ? (
+            <p className="text-muted">
+              {t("serviceUpdate.version", { version: module.version })}
+            </p>
+          ) : null}
+          {update?.step === "failed" ? (
+            <p className="text-critical break-words">
+              {t("serviceUpdate.failed", {
+                version: update.to ?? "",
+                reason: update.error || t("serviceUpdate.unknown"),
+              })}
+            </p>
+          ) : null}
+          {cause || attention ? (
             <p className="text-muted break-words">{module.message}</p>
           ) : null}
           {removing ? (
             <p className="text-muted">{t("uninstall.running")}</p>
+          ) : update && progress === "updating" ? (
+            <p role="status" className="text-muted">
+              {t(updateStep(update), { version: update.to ?? "" })}
+            </p>
           ) : (
             <div className="flex flex-wrap gap-2">
               {failed ? (
@@ -262,6 +338,33 @@ export function ServicesManager({
                   onClick={() => install(module.name)}
                 >
                   {t("offers.retry")}
+                </Button>
+              ) : null}
+              {module.available && progress !== "asleep" ? (
+                <Button
+                  size="sm"
+                  disabled={busy}
+                  aria-label={t("serviceUpdate.label", {
+                    service: name,
+                    version: module.available,
+                  })}
+                  onClick={() => setChange({ module, to: "new" })}
+                >
+                  {t("serviceUpdate.action")}
+                </Button>
+              ) : null}
+              {module.previous && (progress !== "asleep" || update) ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy}
+                  aria-label={t("serviceUpdate.backLabel", {
+                    service: name,
+                    version: module.previous,
+                  })}
+                  onClick={() => setChange({ module, to: "previous" })}
+                >
+                  {t("serviceUpdate.back", { version: module.previous })}
                 </Button>
               ) : null}
               <Button
@@ -287,6 +390,11 @@ export function ServicesManager({
           {removeError ? (
             <Alert level="warning" title={t("base.notRemoved")}>
               {t(removeError)}
+            </Alert>
+          ) : null}
+          {versionError ? (
+            <Alert level="warning" title={t("serviceUpdate.notStarted")}>
+              {t(versionError)}
             </Alert>
           ) : null}
           {installed.length === 0 ? (
@@ -332,7 +440,7 @@ export function ServicesManager({
               {base?.error || t("base.failedText")}
             </Alert>
           ) : null}
-          {busy && controller.removing === null ? (
+          {controller.launching || controller.waiting || installing ? (
             <p role="status" className="bg-paper px-5 py-4 text-sm">
               <span className="font-semibold">{t("offers.running")}</span>{" "}
               <span className="text-muted">{t("offers.runningText")}</span>
@@ -397,6 +505,43 @@ export function ServicesManager({
           setOffer(null);
         }}
       />
+      {change ? (
+        <ConfirmDialog
+          open
+          title={t(
+            change.to === "new"
+              ? "serviceUpdate.title"
+              : "serviceUpdate.backTitle",
+            {
+              service: nameOf(change.module),
+              version: change.module.previous ?? "",
+            },
+          )}
+          description={t(
+            change.to === "new"
+              ? "serviceUpdate.text"
+              : "serviceUpdate.backText",
+            {
+              service: nameOf(change.module),
+              from: change.module.version ?? "",
+              to: change.module.available ?? "",
+            },
+          )}
+          confirmLabel={
+            change.to === "new"
+              ? t("serviceUpdate.action")
+              : t("serviceUpdate.back", {
+                  version: change.module.previous ?? "",
+                })
+          }
+          tone={change.to === "new" ? "primary" : "danger"}
+          onCancel={() => setChange(null)}
+          onConfirm={() => {
+            controller.setVersion(change.module.name, change.to);
+            setChange(null);
+          }}
+        />
+      ) : null}
       {leaving ? (
         <UninstallDialog
           service={nameOf(leaving)}

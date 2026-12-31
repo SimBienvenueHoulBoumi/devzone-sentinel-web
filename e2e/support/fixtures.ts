@@ -58,6 +58,11 @@ export class MockApi {
       removing?: boolean;
       erasable?: boolean;
       attention?: boolean;
+      version?: string;
+      available?: string;
+      security?: boolean;
+      previous?: string;
+      update?: Record<string, unknown>;
     }[];
   }) {
     await this.request.post(`${MOCK_URL}/__mock/base`, { data: change });

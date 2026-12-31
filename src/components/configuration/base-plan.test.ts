@@ -121,6 +121,16 @@ describe("baseStage", () => {
 
   it("detects a running install on any cluster", () => {
     expect(anyBaseRunning(undefined)).toBe(false);
+    const service = (step: "copying" | "failed") => [
+      {
+        base: {
+          allowed: true,
+          modules: [{ name: "gitlab", update: { step } }],
+        },
+      },
+    ];
+    expect(anyBaseRunning(service("copying"))).toBe(true);
+    expect(anyBaseRunning(service("failed"))).toBe(false);
     expect(
       anyBaseRunning([
         { base: null },

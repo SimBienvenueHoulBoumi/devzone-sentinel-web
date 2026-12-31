@@ -91,3 +91,32 @@ export function moduleStandbyMessage(error: unknown): MessageKey {
   }
   return "base.standbyErrors.failed";
 }
+
+// Maps a PUT or polling failure of a version change to the message shown on the services page.
+export function moduleVersionMessage(error: unknown): MessageKey {
+  if (error instanceof ForbiddenError) {
+    return "serviceUpdate.errors.forbidden";
+  }
+  if (error instanceof NotFoundError) {
+    return "base.errors.launchUnknown";
+  }
+  if (error instanceof ApiError) {
+    switch (error.code) {
+      case "bootstrap_not_allowed":
+        return "base.errors.notAllowed";
+      case "module_not_installed":
+        return "base.removeErrors.notInstalled";
+      case "no_version":
+        return "serviceUpdate.errors.noVersion";
+      case "module_asleep":
+        return "serviceUpdate.errors.asleep";
+      case "module_updating":
+      case "module_removing":
+        return "base.refusals.busy";
+    }
+    if (error.status === 503) {
+      return "base.errors.launchUnavailable";
+    }
+  }
+  return "serviceUpdate.errors.failed";
+}
