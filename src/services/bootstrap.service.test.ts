@@ -6,6 +6,7 @@ import {
   requestClusterBootstrap,
   requestModuleRemoval,
   requestModuleStandby,
+  requestModuleVersion,
 } from "./bootstrap.service";
 
 function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
@@ -105,5 +106,19 @@ describe("bootstrap.service", () => {
       { asleep },
     );
     expect(request.instructionId).toBe("s1");
+  });
+
+  it("asks for a version without ever naming it", async () => {
+    const api = fakeApi({
+      put: vi.fn().mockResolvedValue({
+        instructionId: "v1",
+        expiresAt: "2026-12-20T12:01:00Z",
+      }),
+    });
+    await requestModuleVersion("a/b", "gitlab", "previous", api);
+    expect(api.put).toHaveBeenCalledWith(
+      "/api/clusters/a%2Fb/bootstrap/modules/gitlab/version",
+      { to: "previous" },
+    );
   });
 });

@@ -6,18 +6,21 @@ import type {
   BootstrapOptions,
   ClusterBootstrap,
   ClusterBootstrapState,
+  VersionTarget,
 } from "@/models";
 import {
   getClusterBootstrap,
   requestClusterBootstrap,
   requestModuleRemoval,
   requestModuleStandby,
+  requestModuleVersion,
 } from "@/services/bootstrap.service";
 import {
   bootstrapLaunchMessage,
   bootstrapLoadMessage,
   moduleRemovalMessage,
   moduleStandbyMessage,
+  moduleVersionMessage,
 } from "./cluster-bootstrap-errors";
 
 // Polling interval while waiting for the agent's answer to a bootstrap request.
@@ -38,6 +41,10 @@ export interface ClusterBootstrapController {
   switching: string | null;
   standbyError: MessageKey | null;
   setAsleep: (module: string, asleep: boolean) => void;
+  // Service whose version change is being sent or awaits the agent's answer; its steps then come with the heartbeat.
+  moving: string | null;
+  versionError: MessageKey | null;
+  setVersion: (module: string, to: VersionTarget) => void;
 }
 
 // Everything the hook holds for one drawer selection; a new selection starts from scratch.
@@ -55,6 +62,10 @@ interface Snapshot {
   // True once the standby instruction is sent, like removalSent.
   standbySent: boolean;
   standbyError: MessageKey | null;
+  moving: string | null;
+  // True once the version instruction is sent, like removalSent.
+  versionSent: boolean;
+  versionError: MessageKey | null;
 }
 
 function emptySnapshot(key: string): Snapshot {
@@ -70,12 +81,15 @@ function emptySnapshot(key: string): Snapshot {
     switching: null,
     standbySent: false,
     standbyError: null,
+    moving: null,
+    versionSent: false,
+    versionError: null,
   };
 }
 
 // What ends each wait, where its failure is shown, and how it reads.
 const POLLS: Record<
-  "request" | "removal" | "standby",
+  "request" | "removal" | "standby" | "version",
   {
     done: Partial<Snapshot>;
     failed: (message: MessageKey) => Partial<Snapshot>;
@@ -97,9 +111,14 @@ const POLLS: Record<
     failed: (standbyError) => ({ standbyError }),
     message: moduleStandbyMessage,
   },
+  version: {
+    done: { moving: null, versionSent: false },
+    failed: (versionError) => ({ versionError }),
+    message: moduleVersionMessage,
+  },
 };
 
-// Loads the base catalog of the selected cluster, sends a bootstrap request, a module removal or a standby request, and polls until the agent answers.
+// Loads the base catalog of the selected cluster, sends a bootstrap request, a module removal, a standby request or a version change, and polls until the agent answers.
 // Why only until the answer: the progress itself travels in the cluster's heartbeat (base), refreshed with the list.
 // onAnswered lets the container refresh the cluster list as soon as the agent has answered.
 export function useClusterBootstrap(
@@ -153,9 +172,14 @@ export function useClusterBootstrap(
     };
   }, [clusterId, key, update]);
 
-  const { launching, waiting, removing, switching } = current;
+  const { launching, waiting, removing, switching, moving } = current;
   // One action at a time: the agent answers them one by one.
-  const busy = launching || waiting || removing !== null || switching !== null;
+  const busy =
+    launching ||
+    waiting ||
+    removing !== null ||
+    switching !== null ||
+    moving !== null;
   const launch = useCallback(
     (modules: string[], options: BootstrapOptions = {}) => {
       if (clusterId === null || busy) {
@@ -223,6 +247,27 @@ export function useClusterBootstrap(
     [busy, clusterId, key, update],
   );
 
+  const setVersion = useCallback(
+    (module: string, to: VersionTarget) => {
+      if (clusterId === null || busy) {
+        return;
+      }
+      update(key, { moving: module, versionSent: false, versionError: null });
+      requestModuleVersion(clusterId, module, to)
+        .then((request) => {
+          deadline.current = request.expiresAt.getTime();
+          update(key, { versionSent: true });
+        })
+        .catch((error: unknown) =>
+          update(key, {
+            moving: null,
+            versionError: moduleVersionMessage(error),
+          }),
+        );
+    },
+    [busy, clusterId, key, update],
+  );
+
   // What the poll waits for, one at a time.
   const pollFor: keyof typeof POLLS | null = waiting
     ? "request"
@@ -230,7 +275,9 @@ export function useClusterBootstrap(
       ? "removal"
       : current.standbySent
         ? "standby"
-        : null;
+        : current.versionSent
+          ? "version"
+          : null;
 
   // Poll the latest request until the agent answers it, the instruction expires, or the API fails.
   useEffect(() => {
@@ -295,6 +342,9 @@ export function useClusterBootstrap(
       switching: null,
       standbyError: null,
       setAsleep,
+      moving: null,
+      versionError: null,
+      setVersion,
     };
   }
   return {
@@ -309,5 +359,8 @@ export function useClusterBootstrap(
     switching: current.switching,
     standbyError: current.standbyError,
     setAsleep,
+    moving: current.moving,
+    versionError: current.versionError,
+    setVersion,
   };
 }

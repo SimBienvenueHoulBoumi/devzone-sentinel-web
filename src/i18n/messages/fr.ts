@@ -238,6 +238,7 @@ export const fr = {
       degraded: "En échec",
       asleep: "En veille",
       removing: "Désinstallation",
+      updating: "Mise à jour",
     },
     waiting: "Demande envoyée à l'agent. En attente de sa réponse…",
     notLaunched: "Socle non lancé",
@@ -639,6 +640,37 @@ export const fr = {
     unavailableText:
       "L'état des applications ne peut pas être lu pour le moment. Réessayez plus tard.",
     loading: "Chargement des applications",
+  },
+  serviceUpdate: {
+    version: "Version {version}",
+    newer: "Nouvelle version",
+    security: "Correctif de sécurité",
+    action: "Mettre à jour",
+    label: "Mettre à jour {service} vers la version {version}",
+    title: "Mettre à jour {service} ?",
+    text: "{service} passe de la version {from} à la version {to}. Il s'arrête, parfois une dizaine de minutes, le temps de copier ses données puis de redémarrer. Si la copie échoue, rien n'est changé.",
+    back: "Revenir à la version {version}",
+    backLabel: "Revenir à la version {version} de {service}",
+    backTitle: "Ramener {service} à la version {version} ?",
+    backText:
+      "Les données d'avant la mise à jour sont remises en place. Tout ce qui a été ajouté dans {service} depuis est perdu, sans retour possible.",
+    steps: {
+      stopping: "Arrêt du service…",
+      copying: "Copie des données…",
+      restoring: "Remise en place des données…",
+      applying: "Changement de version…",
+      starting:
+        "Démarrage de la version {version}. Cela peut prendre dix minutes…",
+    },
+    failed: "Le passage à la version {version} a échoué : {reason}",
+    unknown: "raison inconnue",
+    notStarted: "Mise à jour non lancée",
+    errors: {
+      forbidden: "Seul le superadmin peut changer la version d'un service.",
+      noVersion: "Aucune autre version n'est disponible pour ce service.",
+      asleep: "Ce service est en veille. Réveillez-le d'abord.",
+      failed: "La demande n'a pas abouti. Réessayez plus tard.",
+    },
   },
   uninstall: {
     action: "Désinstaller",
