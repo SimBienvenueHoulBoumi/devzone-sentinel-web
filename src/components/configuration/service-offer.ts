@@ -1,4 +1,3 @@
-import type { MessageKey } from "@/i18n";
 import type {
   BaseModule,
   BootstrapOptions,
@@ -15,37 +14,11 @@ import {
   withDependencies,
 } from "./base-plan";
 
-// Services destinés aux utilisateurs, dans l'ordre proposé.
-// Pourquoi pas les autres modules : techniques, ils viennent avec le service qui en a besoin.
-export const OFFERED_SERVICES: readonly {
-  module: string;
-  nameKey: MessageKey;
-  aboutKey: MessageKey;
-}[] = [
-  {
-    module: "gitlab",
-    nameKey: "offers.service.gitlab",
-    aboutKey: "offers.about.gitlab",
-  },
-  {
-    module: "nexus",
-    nameKey: "offers.service.nexus",
-    aboutKey: "offers.about.nexus",
-  },
-  {
-    module: "monitoring",
-    nameKey: "offers.service.monitoring",
-    aboutKey: "offers.about.monitoring",
-  },
-];
-
 // Service installable : ce qu'il ajoute au cluster, et s'il tient dans sa mémoire.
 export interface ServiceOffer {
-  module: string;
-  nameKey: MessageKey;
-  aboutKey: MessageKey;
+  module: BaseModule;
   // Modules installés avec lui parce qu'ils manquent.
-  added: string[];
+  added: BaseModule[];
   // Mémoire du service et de ce qu'il ajoute.
   memoryBytes: number;
   // Mémoire qui manque au cluster ; 0 si le service tient.
@@ -74,11 +47,11 @@ export function serviceOffers(
 ): ServiceOffer[] {
   const present = new Set(base.modules.map((entry) => entry.name));
   const installed = installedModules(catalog, base);
-  return OFFERED_SERVICES.filter(
-    ({ module }) =>
-      !present.has(module) && catalog.some((entry) => entry.name === module),
-  ).map(({ module, nameKey, aboutKey }) => {
-    const wanted = withDependencies(module, catalog, installed);
+  const offered = catalog.filter(
+    (entry) => entry.offered && !present.has(entry.name),
+  );
+  return offered.map((module) => {
+    const wanted = withDependencies(module.name, catalog, installed);
     const fresh = catalog.filter(
       (entry) => wanted.has(entry.name) && !present.has(entry.name),
     );
@@ -90,20 +63,11 @@ export function serviceOffers(
     );
     return {
       module,
-      nameKey,
-      aboutKey,
-      added: fresh
-        .map((entry) => entry.name)
-        .filter((entry) => entry !== module),
+      added: fresh.filter((entry) => entry !== module),
       memoryBytes: fresh.reduce((sum, entry) => sum + entry.memoryBytes, 0),
       missingBytes: Math.max(0, neededBytes - availableBytes),
     };
   });
-}
-
-// Service proposé qui correspond à un module ; undefined pour un module technique.
-export function offeredService(module: string) {
-  return OFFERED_SERVICES.find((entry) => entry.module === module);
 }
 
 // Domaine et émetteur en place : ceux de la dernière demande, sinon déduits des adresses des modules.

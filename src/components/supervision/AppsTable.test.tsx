@@ -45,6 +45,39 @@ describe("AppsTable", () => {
     expect(screen.getByText(t("apps.facts.failing"))).toBeDefined();
   });
 
+  it("keeps the platform apart, unless one of its parts fails", () => {
+    const platform = (name: string, healthy: boolean) => ({
+      ...app(name, healthy),
+      part: "platform" as const,
+    });
+    render(
+      <AppsTable
+        apps={[
+          app("shop", true),
+          { ...app("gitlab", true), part: "service" },
+          platform("coredns", true),
+          platform("traefik", false),
+        ]}
+        history={[]}
+      />,
+    );
+    const names = () =>
+      bodyRows().map((row) => within(row).getAllByRole("cell")[1].textContent);
+    expect(names().sort()).toEqual(["gitlab", "shop", "traefik"]);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: t("apps.withPlatform") }),
+    );
+    expect(names()).toContain("coredns");
+  });
+
+  it("has no platform filter when there is nothing to show with it", () => {
+    render(<AppsTable apps={[app("front", true)]} history={[]} />);
+    expect(
+      screen.queryByRole("button", { name: t("apps.withPlatform") }),
+    ).toBeNull();
+  });
+
   it("filters on failing applications only when the button is on", () => {
     render(
       <AppsTable

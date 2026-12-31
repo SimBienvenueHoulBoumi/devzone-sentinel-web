@@ -1,3 +1,4 @@
+import type { Locale } from "@/i18n";
 import type { Member, MemberRole } from "./members";
 
 // Niveau d'accès qu'un rôle donne sur un service, du plus faible au plus fort (GET /api/members).
@@ -14,28 +15,22 @@ export interface ServiceAccess {
 // Service de la console elle-même : un superadmin ne peut pas s'en retirer l'administration (l'API le refuse aussi).
 export const CONSOLE_SERVICE = "console";
 
-// Noms propres des services : ils ne se traduisent pas. Un service absent d'ici garde sa clé.
-const SERVICE_NAMES: Readonly<Record<string, string>> = {
-  console: "Console",
-  gitlab: "GitLab",
-  nexus: "Nexus",
-  monitoring: "Grafana",
-  argocd: "Argo CD",
-  traefik: "Traefik",
-};
-
 // Services et niveaux proposés par les rôles ; la console d'abord, puis l'ordre alphabétique.
+// Un service qui n'est pas installé n'est pas proposé.
 // Un rôle sans service connu n'apparaît pas ici : il se règle dans l'onglet Membres.
-export function serviceAccess(roles: MemberRole[]): ServiceAccess[] {
+export function serviceAccess(
+  roles: MemberRole[],
+  locale: Locale,
+): ServiceAccess[] {
   const services = new Map<string, ServiceAccess>();
   for (const level of ACCESS_LEVELS) {
     for (const role of roles) {
-      if (!role.service || role.level !== level) {
+      if (!role.service || role.level !== level || role.installed === false) {
         continue;
       }
       const known = services.get(role.service) ?? {
         service: role.service,
-        name: SERVICE_NAMES[role.service] ?? role.service,
+        name: role.serviceTitle?.[locale] ?? role.service,
         levels: [],
       };
       known.levels.push({ level, role: role.key });
@@ -47,6 +42,16 @@ export function serviceAccess(roles: MemberRole[]): ServiceAccess[] {
       Number(b.service === CONSOLE_SERVICE) -
         Number(a.service === CONSOLE_SERVICE) ||
       a.name.localeCompare(b.name, "fr"),
+  );
+}
+
+// Rôles à proposer : ceux des services installés, et ceux que le membre a déjà, pour pouvoir les retirer.
+export function offeredRoles(
+  roles: MemberRole[],
+  held: string[] = [],
+): MemberRole[] {
+  return roles.filter(
+    (role) => role.installed !== false || held.includes(role.key),
   );
 }
 

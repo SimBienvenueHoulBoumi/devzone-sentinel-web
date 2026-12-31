@@ -11,33 +11,6 @@ import {
 // Commande d'accord, lancée par le propriétaire du cluster depuis une machine qui y a accès.
 export const ALLOW_BOOTSTRAP_COMMAND = "devzonectl agent allow-bootstrap";
 
-// Description de chaque module connu ; un module inconnu de la console s'affiche sans description.
-export const MODULE_DESCRIPTIONS: Readonly<Record<string, MessageKey>> = {
-  traefik: "base.modules.traefik",
-  "cert-manager": "base.modules.cert-manager",
-  "cloudnative-pg": "base.modules.cloudnative-pg",
-  kyverno: "base.modules.kyverno",
-  harbor: "base.modules.harbor",
-  zitadel: "base.modules.zitadel",
-  nexus: "base.modules.nexus",
-  monitoring: "base.modules.monitoring",
-  gitlab: "base.modules.gitlab",
-  "devzone-org-operator": "base.modules.devzone-org-operator",
-  sso: "base.modules.sso",
-};
-
-// Commandes qui lisent les accès d'administration générés dans le cluster ; la plateforme ne les voit jamais.
-export const ADMIN_SECRET_COMMANDS: Readonly<Record<string, string>> = {
-  zitadel: "kubectl -n zitadel get secret zitadel-admin -o yaml",
-  nexus: "kubectl -n nexus get secret nexus-root -o yaml",
-  monitoring: "kubectl -n monitoring get secret grafana-admin -o yaml",
-  gitlab: "kubectl -n gitlab get secret gitlab-root -o yaml",
-};
-
-// Modules connus mais retirés de l'offre : on ne les propose plus, on montre et on désinstalle ceux déjà en place.
-// Pourquoi Harbor : installé, il garde le mot de passe public de son éditeur et n'a ni adresse ni connexion unique.
-export const WITHDRAWN_MODULES: ReadonlySet<string> = new Set(["harbor"]);
-
 // Domaine d'exemple de l'aide du champ, tant que rien n'est saisi (nom réservé à la documentation).
 export const DOMAIN_EXAMPLE = "devzone.example.org";
 

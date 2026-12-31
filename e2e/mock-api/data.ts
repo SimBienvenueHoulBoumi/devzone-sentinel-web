@@ -1,6 +1,8 @@
 // Données fixes du faux serveur sentinel : dates relatives à l'instant de la requête, pour des libellés stables
 // (« il y a 5 min ») quel que soit le moment du test.
 
+import catalog from "./catalog.json" with { type: "json" };
+
 export const NOW = () => Date.now();
 const ago = (minutes: number) =>
   new Date(NOW() - minutes * 60_000).toISOString();
@@ -9,6 +11,7 @@ export function apps() {
   const healthy = Array.from({ length: 12 }, (_, i) => ({
     namespace: i < 6 ? "checkout" : "payment",
     name: `service-${String(i + 1).padStart(2, "0")}`,
+    part: "application",
     kind: "Deployment",
     healthy: true,
     reason: "",
@@ -19,6 +22,7 @@ export function apps() {
     {
       namespace: "checkout",
       name: "cart",
+      part: "application",
       kind: "Deployment",
       healthy: false,
       reason: "CrashLoopBackOff",
@@ -28,6 +32,7 @@ export function apps() {
     {
       namespace: "argocd",
       name: "argocd-application-controller",
+      part: "platform",
       kind: "StatefulSet",
       healthy: true,
       reason: "",
@@ -172,7 +177,7 @@ export function clusters() {
       profile: {
         distribution: "docker-desktop",
         architectures: ["arm64"],
-        allocatable: { cpuMillicores: 8000, memoryBytes: 3 * GIB },
+        allocatable: { cpuMillicores: 8000, memoryBytes: 3.5 * GIB },
         storageClasses: [
           {
             name: "hostpath",
@@ -190,90 +195,9 @@ export function clusters() {
 const MIB = 1024 * 1024;
 const GIB = 1024 * MIB;
 
-// Catalogue du socle, comme celui de la plateforme (devzone-sentinel, internal/audit/bootstrap.go).
+// Catalogue du socle, tel que la plateforme le renvoie (devzone-agent, internal/bootstrap/catalog.yaml).
 export function bootstrapCatalog() {
-  return {
-    catalog: [
-      {
-        name: "traefik",
-        memoryBytes: 256 * MIB,
-        requires: [],
-        needsDomain: false,
-        needsIssuer: false,
-      },
-      {
-        name: "cert-manager",
-        memoryBytes: 512 * MIB,
-        requires: [],
-        needsDomain: false,
-        needsIssuer: false,
-      },
-      {
-        name: "cloudnative-pg",
-        memoryBytes: 256 * MIB,
-        requires: [],
-        needsDomain: false,
-        needsIssuer: false,
-      },
-      {
-        name: "kyverno",
-        memoryBytes: GIB,
-        requires: [],
-        needsDomain: false,
-        needsIssuer: false,
-      },
-      {
-        name: "harbor",
-        memoryBytes: 2 * GIB,
-        requires: [],
-        needsDomain: false,
-        needsIssuer: false,
-      },
-      {
-        name: "zitadel",
-        memoryBytes: 1.5 * GIB,
-        requires: ["traefik", "cloudnative-pg"],
-        needsDomain: true,
-        needsIssuer: false,
-      },
-      {
-        name: "sso",
-        memoryBytes: 128 * MIB,
-        requires: ["traefik", "cert-manager", "zitadel"],
-        needsDomain: true,
-        needsIssuer: true,
-      },
-      {
-        name: "nexus",
-        memoryBytes: 3 * GIB,
-        requires: ["traefik"],
-        needsDomain: true,
-        needsIssuer: false,
-      },
-      {
-        name: "monitoring",
-        memoryBytes: 1.5 * GIB,
-        requires: ["traefik"],
-        needsDomain: true,
-        needsIssuer: false,
-      },
-      {
-        name: "gitlab",
-        memoryBytes: 5 * GIB,
-        requires: ["traefik", "cloudnative-pg"],
-        needsDomain: true,
-        needsIssuer: false,
-      },
-      {
-        name: "devzone-org-operator",
-        memoryBytes: 256 * 1024 * 1024,
-        requires: ["zitadel"],
-        needsDomain: true,
-        needsIssuer: false,
-      },
-    ],
-    argocdMemoryBytes: GIB,
-  };
+  return { catalog, argocdMemoryBytes: GIB };
 }
 
 export function audit(clusterId: string) {
@@ -310,30 +234,45 @@ export function memberRoles() {
       key: "argocd-read",
       displayName: "Argo CD read-only",
       service: "argocd",
+      serviceTitle: { fr: "Argo CD", en: "Argo CD" },
       level: "read",
+    },
+    {
+      key: "grafana-user",
+      displayName: "Grafana",
+      service: "monitoring",
+      serviceTitle: catalog.find(({ name }) => name === "monitoring")?.title,
+      level: "use",
+      installed: false,
     },
     {
       key: "nexus",
       displayName: "Nexus",
       service: "nexus",
+      serviceTitle: { fr: "Nexus", en: "Nexus" },
+      installed: true,
       level: "administer",
     },
     {
       key: "nexus-read",
       displayName: "Nexus (read only)",
       service: "nexus",
+      serviceTitle: { fr: "Nexus", en: "Nexus" },
+      installed: true,
       level: "read",
     },
     {
       key: "portal",
       displayName: "Service portal",
       service: "console",
+      serviceTitle: { fr: "Console", en: "Console" },
       level: "use",
     },
     {
       key: "superadmin",
       displayName: "Platform superadmin",
       service: "console",
+      serviceTitle: { fr: "Console", en: "Console" },
       level: "administer",
     },
   ];

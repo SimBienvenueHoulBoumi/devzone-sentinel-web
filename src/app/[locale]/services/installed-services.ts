@@ -1,5 +1,4 @@
-import { offeredService } from "@/components/configuration";
-import type { BaseModuleStatus, Link } from "@/models";
+import type { BaseModule, BaseModuleStatus, Link } from "@/models";
 import { SYNC_EXTERNAL } from "@/models";
 import { sameAddress } from "@/models/address";
 
@@ -11,15 +10,17 @@ export interface InstalledService {
   module?: BaseModuleStatus;
 }
 
-// Nom sous lequel un module se présente dans le portail, quand ce n'est pas le sien.
-const PORTAL_NAMES: Record<string, string> = { monitoring: "grafana" };
-
-// Vrai si ce lien ouvre ce module : même adresse, sinon même nom.
-function matches(link: Link, module: BaseModuleStatus): boolean {
+// Vrai si ce lien ouvre ce module : même adresse, sinon un rôle du module, sinon le même nom.
+function matches(
+  link: Link,
+  module: BaseModuleStatus,
+  about: BaseModule,
+): boolean {
   return (
     (module.url !== undefined &&
       sameAddress(module.url) === sameAddress(link.url)) ||
-    link.name.toLowerCase() === (PORTAL_NAMES[module.name] ?? module.name)
+    (about.roles ?? []).some(({ key }) => link.roles?.includes(key)) ||
+    link.name.toLowerCase() === module.name
   );
 }
 
@@ -27,13 +28,21 @@ function matches(link: Link, module: BaseModuleStatus): boolean {
 export function installedServices(
   links: Link[],
   modules: BaseModuleStatus[],
+  catalog: BaseModule[] = [],
 ): InstalledService[] {
+  const about = new Map(
+    catalog
+      .filter((entry) => entry.service)
+      .map((entry) => [entry.name, entry]),
+  );
   const services = modules.filter(
-    (entry) => offeredService(entry.name) && entry.sync !== SYNC_EXTERNAL,
+    (entry) => about.has(entry.name) && entry.sync !== SYNC_EXTERNAL,
   );
   const linked = links.map((link) => ({
     link,
-    module: services.find((entry) => matches(link, entry)),
+    module: services.find((entry) =>
+      matches(link, entry, about.get(entry.name) as BaseModule),
+    ),
   }));
   const shown = new Set(linked.map(({ module }) => module?.name));
   return [

@@ -105,9 +105,18 @@ function updatesStatus() {
   };
 }
 
+// Socle tel que la plateforme le renvoie : avec le catalogue de l'agent.
+function reportedBase() {
+  return { ...base, catalog: data.bootstrapCatalog().catalog };
+}
+
 function clusterList() {
   const known = scenario.clusterConnected
-    ? data.clusters().map((c) => ({ ...c, agentVersion: running.agent, base }))
+    ? data.clusters().map((c) => ({
+        ...c,
+        agentVersion: running.agent,
+        base: reportedBase(),
+      }))
     : [];
   return [
     ...known,
@@ -126,7 +135,9 @@ function clusterList() {
           agentVersion: inventory ? running.agent : "",
           nodes: inventory ? [{ name: `${r.name}-node`, ready: true }] : [],
           // Premier inventaire reçu : profil détecté et socle rapporté, comme lab-1 (parcours complet).
-          ...(inventory ? { profile: data.clusters()[0].profile, base } : {}),
+          ...(inventory
+            ? { profile: data.clusters()[0].profile, base: reportedBase() }
+            : {}),
         };
       }),
   ];

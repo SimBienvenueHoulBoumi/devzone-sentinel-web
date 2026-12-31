@@ -1,3 +1,5 @@
+import catalog from "../../../../e2e/mock-api/catalog.json";
+import type { BaseModule } from "@/models";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppShell } from "@/components/layout";
@@ -62,6 +64,10 @@ async function renderServices(query = "") {
   );
 }
 
+// The catalog, as the agent sends it.
+const described = (name: string) =>
+  catalog.find((entry) => entry.name === name) as BaseModule;
+
 describe("ServicesPage", () => {
   afterEach(() => {
     cleanup();
@@ -81,14 +87,14 @@ describe("ServicesPage", () => {
         module: "harbor",
         progress: "healthy",
         url: "https://harbor.example.org/",
-        entry: "http://harbor.harbor.svc",
+        about: described("harbor"),
       },
       {
         clusterId: "c1",
         clusterName: "lab-1",
         module: "traefik",
         progress: "syncing",
-        entry: "http://traefik.traefik.svc",
+        about: described("traefik"),
       },
       {
         clusterId: "c1",

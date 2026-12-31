@@ -26,7 +26,6 @@ export { UninstallDialog, type UninstallDialogProps } from "./UninstallDialog";
 export {
   currentOptions,
   installRequest,
-  offeredService,
   serviceOffers,
   type ServiceOffer,
 } from "./service-offer";

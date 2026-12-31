@@ -22,12 +22,11 @@ import type {
   ClusterProfile,
   StandbyRefusal,
 } from "@/models";
+import { adminSecretCommand } from "@/models";
 import {
-  ADMIN_SECRET_COMMANDS,
   ALLOW_BOOTSTRAP_COMMAND,
   DOMAIN_EXAMPLE,
   ISSUER_MODULE,
-  MODULE_DESCRIPTIONS,
   baseBudget,
   baseStage,
   canSelect,
@@ -39,7 +38,6 @@ import {
   withDependencies,
   withoutDependents,
   MODULE_PROGRESS_VIEW,
-  WITHDRAWN_MODULES,
 } from "./base-plan";
 
 // Modules proposés par défaut sur un cluster neuf : l'entrée HTTP et les certificats, socle de tout le reste.
@@ -230,7 +228,7 @@ function ModulePicker({
   busy,
   onLaunch,
 }: ModulePickerProps) {
-  const { t, tag } = useI18n();
+  const { t, tag, locale } = useI18n();
   const baseId = useId();
   const [domain, setDomain] = useState(initialOptions.domain ?? "");
   const [selfSigned, setSelfSigned] = useState(
@@ -251,7 +249,8 @@ function ModulePicker({
   });
   // Un module retiré de l'offre reste listé là où il est déjà en place, pour que la demande ne l'oublie pas.
   const offered = catalog.filter(
-    ({ name }) => !WITHDRAWN_MODULES.has(name) || initial.includes(name),
+    ({ name, service, offered }) =>
+      !service || offered || initial.includes(name),
   );
   const budget = baseBudget(catalog, argocdMemoryBytes, selected, profile);
   const domainNeeded = needsDomain(catalog, selected);
@@ -307,7 +306,7 @@ function ModulePicker({
             selected,
             profile,
           );
-          const description = MODULE_DESCRIPTIONS[entry.name];
+          const description = entry.about?.[locale];
           return (
             <div key={entry.name} className="flex items-start gap-2 text-sm">
               <input
@@ -326,7 +325,7 @@ function ModulePicker({
                   </span>
                 </span>
                 {description ? (
-                  <span className="text-muted">{t(description)}</span>
+                  <span className="text-muted">{description}</span>
                 ) : null}
                 {entry.requires?.length ? (
                   <span className="text-muted">
@@ -475,9 +474,10 @@ export function ClusterBaseSection({
     domain: request?.domain,
     issuer: request?.issuer,
   };
-  const adminModules = installed.filter(
-    (name) => ADMIN_SECRET_COMMANDS[name] !== undefined,
-  );
+  const adminCommands = (base?.catalog ?? [])
+    .filter((entry) => installed.includes(entry.name))
+    .map(adminSecretCommand)
+    .filter((command) => command !== null);
   const actionKey: MessageKey =
     stage === "failed"
       ? "base.retry"
@@ -535,12 +535,12 @@ export function ClusterBaseSection({
           {t("base.requestDomain", { domain: request.domain })}
         </p>
       ) : null}
-      {adminModules.length > 0 ? (
+      {adminCommands.length > 0 ? (
         <Alert level="info" title={t("base.adminSecretsTitle")}>
           <span className="flex flex-col gap-2">
             <span>{t("base.adminSecretsText")}</span>
-            {adminModules.map((name) => (
-              <CommandBlock key={name} command={ADMIN_SECRET_COMMANDS[name]} />
+            {adminCommands.map((command) => (
+              <CommandBlock key={command} command={command} />
             ))}
           </span>
         </Alert>
