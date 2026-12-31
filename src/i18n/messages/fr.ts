@@ -186,22 +186,6 @@ export const fr = {
     chooseModules: "Modules du socle",
     argocdIncluded:
       "Argo CD ({memory}) est toujours installé : il déploie et maintient les modules choisis.",
-    modules: {
-      traefik: "Entrée HTTP et HTTPS des services.",
-      "cert-manager": "Certificats TLS délivrés et renouvelés automatiquement.",
-      "cloudnative-pg": "Bases PostgreSQL gérées dans le cluster.",
-      kyverno: "Règles de sécurité appliquées aux déploiements.",
-      harbor: "Registre d'images privé.",
-      zitadel: "Authentification unique (SSO) des services.",
-      nexus: "Dépôt d'artefacts (Maven, npm, PyPI…).",
-      monitoring:
-        "Métriques et tableaux de bord (Prometheus, Grafana sous grafana.<domaine>).",
-      gitlab:
-        "Dépôts Git et intégration continue (GitLab CE sous gitlab.<domaine>).",
-      sso: "Connexion unique aux services par Zitadel (oauth2-proxy sous auth.<domaine>).",
-      "devzone-org-operator":
-        "Chaque organisation Zitadel obtient son namespace, ses quotas et son projet Argo CD.",
-    },
     requires: "Installe aussi : {modules}",
     domain: "Domaine",
     domainHint:
@@ -600,7 +584,14 @@ export const fr = {
     },
   },
   apps: {
+    part: {
+      application: "Application",
+      service: "Service",
+      platform: "Plateforme",
+    },
+    withPlatform: "Afficher la plateforme",
     columns: {
+      part: "Catégorie",
       namespace: "Espace de noms",
       name: "Application",
       reason: "Raison",
@@ -691,16 +682,6 @@ export const fr = {
   },
   offers: {
     title: "Services disponibles",
-    service: {
-      gitlab: "GitLab",
-      nexus: "Nexus",
-      monitoring: "Métriques et alertes",
-    },
-    about: {
-      gitlab: "Dépôts Git et intégration continue.",
-      nexus: "Bibliothèques pour vos builds : Maven, npm, PyPI.",
-      monitoring: "Tableaux de bord Grafana, et alertes affichées ici.",
-    },
     install: "Installer",
     installLabel: "Installer {service}",
     memory: "Mémoire : {memory}",

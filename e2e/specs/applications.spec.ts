@@ -30,21 +30,33 @@ test.describe("list", () => {
     });
     await expect(rows(page)).toHaveCount(10);
     await expect(pagination).toContainText(
-      t("table.range", { start: 1, end: 10, total: 14 }),
+      t("table.range", { start: 1, end: 10, total: 13 }),
     );
     await expect(
       pagination.getByRole("button", { name: t("table.previous") }),
     ).toBeDisabled();
     await pagination.getByRole("button", { name: t("table.next") }).click();
-    await expect(rows(page)).toHaveCount(4);
+    await expect(rows(page)).toHaveCount(3);
     await expect(pagination).toContainText(
-      t("table.range", { start: 11, end: 14, total: 14 }),
+      t("table.range", { start: 11, end: 13, total: 13 }),
     );
     await expect(
       pagination.getByRole("button", { name: t("table.next") }),
     ).toBeDisabled();
     await pagination.getByRole("button", { name: "Page 1" }).click();
     await expect(rows(page)).toHaveCount(10);
+  });
+
+  test("the parts of the platform show on demand", async ({ page }) => {
+    const argocd = rows(page).filter({ hasText: "argocd" });
+    const filter = page.getByRole("searchbox", {
+      name: t("table.filterLabel"),
+    });
+    await filter.fill("argocd");
+    await expect(argocd).toHaveCount(0);
+    await page.getByRole("button", { name: t("apps.withPlatform") }).click();
+    await expect(argocd).toHaveCount(1);
+    await expect(argocd).toContainText(t("apps.part.platform"));
   });
 
   test("only failing applications on demand", async ({ page }) => {
@@ -73,9 +85,7 @@ test.describe("list", () => {
       exact: true,
     });
     await sort.click();
-    await expect(rows(page).first()).toContainText(
-      "argocd-application-controller",
-    );
+    await expect(rows(page).first()).toContainText("cart");
     await sort.click();
     await expect(rows(page).first()).toContainText("service-12");
   });

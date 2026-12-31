@@ -5,7 +5,15 @@ import { installRequest, serviceOffers } from "./service-offer";
 const GIB = 1024 ** 3;
 
 function entry(name: string, gib: number, requires: string[] = []): BaseModule {
-  return { name, memoryBytes: gib * GIB, requires, needsDomain: true };
+  const service = ["nexus", "gitlab", "harbor"].includes(name);
+  return {
+    name,
+    memoryBytes: gib * GIB,
+    requires,
+    needsDomain: true,
+    service,
+    offered: service && name !== "harbor",
+  };
 }
 
 const CATALOG = [
@@ -38,10 +46,8 @@ describe("serviceOffers", () => {
 
     expect(serviceOffers(BOOTSTRAP, installed, profile(20))).toEqual([
       {
-        module: "gitlab",
-        nameKey: "offers.service.gitlab",
-        aboutKey: "offers.about.gitlab",
-        added: ["cloudnative-pg"],
+        module: CATALOG[4],
+        added: [CATALOG[2]],
         memoryBytes: 7 * GIB,
         missingBytes: 0,
       },
@@ -52,9 +58,9 @@ describe("serviceOffers", () => {
     const catalog = [...CATALOG, entry("harbor", 1)];
     expect(
       serviceOffers({ ...BOOTSTRAP, catalog }, base(), profile(32)).map(
-        ({ module }) => module,
+        ({ module }) => module.name,
       ),
-    ).toEqual(["gitlab", "nexus"]);
+    ).toEqual(["nexus", "gitlab"]);
   });
 
   it("tells when the cluster lacks memory, counting what is installed", () => {

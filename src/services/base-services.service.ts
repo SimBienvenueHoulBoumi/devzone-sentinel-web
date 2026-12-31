@@ -1,5 +1,4 @@
 import {
-  BASE_ENTRY_POINTS,
   type BaseService,
   type Cluster,
   type Link,
@@ -24,7 +23,9 @@ export function toBaseServices(clusters: Cluster[]): BaseService[] {
         module: status.name,
         progress: moduleProgress(status),
         url: status.url,
-        entry: BASE_ENTRY_POINTS[status.name],
+        about: cluster.base?.catalog?.find(
+          (entry) => entry.name === status.name,
+        ),
       });
     }
   }
@@ -66,7 +67,8 @@ export function filterBaseServices(
   }
   return services.filter(
     (s) =>
-      s.module.toLocaleLowerCase("fr").includes(q) ||
-      s.clusterName.toLocaleLowerCase("fr").includes(q),
+      [s.module, ...Object.values(s.about?.title ?? {})].some((name) =>
+        name.toLocaleLowerCase("fr").includes(q),
+      ) || s.clusterName.toLocaleLowerCase("fr").includes(q),
   );
 }

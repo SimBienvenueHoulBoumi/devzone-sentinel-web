@@ -12,7 +12,6 @@ import {
   installRequest,
   MODULE_PROGRESS_VIEW,
   moduleProgress,
-  offeredService,
   serviceOffers,
   UninstallDialog,
   type ServiceOffer,
@@ -39,16 +38,18 @@ import {
 } from "@/hooks";
 import type { MessageKey } from "@/i18n";
 import { useI18n } from "@/i18n/provider";
-import type {
-  BaseModuleStatus,
-  Cluster,
-  ClusterBase,
-  Link as ServiceLink,
-  ModuleUpdate,
-  RemovalRefusal,
-  UpdateStep,
-  VersionRefusal,
-  VersionTarget,
+import {
+  moduleTitle,
+  type BaseModule,
+  type BaseModuleStatus,
+  type Cluster,
+  type ClusterBase,
+  type Link as ServiceLink,
+  type ModuleUpdate,
+  type RemovalRefusal,
+  type UpdateStep,
+  type VersionRefusal,
+  type VersionTarget,
 } from "@/models";
 import { getClusters } from "@/services/clusters.service";
 import { installedServices } from "./installed-services";
@@ -119,7 +120,7 @@ export function ServicesManager({
   links: ServiceLink[];
   query: string;
 }) {
-  const { t, tag } = useI18n();
+  const { t, tag, locale } = useI18n();
   const router = useRouter();
   const [fast, setFast] = useState(false);
   const [offer, setOffer] = useState<ServiceOffer | null>(null);
@@ -166,8 +167,8 @@ export function ServicesManager({
     latest.current = links;
   }, [links]);
   const awaited = useCallback(
-    (from: ServiceLink[], { modules: reported }: ClusterBase) =>
-      installedServices(from, reported).filter(
+    (from: ServiceLink[], { modules: reported, catalog }: ClusterBase) =>
+      installedServices(from, reported, catalog).filter(
         ({ module }) => module && arrived.current.has(module.name),
       ),
     [],
@@ -249,18 +250,16 @@ export function ServicesManager({
   const found = (...texts: (string | undefined)[]) =>
     !wanted || texts.some((text) => text?.toLocaleLowerCase().includes(wanted));
   // Nom d'un service tel que l'utilisateur le lit.
-  const nameOf = (module: BaseModuleStatus) => {
-    const service = offeredService(module.name);
-    return service ? t(service.nameKey) : module.name;
-  };
-  const installed = installedServices(links, modules).filter(
+  const nameOf = ({ name }: { name: string }) =>
+    moduleTitle(base?.catalog, name, locale);
+  const installed = installedServices(links, modules, base?.catalog).filter(
     ({ link, module }) =>
       found(link?.name, link?.description, module && nameOf(module)),
   );
   const offers =
     bootstrap && base && cluster?.profile
       ? serviceOffers(bootstrap, base, cluster.profile).filter((entry) =>
-          found(t(entry.nameKey), t(entry.aboutKey)),
+          found(nameOf(entry.module), entry.module.about?.[locale]),
         )
       : [];
 
@@ -470,7 +469,7 @@ export function ServicesManager({
           ) : (
             <ul className={GRID}>
               {offers.map((entry) => (
-                <li key={entry.module}>
+                <li key={entry.module.name}>
                   <OfferCard
                     offer={entry}
                     busy={busy}
@@ -486,21 +485,21 @@ export function ServicesManager({
       <ConfirmDialog
         open={offer !== null}
         title={t("offers.confirmTitle", {
-          service: offer ? t(offer.nameKey) : "",
+          service: offer ? nameOf(offer.module) : "",
         })}
         description={t(
           offer?.added.length ? "offers.confirmTextAdds" : "offers.confirmText",
           {
-            service: offer ? t(offer.nameKey) : "",
+            service: offer ? nameOf(offer.module) : "",
             memory: formatMemory(offer?.memoryBytes ?? 0, tag, t),
-            modules: offer?.added.join(", ") ?? "",
+            modules: offer?.added.map(nameOf).join(", ") ?? "",
           },
         )}
         confirmLabel={t("offers.install")}
         onCancel={() => setOffer(null)}
         onConfirm={() => {
           if (offer) {
-            install(offer.module);
+            install(offer.module.name);
           }
           setOffer(null);
         }}
@@ -567,14 +566,16 @@ function OfferCard({
   busy: boolean;
   onInstall: () => void;
 }) {
-  const { t, tag } = useI18n();
+  const { t, tag, locale } = useI18n();
+  const titleOf = (module: BaseModule) => module.title?.[locale] ?? module.name;
+  const name = titleOf(offer.module);
   const fits = offer.missingBytes === 0;
   return (
     <article className={`bg-paper ${SERVICE_CARD_CLASS}`}>
-      <ServiceSymbol name={offer.module} />
+      <ServiceSymbol name={offer.module.name} />
       <div className="min-w-0 flex-1 text-sm">
-        <h3 className="font-display text-base font-bold">{t(offer.nameKey)}</h3>
-        <p className="text-muted">{t(offer.aboutKey)}</p>
+        <h3 className="font-display text-base font-bold">{name}</h3>
+        <p className="text-muted">{offer.module.about?.[locale]}</p>
         <p className="text-muted mt-2">
           {t("offers.memory", {
             memory: formatMemory(offer.memoryBytes, tag, t),
@@ -582,7 +583,7 @@ function OfferCard({
         </p>
         {offer.added.length > 0 ? (
           <p className="text-muted">
-            {t("offers.adds", { modules: offer.added.join(", ") })}
+            {t("offers.adds", { modules: offer.added.map(titleOf).join(", ") })}
           </p>
         ) : null}
         {fits ? null : (
@@ -596,7 +597,7 @@ function OfferCard({
       <div>
         <Button
           size="sm"
-          aria-label={t("offers.installLabel", { service: t(offer.nameKey) })}
+          aria-label={t("offers.installLabel", { service: name })}
           disabled={busy || !fits}
           onClick={onInstall}
         >

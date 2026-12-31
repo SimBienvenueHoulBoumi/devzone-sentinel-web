@@ -46,7 +46,12 @@ export interface AppState {
   reason: string;
   since: string;
   repairsLastHour: number;
+  // Ce que c'est pour l'utilisateur ; absent d'une plateforme plus ancienne.
+  part?: AppPart;
 }
+
+// Application déployée, service installé depuis la console, ou pièce de la plateforme.
+export type AppPart = "application" | "service" | "platform";
 
 // Entrée de l'historique des réparations (GET /api/history).
 export interface HistoryEntry {

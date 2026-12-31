@@ -1,4 +1,5 @@
-import type { MessageKey } from "@/i18n";
+import type { Locale, MessageKey } from "@/i18n";
+import type { MemberRole } from "./members";
 
 // Profil du cluster détecté par l'agent à sa connexion (GET /api/clusters, champ profile).
 export interface ClusterProfile {
@@ -112,11 +113,27 @@ export interface ClusterBase {
   phase?: BasePhase;
   error?: string;
   modules: BaseModuleStatus[];
+  // Description de chaque module, envoyée par l'agent.
+  catalog?: BaseModule[];
 }
 
 // Module du catalogue fermé de la plateforme, avec la mémoire qu'il demande.
+// Pourquoi tout vient de l'agent : un service ajouté à son catalogue apparaît ici sans changer la console.
 export interface BaseModule {
   name: string;
+  title?: Record<Locale, string>;
+  about?: Record<Locale, string>;
+  // Service destiné aux utilisateurs ; sinon pièce de la plateforme.
+  service?: boolean;
+  // Proposé à l'installation. Un service qui ne l'est plus se montre et se désinstalle là où il est en place.
+  offered?: boolean;
+  // Adresse interne au cluster ; absente pour un contrôleur sans point d'entrée.
+  entry?: string;
+  // Secret des accès d'administration (namespace/nom) ; la plateforme n'en lit jamais le contenu.
+  secret?: string;
+  // Rôles qui l'ouvrent.
+  roles?: Pick<MemberRole, "key" | "level">[];
+  namespace?: string;
   memoryBytes: number;
   // Modules à installer avec lui ; absent d'une plateforme antérieure aux dépendances.
   requires?: string[];
@@ -124,6 +141,21 @@ export interface BaseModule {
   needsDomain?: boolean;
   // Vrai si le module exige les certificats autosignés (sso vérifie Zitadel avec leur CA).
   needsIssuer?: boolean;
+}
+
+// Nom d'un module tel que l'utilisateur le lit ; sa clé s'il n'est pas décrit.
+export function moduleTitle(
+  catalog: BaseModule[] | undefined,
+  name: string,
+  locale: Locale,
+): string {
+  return catalog?.find((entry) => entry.name === name)?.title?.[locale] ?? name;
+}
+
+// Commande qui lit les accès d'administration d'un module ; null s'il n'en a pas.
+export function adminSecretCommand({ secret }: BaseModule): string | null {
+  const [namespace, name] = secret?.split("/") ?? [];
+  return name ? `kubectl -n ${namespace} get secret ${name} -o yaml` : null;
 }
 
 // Émetteur de certificats proposé : ClusterIssuer autosigné de cert-manager.

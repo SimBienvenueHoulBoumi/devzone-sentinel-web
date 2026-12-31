@@ -24,7 +24,7 @@ const BOOTSTRAP: ClusterBootstrap = {
     { name: "traefik", memoryBytes: 256 * MIB },
     { name: "cert-manager", memoryBytes: 512 * MIB },
     { name: "nexus", memoryBytes: 2 * GIB },
-    { name: "harbor", memoryBytes: 256 * MIB },
+    { name: "harbor", memoryBytes: 256 * MIB, service: true },
   ],
   argocdMemoryBytes: GIB,
   request: null,
@@ -486,6 +486,7 @@ describe("ClusterBaseSection", () => {
         requires: ["traefik", "cert-manager"],
         needsDomain: true,
         needsIssuer: true,
+        about: { fr: "Single sign-on", en: "Single sign-on" },
       },
     ];
     render(
@@ -506,7 +507,7 @@ describe("ClusterBaseSection", () => {
     expect(issuer.checked).toBe(true);
     expect(issuer.disabled).toBe(true);
     expect(screen.getByText(t("base.selfSignedRequired"))).toBeTruthy();
-    expect(screen.getByText(t("base.modules.sso"))).toBeTruthy();
+    expect(screen.getByText("Single sign-on")).toBeTruthy();
     fireEvent.change(screen.getByRole("textbox", { name: t("base.domain") }), {
       target: { value: "lab.example.org" },
     });
@@ -598,6 +599,9 @@ describe("ClusterBaseSection", () => {
               allowed: true,
               phase: "done",
               modules: [{ name: "nexus", sync: "Synced", health: "Healthy" }],
+              catalog: [
+                { name: "nexus", memoryBytes: 1, secret: "nexus/nexus-root" },
+              ],
             },
           }),
           bootstrap: {

@@ -1,5 +1,6 @@
+import catalog from "../../e2e/mock-api/catalog.json";
 import { describe, expect, it } from "vitest";
-import type { BaseModuleStatus, Cluster } from "@/models";
+import type { BaseModule, BaseModuleStatus, Cluster } from "@/models";
 import {
   filterBaseServices,
   toBaseServices,
@@ -19,9 +20,12 @@ function cluster(
     lastSeen: "2026-12-20T12:00:00Z",
     kubeVersion: "v1.31.0",
     nodes: [],
-    base: { allowed: true, modules },
+    base: { allowed: true, modules, catalog: catalog as BaseModule[] },
   };
 }
+
+const described = (name: string) =>
+  catalog.find((entry) => entry.name === name) as BaseModule;
 
 describe("base-services.service", () => {
   it("lists the modules of connected clusters with their state, address and entry point", () => {
@@ -51,7 +55,7 @@ describe("base-services.service", () => {
         module: "traefik",
         progress: "healthy",
         url: undefined,
-        entry: "http://traefik.traefik.svc",
+        about: described("traefik"),
       },
       {
         clusterId: "id-lab-2",
@@ -59,7 +63,7 @@ describe("base-services.service", () => {
         module: "harbor",
         progress: "healthy",
         url: "https://harbor.example.org/",
-        entry: "http://harbor.harbor.svc",
+        about: described("harbor"),
       },
       {
         clusterId: "id-lab-2",
@@ -67,7 +71,7 @@ describe("base-services.service", () => {
         module: "kyverno",
         progress: "healthy",
         url: undefined,
-        entry: undefined,
+        about: described("kyverno"),
       },
       {
         clusterId: "id-lab-2",
@@ -75,7 +79,7 @@ describe("base-services.service", () => {
         module: "traefik",
         progress: "syncing",
         url: undefined,
-        entry: "http://traefik.traefik.svc",
+        about: described("traefik"),
       },
     ]);
   });

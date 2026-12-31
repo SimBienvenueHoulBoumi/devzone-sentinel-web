@@ -1,4 +1,4 @@
-import type { MessageKey } from "@/i18n";
+import type { Locale, MessageKey } from "@/i18n";
 import type { AccessLevel } from "./access";
 
 // État d'un membre, tel que l'API le donne (lu dans Zitadel).
@@ -11,6 +11,9 @@ export interface MemberRole {
   // Service que le rôle ouvre et niveau d'accès ; absents pour un rôle inconnu de la plateforme.
   service?: string;
   level?: AccessLevel;
+  // Nom affiché du service, et s'il est en place ; installed est absent tant qu'aucun agent ne l'a dit.
+  serviceTitle?: Record<Locale, string>;
+  installed?: boolean;
 }
 
 // Membre de la plateforme, miroir du contrat JSON de GET /api/members.
