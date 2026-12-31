@@ -270,3 +270,139 @@ test("installed and available cards share the same columns", async ({
     expect(box?.height).toBeCloseTo(below[0]?.height ?? NaN, 0);
   }
 });
+
+const outdated = {
+  ...nexus,
+  version: "3.98.3",
+  available: "3.99.3",
+  security: true,
+};
+const update = (page: Page) =>
+  installed(page).getByRole("button", {
+    name: t("serviceUpdate.label", { service: "Nexus", version: "3.99.3" }),
+  });
+
+test("a service is updated after an agreement, and its steps are shown", async ({
+  page,
+  mock,
+}) => {
+  await mock.setBase({
+    allowed: true,
+    phase: "done",
+    modules: [portal, outdated],
+  });
+  await page.goto("/services");
+  const card = installed(page)
+    .getByRole("article")
+    .filter({ hasText: "Nexus" });
+  await expect(card).toContainText(
+    t("serviceUpdate.version", { version: "3.98.3" }),
+  );
+  await expect(card).toContainText(t("serviceUpdate.security"));
+  await update(page).click();
+  const dialog = page.getByRole("dialog", {
+    name: t("serviceUpdate.title", { service: "Nexus" }),
+  });
+  await expect(dialog).toContainText("3.99.3");
+  const sent = async () =>
+    (await mock.calls()).filter(
+      (call) => call.method === "PUT" && call.path.endsWith("/nexus/version"),
+    );
+  await dialog.getByRole("button", { name: t("common.cancel") }).click();
+  expect(await sent()).toHaveLength(0);
+
+  await update(page).click();
+  await dialog.getByRole("button", { name: t("serviceUpdate.action") }).click();
+  await expect
+    .poll(async () => (await sent()).map((call) => call.body))
+    .toEqual([{ to: "new" }]);
+  await expect(card).toContainText(t("serviceUpdate.steps.stopping"));
+  await expect(uninstall(page, "Nexus")).toHaveCount(0);
+  // Nothing else starts meanwhile, and the page does not announce an installation.
+  await expect(install(page, METRICS)).toBeDisabled();
+  await expect(offers(page).getByText(t("offers.running"))).toHaveCount(0);
+
+  await mock.setBase({
+    phase: "done",
+    modules: [
+      portal,
+      { ...outdated, update: { step: "starting", to: "3.99.3" } },
+    ],
+  });
+  await expect(card).toContainText(
+    t("serviceUpdate.steps.starting", { version: "3.99.3" }),
+  );
+  await mock.setBase({
+    phase: "done",
+    modules: [portal, { ...nexus, version: "3.99.3", previous: "3.98.3" }],
+  });
+  await expect(card).toContainText(
+    t("serviceUpdate.version", { version: "3.99.3" }),
+  );
+  await expect(update(page)).toHaveCount(0);
+
+  await card
+    .getByRole("button", {
+      name: t("serviceUpdate.backLabel", {
+        service: "Nexus",
+        version: "3.98.3",
+      }),
+    })
+    .click();
+  const back = page.getByRole("dialog");
+  await expect(back).toContainText(
+    t("serviceUpdate.backText", { service: "Nexus" }),
+  );
+  await back
+    .getByRole("button", {
+      name: t("serviceUpdate.back", { version: "3.98.3" }),
+    })
+    .click();
+  await expect
+    .poll(async () => (await sent()).map((call) => call.body))
+    .toEqual([{ to: "new" }, { to: "previous" }]);
+});
+
+test("a failed update says why and can be tried again", async ({
+  page,
+  mock,
+}) => {
+  await mock.setBase({
+    allowed: true,
+    phase: "done",
+    modules: [
+      portal,
+      {
+        ...outdated,
+        update: {
+          step: "failed",
+          to: "3.99.3",
+          error: "not enough free space",
+        },
+      },
+    ],
+  });
+  await page.goto("/services");
+  await expect(installed(page)).toContainText(
+    t("serviceUpdate.failed", {
+      version: "3.99.3",
+      reason: "not enough free space",
+    }),
+  );
+  await expect(update(page)).toBeEnabled();
+});
+
+test("an older agent reports no version: nothing is offered", async ({
+  page,
+  mock,
+}) => {
+  await mock.setBase({
+    allowed: true,
+    phase: "done",
+    modules: [portal, nexus],
+  });
+  await page.goto("/services");
+  await expect(uninstall(page, "Nexus")).toBeVisible();
+  await expect(installed(page)).not.toContainText("Version");
+  await expect(update(page)).toHaveCount(0);
+});

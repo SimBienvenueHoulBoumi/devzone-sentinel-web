@@ -6,6 +6,7 @@ import {
   requestClusterBootstrap,
   requestModuleRemoval,
   requestModuleStandby,
+  requestModuleVersion,
 } from "@/services/bootstrap.service";
 import { ApiError, ForbiddenError, NotFoundError } from "@/services/http";
 import {
@@ -13,6 +14,7 @@ import {
   bootstrapLoadMessage,
   moduleRemovalMessage,
   moduleStandbyMessage,
+  moduleVersionMessage,
 } from "./cluster-bootstrap-errors";
 import {
   BOOTSTRAP_POLL_INTERVAL_MS,
@@ -24,6 +26,7 @@ vi.mock("@/services/bootstrap.service", () => ({
   requestClusterBootstrap: vi.fn(),
   requestModuleRemoval: vi.fn(),
   requestModuleStandby: vi.fn(),
+  requestModuleVersion: vi.fn(),
 }));
 
 const NOW = new Date("2026-12-20T12:00:00Z");
@@ -266,6 +269,49 @@ describe("useClusterBootstrap", () => {
     await advance(BOOTSTRAP_POLL_INTERVAL_MS);
     expect(result.current.switching).toBeNull();
     expect(result.current.standbyError).toBe("base.errors.timeout");
+  });
+
+  it("asks for a version then polls until the agent answers", async () => {
+    vi.mocked(requestModuleVersion).mockResolvedValue({
+      instructionId: "v1",
+      expiresAt: new Date(NOW.getTime() + 60_000),
+    });
+    const { result } = renderHook(() => useClusterBootstrap("c1"));
+    await advance(0);
+    const version = {
+      module: "gitlab",
+      to: "new" as const,
+      version: "19.6.4",
+      actor: "alice",
+      requestedAt: NOW.toISOString(),
+      answered: true,
+      accepted: true,
+    };
+    vi.mocked(getClusterBootstrap)
+      .mockResolvedValueOnce({
+        ...CATALOG,
+        version: { ...version, answered: false },
+      })
+      .mockResolvedValueOnce({ ...CATALOG, version });
+
+    act(() => result.current.setVersion("gitlab", "new"));
+    await advance(0);
+    expect(requestModuleVersion).toHaveBeenCalledWith("c1", "gitlab", "new");
+    await advance(BOOTSTRAP_POLL_INTERVAL_MS);
+    expect(result.current.moving).toBe("gitlab");
+    await advance(BOOTSTRAP_POLL_INTERVAL_MS);
+    expect(result.current.moving).toBeNull();
+    expect(result.current.versionError).toBeNull();
+  });
+
+  it.each([
+    [new ForbiddenError(), "serviceUpdate.errors.forbidden"],
+    [new ApiError(409, "", "no_version"), "serviceUpdate.errors.noVersion"],
+    [new ApiError(409, "", "module_asleep"), "serviceUpdate.errors.asleep"],
+    [new ApiError(409, "", "module_updating"), "base.refusals.busy"],
+    [new Error("x"), "serviceUpdate.errors.failed"],
+  ])("maps the version failure %s", (error, key) => {
+    expect(moduleVersionMessage(error)).toBe(key);
   });
 
   it("starts over for a new selection", async () => {

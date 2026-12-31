@@ -1,10 +1,11 @@
 import type { MessageKey, Translator } from "@/i18n";
 import type { StatusLevel } from "@/components/ui/tones";
-import type {
-  BaseModule,
-  ClusterBase,
-  ClusterProfile,
-  ModuleProgress,
+import {
+  moduleProgress,
+  type BaseModule,
+  type ClusterBase,
+  type ClusterProfile,
+  type ModuleProgress,
 } from "@/models";
 
 // Commande d'accord, lancée par le propriétaire du cluster depuis une machine qui y a accès.
@@ -164,7 +165,7 @@ export function formatMemory(
     : t("base.units.mib", { value: number.format(Math.round(bytes / MIB)) });
 }
 
-export { moduleProgress, type ModuleProgress } from "@/models";
+export { moduleProgress, type ModuleProgress };
 
 // Avancement d'un module : pastille et libellé, communs au tiroir du cluster et à la page Services.
 export const MODULE_PROGRESS_VIEW: Record<
@@ -177,6 +178,7 @@ export const MODULE_PROGRESS_VIEW: Record<
   degraded: { level: "critical", key: "base.progress.degraded" },
   asleep: { level: "unknown", key: "base.progress.asleep" },
   removing: { level: "info", key: "base.progress.removing" },
+  updating: { level: "info", key: "base.progress.updating" },
 };
 
 // Étape du socle sur le cluster : accord absent, prêt à installer, installation en cours, terminé ou échoué.
@@ -200,13 +202,15 @@ export function baseStage(base: ClusterBase | null | undefined): BaseStage {
   }
 }
 
-// Vrai tant qu'une installation ou un retrait est en cours sur l'un des clusters : la liste se rafraîchit alors plus souvent.
+// Vrai tant qu'une installation, un retrait ou une mise à jour est en cours sur l'un des clusters : la liste se rafraîchit alors plus souvent.
 export function anyBaseRunning(
   clusters: { base?: ClusterBase | null }[] | undefined,
 ): boolean {
   return (clusters ?? []).some(
     (cluster) =>
       baseStage(cluster.base) === "running" ||
-      (cluster.base?.modules ?? []).some((entry) => entry.removing),
+      (cluster.base?.modules ?? []).some(
+        (entry) => entry.removing || moduleProgress(entry) === "updating",
+      ),
   );
 }

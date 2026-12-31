@@ -32,7 +32,31 @@ export interface BaseModuleStatus {
   erasable?: boolean;
   // Vrai si l'agent ne peut pas remettre seul ses réglages en état ; message dit pourquoi.
   attention?: boolean;
+  // Version en place, version plus récente que l'agent peut installer, et si elle corrige une faille publiée.
+  // Absentes d'un agent plus ancien, et des modules dont la plateforme a besoin.
+  version?: string;
+  available?: string;
+  security?: boolean;
+  // Version à laquelle revenir, avec les données d'alors.
+  previous?: string;
+  update?: ModuleUpdate;
 }
+
+// Étapes d'une mise à jour de service, puis son échec ; finie, elle n'est plus rapportée.
+export type UpdateStep =
+  "stopping" | "copying" | "applying" | "starting" | "failed";
+
+// Mise à jour d'un service en cours ou en échec ; back : retour à la version précédente.
+export interface ModuleUpdate {
+  step: UpdateStep;
+  back?: boolean;
+  from?: string;
+  to?: string;
+  error?: string;
+}
+
+// Sens d'un changement de version : l'agent seul connaît les versions.
+export type VersionTarget = "new" | "previous";
 
 // Synchronisation rapportée par l'agent pour un module déjà installé hors devzone (sans Application Argo CD).
 export const SYNC_EXTERNAL = "External";
@@ -47,7 +71,13 @@ export function isOperational(status: BaseModuleStatus): boolean {
 
 // Avancement d'un module tel que la console le montre.
 export type ModuleProgress =
-  "waiting" | "syncing" | "healthy" | "degraded" | "asleep" | "removing";
+  | "waiting"
+  | "syncing"
+  | "healthy"
+  | "degraded"
+  | "asleep"
+  | "removing"
+  | "updating";
 
 // Traduit la synchronisation et la santé Argo CD d'un module en avancement.
 // Pourquoi « waiting » sans statut : l'Application n'existe pas encore, Argo CD n'a rien à rapporter.
@@ -56,6 +86,9 @@ export function moduleProgress(
 ): ModuleProgress {
   if (status?.removing) {
     return "removing";
+  }
+  if (status?.update && status.update.step !== "failed") {
+    return "updating";
   }
   // Pourquoi d'abord : Argo CD tient pour sain un service arrêté volontairement.
   if (status?.asleep) {
@@ -146,6 +179,21 @@ export interface StandbyRequestInfo {
   error?: StandbyRefusal;
 }
 
+// Refus possibles de l'agent à un changement de version.
+export type VersionRefusal = StandbyRefusal | "asleep" | "no_version";
+
+// Dernier changement de version demandé et réponse de l'agent.
+export interface VersionRequestInfo {
+  module: string;
+  to: VersionTarget;
+  version: string;
+  actor: string;
+  requestedAt: string;
+  answered: boolean;
+  accepted: boolean;
+  error?: VersionRefusal;
+}
+
 // Réponse de GET /api/clusters/{id}/bootstrap.
 export interface ClusterBootstrap {
   catalog: BaseModule[];
@@ -155,6 +203,8 @@ export interface ClusterBootstrap {
   removal?: RemovalRequestInfo | null;
   // Absent d'une plateforme antérieure à la mise en veille.
   standby?: StandbyRequestInfo | null;
+  // Absent d'une plateforme antérieure à la mise à jour des services.
+  version?: VersionRequestInfo | null;
 }
 
 // État d'affichage du catalogue chargé pour le tiroir ouvert.

@@ -51,12 +51,18 @@ interface BaseState {
     url?: string;
     asleep?: boolean;
     canSleep?: boolean;
+    version?: string;
+    available?: string;
+    security?: boolean;
+    previous?: string;
+    update?: Record<string, unknown>;
   }[];
 }
 let base: BaseState = { allowed: false, modules: [] };
 let bootstrapRequest: Record<string, unknown> | null = null;
 let removalRequest: Record<string, unknown> | null = null;
 let standbyRequest: Record<string, unknown> | null = null;
+let versionRequest: Record<string, unknown> | null = null;
 // Membres de la plateforme, modifiés par les écritures de la page Membres.
 let memberList = data.members();
 // Versions (GET/POST /api/updates) : en service, et disponibles une fois déposées par le test (/__mock/release).
@@ -181,6 +187,7 @@ async function control(
     bootstrapRequest = null;
     removalRequest = null;
     standbyRequest = null;
+    versionRequest = null;
     memberList = data.members();
     running = { ...RUNNING };
     release = {};
@@ -444,6 +451,42 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     }
     return send(res, 200, data.audit(id));
   }
+  // Changement de version : l'agent accepte, puis annonce ses étapes dans l'état du socle.
+  const moduleVersion = path.match(
+    /^\/api\/clusters\/([^/]+)\/bootstrap\/modules\/([^/]+)\/version$/,
+  );
+  if (moduleVersion && method === "PUT") {
+    if (!groups.includes("superadmin")) {
+      return send(res, 403, { error: "forbidden" });
+    }
+    const { to } = body as { to?: string };
+    if (to !== "new" && to !== "previous") {
+      return send(res, 400, { error: "bad_request" });
+    }
+    const target = base.modules.find((m) => m.name === moduleVersion[2]);
+    if (!target) return send(res, 409, { error: "module_not_installed" });
+    const version = to === "new" ? target.available : target.previous;
+    if (!version) return send(res, 409, { error: "no_version" });
+    versionRequest = {
+      module: target.name,
+      to,
+      version,
+      actor: "e2e",
+      requestedAt: new Date(data.NOW()).toISOString(),
+      answered: true,
+      accepted: true,
+    };
+    target.update = {
+      step: "stopping",
+      back: to === "previous",
+      from: target.version,
+      to: version,
+    };
+    return send(res, 202, {
+      instructionId: "v1",
+      expiresAt: new Date(data.NOW() + 60_000).toISOString(),
+    });
+  }
   const moduleRemoval = path.match(
     /^\/api\/clusters\/([^/]+)\/bootstrap\/modules\/([^/]+)$/,
   );
@@ -596,6 +639,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
         request: bootstrapRequest,
         removal: removalRequest,
         standby: standbyRequest,
+        version: versionRequest,
       });
     }
     if (!groups.includes("superadmin")) {
