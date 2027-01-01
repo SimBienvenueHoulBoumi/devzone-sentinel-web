@@ -62,7 +62,8 @@ import { installedServices } from "./installed-services";
 const REFRESH_INTERVAL_MS = 10_000;
 const RUNNING_REFRESH_INTERVAL_MS = 3_000;
 
-const REFUSALS: Record<RemovalRefusal, MessageKey> = {
+const REFUSALS: Record<RemovalRefusal | "domain_locked", MessageKey> = {
+  domain_locked: "base.refusals.domain_locked",
   not_allowed: "base.refusals.not_allowed",
   invalid_modules: "base.refusals.invalid_modules",
   busy: "base.refusals.busy",
@@ -242,7 +243,11 @@ export function ServicesManager({
   // Refus de l'agent à la dernière demande, en texte ; null s'il a accepté ou pas encore répondu.
   function refusal(
     request:
-      | { answered: boolean; accepted: boolean; error?: RemovalRefusal }
+      | {
+          answered: boolean;
+          accepted: boolean;
+          error?: keyof typeof REFUSALS;
+        }
       | null
       | undefined,
   ): MessageKey | null {

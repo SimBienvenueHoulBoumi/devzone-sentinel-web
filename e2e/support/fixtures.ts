@@ -47,6 +47,7 @@ export class MockApi {
     allowed?: boolean;
     phase?: string;
     error?: string;
+    domain?: string;
     modules?: {
       name: string;
       sync?: string;

@@ -190,6 +190,8 @@ export const fr = {
     domain: "Domaine",
     domainHint:
       "Les modules publient leur adresse sous ce domaine (ex. zitadel.{example}).",
+    domainLocked:
+      "Le domaine de la plateforme ne change plus une fois ses services installés.",
     domainInvalid:
       "Nom DNS en minuscules, au moins deux parties (ex. devzone.example.org).",
     selfSigned: "Certificats autosignés",
@@ -231,6 +233,8 @@ export const fr = {
       not_allowed: "L'accord au bootstrap a été retiré de ce cluster.",
       invalid_modules:
         "L'agent ne connaît pas l'un des modules demandés : mettez-le à jour.",
+      domain_locked:
+        "Les services installés ont un autre domaine : ils changeraient tous d'adresse. Rien n'a été modifié.",
       busy: "Une installation est déjà en cours sur ce cluster.",
     },
     remove: "Retirer",
