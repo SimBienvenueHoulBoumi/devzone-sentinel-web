@@ -562,6 +562,7 @@ export const fr = {
   },
   services: {
     installed: "Installés",
+    managed: "Géré par la plateforme",
     attention: "À vérifier",
     title: "Services",
     subtitle: "Les outils de la plateforme, déjà connectés à votre session.",
@@ -670,7 +671,7 @@ export const fr = {
   },
   memory: {
     used: "{memory} de mémoire",
-    idle: "sans activité depuis {duration}",
+    idle: "Sans activité depuis {duration}",
     freed: "Sa mémoire est libérée. L'ouvrir le réveille.",
     freedOlder: "Sa mémoire est libérée.",
     manage: "Gérer",
