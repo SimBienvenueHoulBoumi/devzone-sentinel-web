@@ -113,6 +113,7 @@ export function ProblemsPanel({
           <Button
             size="sm"
             disabled={busy}
+            loading={busy && chosen === problem.id}
             aria-label={t("health.problems.applyTo", {
               action: t(actionLabel(problem.action!)),
               target: targetName(problem),

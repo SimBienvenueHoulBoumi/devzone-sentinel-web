@@ -14,7 +14,8 @@ export interface PollingState<T> {
   loading: boolean;
   // Vrai après une 403 : l'interface affiche l'accès refusé et ne rafraîchit plus.
   forbidden: boolean;
-  refresh: () => void;
+  // Se termine avec la lecture en cours, réussie ou non.
+  refresh: () => Promise<void>;
 }
 
 // Options du rafraîchissement : période, et clé qui identifie la requête courante.
@@ -63,7 +64,7 @@ export function usePolling<T>(
   });
 
   // Pourquoi une référence vers run : le bouton « Actualiser » doit déclencher le même chargement que le minuteur.
-  const runRef = useRef<() => void>(() => undefined);
+  const runRef = useRef<() => Promise<void>>(() => Promise.resolve());
 
   useEffect(() => {
     // Pourquoi sortir tôt : sans activation, aucun minuteur ni appel ; le cycle reprend quand enabled redevient vrai.
@@ -73,15 +74,21 @@ export function usePolling<T>(
     // Pourquoi ces variables locales à l'effet : chaque montage (et chaque changement de clé) a son propre cycle, sans état partagé.
     let active = true;
     let stopped = false;
-    let inFlight = false;
+    let inFlight: Promise<void> | null = null;
     let timer: ReturnType<typeof setInterval> | undefined;
 
     // Lance un chargement ; un seul à la fois, pour qu'une réponse lente ne se double pas d'une autre.
-    async function run(): Promise<void> {
-      if (inFlight || stopped) {
-        return;
+    function run(): Promise<void> {
+      if (stopped) {
+        return Promise.resolve();
       }
-      inFlight = true;
+      inFlight ??= read().finally(() => {
+        inFlight = null;
+      });
+      return inFlight;
+    }
+
+    async function read(): Promise<void> {
       try {
         const result = await loadRef.current();
         if (!active) {
@@ -112,8 +119,6 @@ export function usePolling<T>(
           ...(previous.key === key ? previous : emptySnapshot<T>(key)),
           error,
         }));
-      } finally {
-        inFlight = false;
       }
     }
 
@@ -143,7 +148,7 @@ export function usePolling<T>(
       start();
     }
 
-    runRef.current = () => void run();
+    runRef.current = run;
     document.addEventListener("visibilitychange", onVisibilityChange);
     // Pourquoi attendre un onglet visible au montage : un onglet ouvert en arrière-plan ne charge rien avant d'être vu.
     if (document.visibilityState !== "hidden") {

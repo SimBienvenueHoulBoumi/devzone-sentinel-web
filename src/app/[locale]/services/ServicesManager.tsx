@@ -524,6 +524,7 @@ export function ServicesManager({
                   size="sm"
                   variant="secondary"
                   disabled={busy}
+                  loading={working(module.name, "manage")}
                   onClick={() => setTuning(module)}
                 >
                   {t("memory.schedule")}

@@ -25,6 +25,11 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   link: "text-signal-strong underline-offset-4 enabled:hover:text-lagoon enabled:hover:underline",
 };
 
+// Gris neutre d'un bouton qu'on ne peut pas utiliser, le même pour toutes les variantes. Pourquoi pas une transparence :
+// la couleur de l'action restait visible, et le bouton semblait encore cliquable.
+const OFF_CLASSES =
+  "disabled:bg-line disabled:text-muted disabled:ring-transparent";
+
 // Classes de taille : la zone cliquable reste au-dessus de 32 px en taille sm.
 const SIZE_CLASSES: Record<ButtonSize, string> = {
   sm: "h-8 text-sm",
@@ -55,7 +60,7 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={`focus-visible:outline-signal inline-flex items-center justify-center gap-2 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${variant === "link" ? "" : PADDING_CLASSES[size]} ${className}`}
+      className={`focus-visible:outline-signal inline-flex items-center justify-center gap-2 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${VARIANT_CLASSES[variant]} ${variant === "link" ? "disabled:text-muted" : OFF_CLASSES} ${SIZE_CLASSES[size]} ${variant === "link" ? "" : PADDING_CLASSES[size]} ${className}`}
     >
       {loading ? (
         <Loader2

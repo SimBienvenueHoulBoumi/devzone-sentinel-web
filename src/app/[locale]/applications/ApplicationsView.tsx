@@ -42,10 +42,7 @@ export function ApplicationsView() {
       <SupervisionHeader
         title={t("nav.applications")}
         updatedAt={apps.updatedAt}
-        onRefresh={() => {
-          apps.refresh();
-          history.refresh();
-        }}
+        onRefresh={() => Promise.all([apps.refresh(), history.refresh()])}
       />
       <Flashbar
         items={

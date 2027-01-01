@@ -95,9 +95,8 @@ export function AppDetailView({ namespace, name }: AppDetailViewProps) {
   }
 
   // Pourquoi une seule action : « Actualiser » relance toutes les données affichées, comme au premier chargement.
-  const refreshAll = () => {
-    [apps, history, cpu, memory].forEach((state) => state.refresh());
-  };
+  const refreshAll = () =>
+    Promise.all([apps, history, cpu, memory].map((state) => state.refresh()));
 
   const breadcrumbs = (
     <Breadcrumbs

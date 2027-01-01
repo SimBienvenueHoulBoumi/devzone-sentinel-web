@@ -68,10 +68,7 @@ export function HealthView() {
       <SupervisionHeader
         title={t("nav.health")}
         updatedAt={repairs.updatedAt}
-        onRefresh={() => {
-          refreshRepairs();
-          refreshHistory();
-        }}
+        onRefresh={() => Promise.all([refreshRepairs(), refreshHistory()])}
       />
       <div className="flex flex-wrap items-center gap-3">
         <p className="text-muted text-sm">{t("health.subtitle")}</p>
