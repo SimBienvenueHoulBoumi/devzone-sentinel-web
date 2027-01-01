@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Drawer, EmptyState } from "@/components/ui";
+import { Drawer, EmptyState, PANEL_LINK_CLASS } from "@/components/ui";
 import {
   filterHistoryForApp,
   type HistoryRecord,
@@ -43,7 +43,7 @@ export function AppDetailDrawer({
           {/* Pourquoi ce lien : le détail complet (onglets, courbes, événements) vit sur sa propre page. */}
           <Link
             href={appDetailPath(app.namespace, app.name)}
-            className="text-signal-strong focus-visible:outline-signal rounded-sm text-sm font-medium underline underline-offset-4 focus-visible:outline-2"
+            className={PANEL_LINK_CLASS}
           >
             {t("apps.drawer.open")}
           </Link>

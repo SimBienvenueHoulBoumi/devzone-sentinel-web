@@ -1,8 +1,8 @@
 import { Loader2 } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
-// Variantes d'action : principale, secondaire, danger (action destructive) et discrète.
-export type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
+// Variantes d'action : principale, secondaire, danger (action destructive) et lien (un nom qui ouvre son détail).
+export type ButtonVariant = "primary" | "secondary" | "danger" | "link";
 
 // Tailles disponibles : md par défaut, sm pour les barres d'outils denses.
 export type ButtonSize = "sm" | "md";
@@ -15,19 +15,26 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children?: ReactNode;
 }
 
+// Le survol ne répond que si le bouton est actif : un bouton désactivé qui réagit semble cliquable.
 // Classes par variante ; le fond primaire est la sarcelle foncée, qui tient le contraste AA avec du texte blanc.
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: "bg-signal-strong text-paper hover:bg-lagoon",
+  primary: "bg-signal-strong text-paper enabled:hover:bg-lagoon",
   secondary:
-    "bg-paper text-signal-strong ring-1 ring-inset ring-signal-strong hover:bg-signal-strong hover:text-paper",
-  danger: "bg-critical text-paper hover:opacity-90",
-  ghost: "text-graphite hover:bg-line/50",
+    "bg-paper text-signal-strong ring-1 ring-inset ring-signal-strong enabled:hover:bg-signal-strong enabled:hover:text-paper",
+  danger: "bg-critical text-paper enabled:hover:opacity-90",
+  link: "text-signal-strong underline-offset-4 enabled:hover:text-lagoon enabled:hover:underline",
 };
 
 // Classes de taille : la zone cliquable reste au-dessus de 32 px en taille sm.
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "h-8 px-3 text-sm",
-  md: "h-9 px-4 text-sm",
+  sm: "h-8 text-sm",
+  md: "h-9 text-sm",
+};
+
+// Marges par taille ; un nom cliquable n'en a pas, il reste aligné avec le texte de sa colonne.
+const PADDING_CLASSES: Record<ButtonSize, string> = {
+  sm: "px-3",
+  md: "px-4",
 };
 
 // Bouton d'action. En chargement il reste visible, désactivé, annoncé comme occupé (aria-busy) et garde son libellé.
@@ -48,7 +55,7 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={`focus-visible:outline-signal inline-flex items-center justify-center gap-2 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+      className={`focus-visible:outline-signal inline-flex items-center justify-center gap-2 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${variant === "link" ? "" : PADDING_CLASSES[size]} ${className}`}
     >
       {loading ? (
         <Loader2

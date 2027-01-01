@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
+import Link from "next/link";
 import { useI18n } from "@/i18n/provider";
 
 // Un niveau du fil d'Ariane : son libellé et son lien (absent pour le niveau courant).
@@ -30,12 +31,12 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
             >
               {index > 0 ? <ChevronRight aria-hidden="true" size={16} /> : null}
               {item.href && !isLast ? (
-                <a
+                <Link
                   href={item.href}
                   className="hover:text-graphite focus-visible:outline-signal rounded-sm underline-offset-4 hover:underline focus-visible:outline-2"
                 >
                   {item.label}
-                </a>
+                </Link>
               ) : (
                 <span
                   aria-current={isLast ? "page" : undefined}

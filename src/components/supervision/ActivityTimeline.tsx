@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useI18n } from "@/i18n/provider";
-import { EmptyState, StatusBadge } from "@/components/ui";
+import { EmptyState, StatusBadge, TEXT_LINK_CLASS } from "@/components/ui";
 import { appDetailPath } from "./app-links";
 import type { ActivityEntry } from "./activity";
 import { EventSubject } from "./EventSubject";
@@ -69,7 +69,7 @@ export function ActivityTimeline({
                       entry.repair.namespace,
                       entry.repair.name,
                     )}
-                    className="hover:text-graphite focus-visible:outline-signal rounded-sm underline underline-offset-4 focus-visible:outline-2"
+                    className={TEXT_LINK_CLASS}
                   >
                     {entry.repair.namespace}/{entry.repair.name}
                   </Link>

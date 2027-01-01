@@ -34,8 +34,7 @@ export function ClustersTable({
       header: t("clusters.name"),
       cell: (cluster) => (
         <Button
-          variant="ghost"
-          className="-ml-3"
+          variant="link"
           size="sm"
           aria-haspopup="dialog"
           onClick={() => onSelect(cluster)}

@@ -1,5 +1,6 @@
 "use client";
 
+import { PANEL_LINK_CLASS } from "@/components/ui";
 import { ArrowUpRight, Lock } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
 import type { Link } from "@/models";
@@ -76,7 +77,7 @@ export function LinkText({ link, onOpen, onRenew }: LinkCardProps) {
           type="button"
           onClick={onRenew}
           aria-label={t("services.renewLabel", { service: link.name })}
-          className="text-signal-strong focus-visible:outline-signal relative z-10 mt-1 cursor-pointer rounded-sm text-left text-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+          className={`relative z-10 mt-1 text-left ${PANEL_LINK_CLASS}`}
         >
           {t("services.renew")}
         </button>

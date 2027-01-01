@@ -78,7 +78,7 @@ function PageButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
     <button
       type="button"
       {...props}
-      className="bg-paper hover:bg-shell-active aria-[current=page]:bg-lagoon aria-[current=page]:text-paper focus-visible:outline-signal flex h-8 min-w-8 items-center justify-center gap-1 px-2 tabular-nums focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 aria-[current=page]:font-semibold"
+      className="bg-paper enabled:hover:bg-shell-active aria-[current=page]:bg-lagoon aria-[current=page]:enabled:hover:bg-lagoon aria-[current=page]:text-paper focus-visible:outline-signal flex h-8 min-w-8 items-center justify-center gap-1 px-2 tabular-nums focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:opacity-50 aria-[current=page]:font-semibold"
     />
   );
 }

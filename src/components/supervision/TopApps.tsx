@@ -1,6 +1,13 @@
 "use client";
 
-import { EmptyState, Panel, Table, type TableColumn } from "@/components/ui";
+import Link from "next/link";
+import {
+  EmptyState,
+  Panel,
+  Table,
+  type TableColumn,
+  LINK_CLASS,
+} from "@/components/ui";
 import type { MetricSeries, MetricUnit } from "@/models";
 import { useI18n } from "@/i18n/provider";
 import { formatMetricValue } from "./metrics-format";
@@ -53,9 +60,9 @@ export function TopApps({
       cell: (row) => {
         const path = topAppDetailPath(`${row.namespace}/${row.name}`);
         return path ? (
-          <a href={path} className="truncate font-medium">
+          <Link href={path} className={`truncate ${LINK_CLASS}`}>
             {row.name}
-          </a>
+          </Link>
         ) : (
           <span className="truncate font-medium">{row.name}</span>
         );

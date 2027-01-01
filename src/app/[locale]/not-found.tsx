@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { PANEL_LINK_CLASS } from "@/components/supervision/link-class";
+import { PANEL_LINK_CLASS } from "@/components/ui";
 import { useI18n } from "@/i18n/provider";
 
 // Page introuvable, dans la langue de la page.
