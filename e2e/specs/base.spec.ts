@@ -263,3 +263,24 @@ test.describe("refusals", () => {
     await expect(card.getByText(t("base.errors.notAllowed"))).toBeVisible();
   });
 });
+
+test("the domain of an installed platform cannot be changed", async ({
+  page,
+  mock,
+}) => {
+  await mock.setBase({
+    allowed: true,
+    phase: "done",
+    domain: "lab.example.org",
+    modules: [
+      { name: "traefik", sync: "Synced", health: "Healthy" },
+      { name: "cloudnative-pg", sync: "Synced", health: "Healthy" },
+      { name: "zitadel", sync: "Synced", health: "Progressing" },
+    ],
+  });
+  const card = await openCard(page);
+  const domain = card.getByRole("textbox", { name: t("base.domain") });
+  await expect(domain).toHaveValue("lab.example.org");
+  await expect(domain).toHaveAttribute("readonly");
+  await expect(card.getByText(t("base.domainLocked"))).toBeVisible();
+});
