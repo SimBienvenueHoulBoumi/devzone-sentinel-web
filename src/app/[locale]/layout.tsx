@@ -3,7 +3,7 @@ import { Archivo, Hanken_Grotesk } from "next/font/google";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import "../globals.css";
-import { Loading } from "@/components/common";
+import { Loading, PageLoader } from "@/components/common";
 import { ToastProvider } from "@/components/ui";
 import { ConsoleFallback } from "@/app/console-frame";
 import { RequestConsoleFrame } from "@/app/request-console-frame";
@@ -74,6 +74,9 @@ export default async function RootLayout({
               }
             >
               <RequestConsoleFrame>{children}</RequestConsoleFrame>
+            </Suspense>
+            <Suspense fallback={null}>
+              <PageLoader />
             </Suspense>
           </ToastProvider>
         </I18nProvider>

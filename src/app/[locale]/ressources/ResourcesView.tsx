@@ -125,7 +125,7 @@ export function ResourcesView() {
   }
 
   // Pourquoi une seule action : « Actualiser » relance toutes les mesures affichées, comme au premier chargement.
-  const refreshAll = () => states.forEach((state) => state.refresh());
+  const refreshAll = () => Promise.all(states.map((state) => state.refresh()));
 
   return (
     <section className="flex flex-col gap-6">

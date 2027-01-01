@@ -49,6 +49,13 @@ export function RepairModePanel({
 }: RepairModePanelProps) {
   const { t } = useI18n();
   const [confirming, setConfirming] = useState(false);
+  // Mode demandé en dernier : son bouton seul montre l'attente.
+  const [asked, setAsked] = useState<RepairMode | null>(null);
+  const waiting = (wanted: RepairMode) => busy && asked === wanted;
+  const ask = (wanted: RepairMode) => {
+    setAsked(wanted);
+    return onChange(wanted);
+  };
   const meta = MODES[mode] ?? MODES["dry-run"];
 
   return (
@@ -60,7 +67,8 @@ export function RepairModePanel({
             <Button
               variant="secondary"
               disabled={busy}
-              onClick={() => void onChange("dry-run")}
+              loading={waiting("dry-run")}
+              onClick={() => void ask("dry-run")}
             >
               {t("health.mode.simulate")}
             </Button>
@@ -69,13 +77,18 @@ export function RepairModePanel({
             <Button
               variant="secondary"
               disabled={busy}
+              loading={waiting("active")}
               onClick={() => setConfirming(true)}
             >
               {t("health.mode.activate")}
             </Button>
           ) : null}
           {mode !== "off" ? (
-            <Button disabled={busy} onClick={() => void onChange("off")}>
+            <Button
+              disabled={busy}
+              loading={waiting("off")}
+              onClick={() => void ask("off")}
+            >
               {t("health.mode.pause")}
             </Button>
           ) : null}
@@ -92,9 +105,7 @@ export function RepairModePanel({
         description={t("health.mode.confirmText")}
         confirmLabel={t("health.mode.activate")}
         loading={busy}
-        onConfirm={() =>
-          void onChange("active").finally(() => setConfirming(false))
-        }
+        onConfirm={() => void ask("active").finally(() => setConfirming(false))}
         onCancel={() => setConfirming(false)}
       />
     </Panel>
