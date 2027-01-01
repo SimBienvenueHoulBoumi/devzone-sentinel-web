@@ -640,6 +640,8 @@ export const fr = {
     label: "Mettre à jour {service} vers la version {version}",
     title: "Mettre à jour {service} ?",
     text: "{service} passe de la version {from} à la version {to}. Il s'arrête, parfois une dizaine de minutes, le temps de copier ses données puis de redémarrer. Si la copie échoue, rien n'est changé.",
+    choose: "Version à installer",
+    newest: "{version} (la plus récente)",
     back: "Revenir à la version {version}",
     backLabel: "Revenir à la version {version} de {service}",
     backTitle: "Ramener {service} à la version {version} ?",

@@ -60,6 +60,7 @@ export class MockApi {
       attention?: boolean;
       version?: string;
       available?: string;
+      choices?: string[];
       security?: boolean;
       previous?: string;
       update?: Record<string, unknown>;

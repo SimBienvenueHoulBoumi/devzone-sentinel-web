@@ -347,7 +347,9 @@ export function ServicesManager({
                     service: name,
                     version: module.available,
                   })}
-                  onClick={() => setChange({ module, to: "new" })}
+                  onClick={() =>
+                    setChange({ module, to: module.available ?? "new" })
+                  }
                 >
                   {t("serviceUpdate.action")}
                 </Button>
@@ -508,7 +510,7 @@ export function ServicesManager({
         <ConfirmDialog
           open
           title={t(
-            change.to === "new"
+            change.to !== "previous"
               ? "serviceUpdate.title"
               : "serviceUpdate.backTitle",
             {
@@ -517,29 +519,55 @@ export function ServicesManager({
             },
           )}
           description={t(
-            change.to === "new"
+            change.to !== "previous"
               ? "serviceUpdate.text"
               : "serviceUpdate.backText",
             {
               service: nameOf(change.module),
               from: change.module.version ?? "",
-              to: change.module.available ?? "",
+              to: change.to,
             },
           )}
           confirmLabel={
-            change.to === "new"
+            change.to !== "previous"
               ? t("serviceUpdate.action")
               : t("serviceUpdate.back", {
                   version: change.module.previous ?? "",
                 })
           }
-          tone={change.to === "new" ? "primary" : "danger"}
+          tone={change.to !== "previous" ? "primary" : "danger"}
           onCancel={() => setChange(null)}
           onConfirm={() => {
-            controller.setVersion(change.module.name, change.to);
+            // La plus récente se demande par « new » : un agent plus ancien ne connaît pas les versions choisies.
+            controller.setVersion(
+              change.module.name,
+              change.to === change.module.available ? "new" : change.to,
+            );
             setChange(null);
           }}
-        />
+        >
+          {change.to !== "previous" &&
+          (change.module.choices?.length ?? 0) > 1 ? (
+            <label className="mt-4 flex flex-col gap-1 text-sm">
+              {t("serviceUpdate.choose")}
+              <select
+                value={change.to}
+                onChange={(event) =>
+                  setChange({ ...change, to: event.target.value })
+                }
+                className="border-line bg-surface focus-visible:outline-signal h-10 rounded-md border px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                {change.module.choices?.map((version) => (
+                  <option key={version} value={version}>
+                    {version === change.module.available
+                      ? t("serviceUpdate.newest", { version })
+                      : version}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+        </ConfirmDialog>
       ) : null}
       {leaving ? (
         <UninstallDialog

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useI18n } from "@/i18n/provider";
 import { Button } from "./Button";
 import { Modal } from "./Modal";
@@ -14,6 +15,8 @@ export interface ConfirmDialogProps {
   // Danger pour une action destructive ; primaire sinon.
   tone?: "primary" | "danger";
   loading?: boolean;
+  // Choix à faire avant de confirmer.
+  children?: ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -28,6 +31,7 @@ export function ConfirmDialog({
   cancelLabel,
   tone = "primary",
   loading = false,
+  children,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -35,6 +39,7 @@ export function ConfirmDialog({
   return (
     <Modal open={open} title={title} onClose={onCancel}>
       <p className="text-graphite text-base">{description}</p>
+      {children}
       <div className="mt-6 flex flex-wrap justify-end gap-3">
         <Button variant="secondary" onClick={onCancel} disabled={loading}>
           {cancelLabel ?? t("common.cancel")}
