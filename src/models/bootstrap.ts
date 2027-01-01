@@ -27,6 +27,14 @@ export interface BaseModuleStatus {
   asleep?: boolean;
   // Vrai si le module peut être mis en veille ; absent d'un agent plus ancien.
   canSleep?: boolean;
+  // Mémoire utilisée, en octets, et instant depuis lequel aucune activité n'a été vue. Absents d'un agent plus ancien.
+  memory?: number;
+  idleSince?: string;
+  // Délai sans activité avant la veille, en secondes (0 : jamais) ; absent si l'agent ne sait pas le faire.
+  idleAfter?: number;
+  // Mode économe choisi, et vrai si le service en a un.
+  economy?: boolean;
+  canEconomize?: boolean;
   // Module en cours de retrait, ou dont les données s'effacent.
   removing?: boolean;
   // Vrai si ses données peuvent être effacées avec lui ; absent d'un agent plus ancien.
@@ -228,6 +236,22 @@ export interface VersionRequestInfo {
   error?: VersionRefusal;
 }
 
+// Réglages de mémoire d'un service.
+export interface ServiceSettings {
+  idleAfter: number;
+  economy: boolean;
+}
+
+// Dernier réglage de service demandé et réponse de l'agent.
+export interface SettingsRequestInfo extends ServiceSettings {
+  module: string;
+  actor: string;
+  requestedAt: string;
+  answered: boolean;
+  accepted: boolean;
+  error?: StandbyRefusal;
+}
+
 // Réponse de GET /api/clusters/{id}/bootstrap.
 export interface ClusterBootstrap {
   catalog: BaseModule[];
@@ -239,6 +263,8 @@ export interface ClusterBootstrap {
   standby?: StandbyRequestInfo | null;
   // Absent d'une plateforme antérieure à la mise à jour des services.
   version?: VersionRequestInfo | null;
+  // Absent d'une plateforme antérieure à la veille automatique.
+  settings?: SettingsRequestInfo | null;
 }
 
 // État d'affichage du catalogue chargé pour le tiroir ouvert.

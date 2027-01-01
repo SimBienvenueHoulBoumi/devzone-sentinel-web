@@ -51,6 +51,11 @@ interface BaseState {
     url?: string;
     asleep?: boolean;
     canSleep?: boolean;
+    memory?: number;
+    idleSince?: string;
+    idleAfter?: number;
+    economy?: boolean;
+    canEconomize?: boolean;
     version?: string;
     available?: string;
     choices?: string[];
@@ -63,6 +68,7 @@ let base: BaseState = { allowed: false, modules: [] };
 let bootstrapRequest: Record<string, unknown> | null = null;
 let removalRequest: Record<string, unknown> | null = null;
 let standbyRequest: Record<string, unknown> | null = null;
+let settingsRequest: Record<string, unknown> | null = null;
 let versionRequest: Record<string, unknown> | null = null;
 // Membres de la plateforme, modifiés par les écritures de la page Membres.
 let memberList = data.members();
@@ -199,6 +205,7 @@ async function control(
     bootstrapRequest = null;
     removalRequest = null;
     standbyRequest = null;
+    settingsRequest = null;
     versionRequest = null;
     memberList = data.members();
     running = { ...RUNNING };
@@ -549,6 +556,40 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       expiresAt: new Date(data.NOW() + 60_000).toISOString(),
     });
   }
+  const moduleSettings = path.match(
+    /^\/api\/clusters\/([^/]+)\/bootstrap\/modules\/([^/]+)\/settings$/,
+  );
+  if (moduleSettings && method === "PUT") {
+    if (!groups.includes("superadmin")) {
+      return send(res, 403, { error: "forbidden" });
+    }
+    const { idleAfter, economy } = body as {
+      idleAfter: number;
+      economy: boolean;
+    };
+    const target = base.modules.find((m) => m.name === moduleSettings[2]);
+    if (!target) return send(res, 409, { error: "module_not_installed" });
+    if (
+      target.idleAfter === undefined ||
+      (economy && target.canEconomize !== true)
+    ) {
+      return send(res, 409, { error: "settings_unsupported" });
+    }
+    Object.assign(target, { idleAfter, economy });
+    settingsRequest = {
+      module: target.name,
+      idleAfter,
+      economy,
+      actor: "e2e",
+      requestedAt: new Date(data.NOW()).toISOString(),
+      answered: true,
+      accepted: true,
+    };
+    return send(res, 202, {
+      instructionId: "s1",
+      expiresAt: new Date(data.NOW() + 60_000).toISOString(),
+    });
+  }
   const moduleStandby = path.match(
     /^\/api\/clusters\/([^/]+)\/bootstrap\/modules\/([^/]+)\/standby$/,
   );
@@ -660,6 +701,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
         request: bootstrapRequest,
         removal: removalRequest,
         standby: standbyRequest,
+        settings: settingsRequest,
         version: versionRequest,
       });
     }

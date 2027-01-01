@@ -2,6 +2,7 @@ import type {
   AuditRequest,
   BootstrapOptions,
   ClusterBootstrap,
+  ServiceSettings,
   VersionTarget,
 } from "@/models";
 import { createBrowserApiClient, type ApiClient } from "@/services/http";
@@ -83,6 +84,21 @@ export async function requestModuleVersion(
     await api.put<{ instructionId: string; expiresAt: string }>(
       `${bootstrapPath(clusterId)}/modules/${encodeURIComponent(module)}/version`,
       { to },
+    ),
+  );
+}
+
+// Asks the connected agent to change the automatic sleep and the economical mode of a service (PUT, superadmin).
+export async function requestModuleSettings(
+  clusterId: string,
+  module: string,
+  { idleAfter, economy }: ServiceSettings,
+  api: ApiClient = createBrowserApiClient(),
+): Promise<AuditRequest> {
+  return toAuditRequest(
+    await api.put<{ instructionId: string; expiresAt: string }>(
+      `${bootstrapPath(clusterId)}/modules/${encodeURIComponent(module)}/settings`,
+      { idleAfter, economy },
     ),
   );
 }

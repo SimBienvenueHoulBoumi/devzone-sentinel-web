@@ -22,6 +22,11 @@ export {
   formatMemory,
   moduleProgress,
 } from "./base-plan";
+export {
+  ServiceSettingsDialog,
+  type ServiceSettingsDialogProps,
+} from "./ServiceSettingsDialog";
+export { formatElapsed, unusedServices } from "./service-memory";
 export { UninstallDialog, type UninstallDialogProps } from "./UninstallDialog";
 export {
   currentOptions,

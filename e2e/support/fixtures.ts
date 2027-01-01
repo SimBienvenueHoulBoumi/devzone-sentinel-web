@@ -55,6 +55,11 @@ export class MockApi {
       url?: string;
       asleep?: boolean;
       canSleep?: boolean;
+      memory?: number;
+      idleSince?: string;
+      idleAfter?: number;
+      economy?: boolean;
+      canEconomize?: boolean;
       removing?: boolean;
       erasable?: boolean;
       attention?: boolean;

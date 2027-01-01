@@ -6,6 +6,7 @@ import {
   requestClusterBootstrap,
   requestModuleRemoval,
   requestModuleStandby,
+  requestModuleSettings,
   requestModuleVersion,
 } from "@/services/bootstrap.service";
 import { ApiError, ForbiddenError, NotFoundError } from "@/services/http";
@@ -14,6 +15,7 @@ import {
   bootstrapLoadMessage,
   moduleRemovalMessage,
   moduleStandbyMessage,
+  moduleSettingsMessage,
   moduleVersionMessage,
 } from "./cluster-bootstrap-errors";
 import {
@@ -27,6 +29,7 @@ vi.mock("@/services/bootstrap.service", () => ({
   requestModuleRemoval: vi.fn(),
   requestModuleStandby: vi.fn(),
   requestModuleVersion: vi.fn(),
+  requestModuleSettings: vi.fn(),
 }));
 
 const NOW = new Date("2026-12-20T12:00:00Z");
@@ -312,6 +315,45 @@ describe("useClusterBootstrap", () => {
     [new Error("x"), "serviceUpdate.errors.failed"],
   ])("maps the version failure %s", (error, key) => {
     expect(moduleVersionMessage(error)).toBe(key);
+  });
+
+  it("asks for settings then polls until the agent answers", async () => {
+    vi.mocked(requestModuleSettings).mockResolvedValue({
+      instructionId: "s1",
+      expiresAt: new Date(NOW.getTime() + 60_000),
+    });
+    const { result } = renderHook(() => useClusterBootstrap("c1"));
+    await advance(0);
+    const wanted = { idleAfter: 7200, economy: true };
+    vi.mocked(getClusterBootstrap).mockResolvedValueOnce({
+      ...CATALOG,
+      settings: {
+        ...wanted,
+        module: "gitlab",
+        actor: "alice",
+        requestedAt: NOW.toISOString(),
+        answered: true,
+        accepted: true,
+      },
+    });
+    act(() => result.current.setSettings("gitlab", wanted));
+    await advance(0);
+    expect(requestModuleSettings).toHaveBeenCalledWith("c1", "gitlab", wanted);
+    expect(result.current.tuning).toBe("gitlab");
+    await advance(BOOTSTRAP_POLL_INTERVAL_MS);
+    expect(result.current.tuning).toBeNull();
+    expect(result.current.settingsError).toBeNull();
+  });
+
+  it.each([
+    [new ForbiddenError(), "memory.errors.forbidden"],
+    [
+      new ApiError(409, "", "settings_unsupported"),
+      "memory.errors.unsupported",
+    ],
+    [new Error("x"), "memory.errors.failed"],
+  ])("maps the settings failure %s", (error, key) => {
+    expect(moduleSettingsMessage(error)).toBe(key);
   });
 
   it("starts over for a new selection", async () => {
