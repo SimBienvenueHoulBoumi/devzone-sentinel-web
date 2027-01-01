@@ -7,6 +7,14 @@ const IDLE_CHOICES = [0, 1_800, 7_200, 28_800, 86_400];
 const LARGE_BYTES = 1024 ** 3;
 const UNUSED_MS = 24 * 3_600_000;
 
+// Limites de mémoire proposées, en pour cent.
+const LIMIT_CHOICES = [50, 60, 70, 80, 90];
+
+// Limites à proposer, avec celle en place si elle a été choisie autrement.
+export function limitChoices(current: number): number[] {
+  return [...new Set([...LIMIT_CHOICES, current])].sort((a, b) => a - b);
+}
+
 // Délais à proposer, avec celui en place s'il a été choisi autrement.
 export function idleChoices(current: number): number[] {
   return [...new Set([...IDLE_CHOICES, current])].sort((a, b) => a - b);

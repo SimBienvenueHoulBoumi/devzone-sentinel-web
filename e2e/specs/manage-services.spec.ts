@@ -505,6 +505,87 @@ test("a service is put to sleep, set and woken up from its card", async ({
   await expect(card).not.toContainText(t("memory.freedHeld"));
 });
 
+test("the automatic memory management is shown, set, and left for one service", async ({
+  page,
+  mock,
+}) => {
+  const memory = {
+    automatic: true,
+    limit: 70,
+    used: 12 * 1024 ** 3,
+    total: 16 * 1024 ** 3,
+  };
+  const gitlab = {
+    name: "gitlab",
+    sync: "Synced",
+    health: "Healthy",
+    canSleep: true,
+    canEconomize: true,
+    automatic: true,
+    economy: true,
+    idleAfter: 1800,
+  };
+  await mock.setBase({
+    allowed: true,
+    phase: "done",
+    memory,
+    modules: [portal, gitlab],
+  });
+  await page.goto("/services");
+  const line = page.getByRole("region", { name: t("memory.clusterTitle") });
+  await expect(line.getByRole("meter")).toHaveAttribute("aria-valuenow", "75");
+  await expect(line).toContainText(t("memory.policyOver", { limit: 70 }));
+  const sent = async (end: string) =>
+    (await mock.calls())
+      .filter((call) => call.method === "PUT" && call.path.endsWith(end))
+      .map((call) => call.body);
+
+  await line.getByRole("button", { name: t("memory.policyLabel") }).click();
+  const policy = page.getByRole("dialog", { name: t("memory.policyTitle") });
+  const save = { name: t("memory.save") };
+  await expect(policy.getByRole("button", save)).toBeDisabled();
+  await policy.getByLabel(t("memory.limit")).selectOption("80");
+  await policy.getByRole("button", save).click();
+  await expect
+    .poll(() => sent("/memory"))
+    .toEqual([{ automatic: true, limit: 80 }]);
+  await expect(line).toContainText(t("memory.policyOn", { limit: 80 }));
+
+  // One service leaves the automatic management, then comes back to it.
+  const manage = installed(page).getByRole("button", {
+    name: t("memory.manageLabel", { service: "GitLab" }),
+  });
+  await expect(manage).toBeEnabled();
+  await manage.click();
+  const dialog = page.getByRole("dialog", {
+    name: t("memory.title", { service: "GitLab" }),
+  });
+  const sleep = dialog.getByLabel(t("memory.automatic"));
+  await expect(sleep).toHaveValue("auto");
+  await expect(dialog.getByLabel(t("memory.economy"))).toHaveCount(0);
+  await sleep.selectOption("0");
+  await dialog.getByRole("button", save).click();
+  await expect
+    .poll(() => sent("/settings"))
+    .toEqual([{ idleAfter: 0, economy: true }]);
+  await expect(manage).toBeEnabled();
+  await manage.click();
+  await expect(sleep).toHaveValue("0");
+  await sleep.selectOption("auto");
+  await dialog.getByRole("button", save).click();
+  await expect
+    .poll(() => sent("/settings"))
+    .toEqual([{ idleAfter: 0, economy: true }, { automatic: true }]);
+
+  // Turned off, the line says what it means.
+  const govern = line.getByRole("button", { name: t("memory.policyLabel") });
+  await expect(govern).toBeEnabled();
+  await govern.click();
+  await policy.getByLabel(t("memory.policy")).uncheck();
+  await policy.getByRole("button", save).click();
+  await expect(line).toContainText(t("memory.policyOff"));
+});
+
 test("an older agent shows no memory and no setting", async ({
   page,
   mock,

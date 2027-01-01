@@ -6,12 +6,14 @@ import type {
   BootstrapOptions,
   ClusterBootstrap,
   ClusterBootstrapState,
+  MemoryPolicy,
   ServiceSettings,
   VersionTarget,
 } from "@/models";
 import {
   getClusterBootstrap,
   requestClusterBootstrap,
+  requestMemoryPolicy,
   requestModuleRemoval,
   requestModuleSettings,
   requestModuleStandby,
@@ -28,6 +30,9 @@ import {
 
 // Polling interval while waiting for the agent's answer to a bootstrap request.
 export const BOOTSTRAP_POLL_INTERVAL_MS = 2_000;
+
+// What is being set when it is not one service.
+export const MEMORY_POLICY = "memory";
 
 // State and actions exposed to the configuration container and base section.
 export interface ClusterBootstrapController {
@@ -52,6 +57,8 @@ export interface ClusterBootstrapController {
   tuning: string | null;
   settingsError: MessageKey | null;
   setSettings: (module: string, settings: ServiceSettings) => void;
+  // The automatic memory management of the cluster; tuning is then MEMORY_POLICY.
+  setMemoryPolicy: (policy: MemoryPolicy) => void;
 }
 
 // Everything the hook holds for one drawer selection; a new selection starts from scratch.
@@ -288,13 +295,16 @@ export function useClusterBootstrap(
     [busy, clusterId, key, update],
   );
 
-  const setSettings = useCallback(
-    (module: string, settings: ServiceSettings) => {
+  const tune = useCallback(
+    (
+      target: string,
+      send: (clusterId: string) => ReturnType<typeof requestModuleSettings>,
+    ) => {
       if (clusterId === null || busy) {
         return;
       }
-      update(key, { tuning: module, settingsSent: false, settingsError: null });
-      requestModuleSettings(clusterId, module, settings)
+      update(key, { tuning: target, settingsSent: false, settingsError: null });
+      send(clusterId)
         .then((request) => {
           deadline.current = request.expiresAt.getTime();
           update(key, { settingsSent: true });
@@ -307,6 +317,16 @@ export function useClusterBootstrap(
         );
     },
     [busy, clusterId, key, update],
+  );
+  const setSettings = useCallback(
+    (module: string, settings: ServiceSettings) =>
+      tune(module, (id) => requestModuleSettings(id, module, settings)),
+    [tune],
+  );
+  const setMemoryPolicy = useCallback(
+    (policy: MemoryPolicy) =>
+      tune(MEMORY_POLICY, (id) => requestMemoryPolicy(id, policy)),
+    [tune],
   );
 
   // What the poll waits for, one at a time.
@@ -391,6 +411,7 @@ export function useClusterBootstrap(
       tuning: null,
       settingsError: null,
       setSettings,
+      setMemoryPolicy,
     };
   }
   return {
@@ -411,5 +432,6 @@ export function useClusterBootstrap(
     tuning: current.tuning,
     settingsError: current.settingsError,
     setSettings,
+    setMemoryPolicy,
   };
 }

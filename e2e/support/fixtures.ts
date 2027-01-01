@@ -48,6 +48,12 @@ export class MockApi {
     phase?: string;
     error?: string;
     domain?: string;
+    memory?: {
+      automatic: boolean;
+      limit: number;
+      used?: number;
+      total?: number;
+    };
     modules?: {
       name: string;
       sync?: string;
@@ -60,6 +66,7 @@ export class MockApi {
       memory?: number;
       idleSince?: string;
       idleAfter?: number;
+      automatic?: boolean;
       economy?: boolean;
       canEconomize?: boolean;
       removing?: boolean;

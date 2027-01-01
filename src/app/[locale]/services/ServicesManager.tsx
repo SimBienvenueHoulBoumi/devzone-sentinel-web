@@ -7,10 +7,12 @@ import { Loading } from "@/components/common";
 import {
   anyBaseRunning,
   baseStage,
+  ClusterMemoryBar,
   currentOptions,
   formatElapsed,
   formatMemory,
   installRequest,
+  MemoryPolicyDialog,
   MODULE_PROGRESS_VIEW,
   moduleProgress,
   serviceOffers,
@@ -30,6 +32,7 @@ import {
   PANEL_LINK_CLASS,
 } from "@/components/ui";
 import {
+  MEMORY_POLICY,
   renewAccess,
   rememberService,
   useClusterBootstrap,
@@ -145,6 +148,8 @@ export function ServicesManager({
   } | null>(null);
   // Service dont les réglages de mémoire sont ouverts.
   const [tuning, setTuning] = useState<BaseModuleStatus | null>(null);
+  // Réglage de la gestion automatique de la mémoire, ouvert ou non.
+  const [governing, setGoverning] = useState(false);
   // Dernier bouton utilisé, celui qui montre l'attente.
   const [asked, setAsked] = useState<{
     module: string;
@@ -169,7 +174,11 @@ export function ServicesManager({
   );
   const base = cluster?.base ?? null;
   const asking =
-    offer !== null || leaving !== null || change !== null || tuning !== null;
+    offer !== null ||
+    leaving !== null ||
+    change !== null ||
+    tuning !== null ||
+    governing;
   const modules = base?.modules ?? [];
 
   // Les liens viennent du serveur : ils sont relus quand un service devient disponible ou disparaît, puis tant que le
@@ -490,6 +499,14 @@ export function ServicesManager({
               {t(memoryError)}
             </Alert>
           ) : null}
+          {base?.memory ? (
+            <ClusterMemoryBar
+              memory={base.memory}
+              disabled={busy}
+              loading={controller.tuning === MEMORY_POLICY}
+              onManage={() => setGoverning(true)}
+            />
+          ) : null}
           {unused.map((module) => (
             <Alert
               key={module.name}
@@ -703,6 +720,7 @@ export function ServicesManager({
         <ServiceSettingsDialog
           module={tuning}
           service={nameOf(tuning)}
+          managed={base?.memory !== undefined}
           onCancel={() => setTuning(null)}
           onSleep={() => {
             setAsked({ module: tuning.name, action: "manage" });
@@ -713,6 +731,16 @@ export function ServicesManager({
             setAsked({ module: tuning.name, action: "manage" });
             controller.setSettings(tuning.name, settings);
             setTuning(null);
+          }}
+        />
+      ) : null}
+      {governing && base?.memory ? (
+        <MemoryPolicyDialog
+          policy={base.memory}
+          onCancel={() => setGoverning(false)}
+          onSave={(policy) => {
+            controller.setMemoryPolicy(policy);
+            setGoverning(false);
           }}
         />
       ) : null}

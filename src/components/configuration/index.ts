@@ -26,6 +26,14 @@ export {
   ServiceSettingsDialog,
   type ServiceSettingsDialogProps,
 } from "./ServiceSettingsDialog";
+export {
+  ClusterMemoryBar,
+  type ClusterMemoryBarProps,
+} from "./ClusterMemoryBar";
+export {
+  MemoryPolicyDialog,
+  type MemoryPolicyDialogProps,
+} from "./MemoryPolicyDialog";
 export { formatElapsed, unusedServices } from "./service-memory";
 export { UninstallDialog, type UninstallDialogProps } from "./UninstallDialog";
 export {

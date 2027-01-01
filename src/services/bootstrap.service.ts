@@ -2,6 +2,7 @@ import type {
   AuditRequest,
   BootstrapOptions,
   ClusterBootstrap,
+  MemoryPolicy,
   ServiceSettings,
   VersionTarget,
 } from "@/models";
@@ -92,13 +93,27 @@ export async function requestModuleVersion(
 export async function requestModuleSettings(
   clusterId: string,
   module: string,
-  { idleAfter, economy }: ServiceSettings,
+  settings: ServiceSettings,
   api: ApiClient = createBrowserApiClient(),
 ): Promise<AuditRequest> {
   return toAuditRequest(
     await api.put<{ instructionId: string; expiresAt: string }>(
       `${bootstrapPath(clusterId)}/modules/${encodeURIComponent(module)}/settings`,
-      { idleAfter, economy },
+      settings,
+    ),
+  );
+}
+
+// Asks the connected agent to turn the automatic memory management on or off, or to change its limit (PUT, superadmin).
+export async function requestMemoryPolicy(
+  clusterId: string,
+  policy: MemoryPolicy,
+  api: ApiClient = createBrowserApiClient(),
+): Promise<AuditRequest> {
+  return toAuditRequest(
+    await api.put<{ instructionId: string; expiresAt: string }>(
+      `/api/clusters/${encodeURIComponent(clusterId)}/memory`,
+      policy,
     ),
   );
 }
