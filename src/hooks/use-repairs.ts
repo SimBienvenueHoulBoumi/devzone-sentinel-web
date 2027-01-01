@@ -51,7 +51,7 @@ export interface RepairsController {
   unsupported: boolean;
   forbidden: boolean;
   busy: boolean;
-  refresh: () => void;
+  refresh: () => Promise<void>;
   // Renvoient null si l'écriture a abouti, sinon le message à afficher.
   apply: (id: string) => Promise<MessageKey | null>;
   setMode: (mode: RepairMode) => Promise<MessageKey | null>;
