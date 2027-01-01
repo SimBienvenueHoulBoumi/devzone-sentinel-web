@@ -363,6 +363,35 @@ test("a service is updated after an agreement, and its steps are shown", async (
     .toEqual([{ to: "new" }, { to: "previous" }]);
 });
 
+test("the version to install is chosen among the ones the agent offers", async ({
+  page,
+  mock,
+}) => {
+  await mock.setBase({
+    allowed: true,
+    phase: "done",
+    modules: [portal, { ...outdated, choices: ["3.99.3", "3.99.2"] }],
+  });
+  await page.goto("/services");
+  await update(page).click();
+  const dialog = page.getByRole("dialog");
+  const choice = dialog.getByLabel(t("serviceUpdate.choose"));
+  await expect(choice).toHaveValue("3.99.3");
+  await expect(choice.locator("option")).toHaveCount(2);
+  await choice.selectOption("3.99.2");
+  await expect(dialog).toContainText(
+    t("serviceUpdate.text", { service: "Nexus", from: "3.98.3", to: "3.99.2" }),
+  );
+  await dialog.getByRole("button", { name: t("serviceUpdate.action") }).click();
+  await expect
+    .poll(async () =>
+      (await mock.calls())
+        .filter((call) => call.path.endsWith("/nexus/version"))
+        .map((call) => call.body),
+    )
+    .toEqual([{ to: "3.99.2" }]);
+});
+
 test("a failed update says why and can be tried again", async ({
   page,
   mock,

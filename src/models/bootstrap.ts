@@ -37,6 +37,8 @@ export interface BaseModuleStatus {
   // Absentes d'un agent plus ancien, et des modules dont la plateforme a besoin.
   version?: string;
   available?: string;
+  // Toutes les versions essayées installables par-dessus celle en place, de la plus récente à la plus ancienne.
+  choices?: string[];
   security?: boolean;
   // Version à laquelle revenir, avec les données d'alors.
   previous?: string;
@@ -56,8 +58,8 @@ export interface ModuleUpdate {
   error?: string;
 }
 
-// Sens d'un changement de version : l'agent seul connaît les versions.
-export type VersionTarget = "new" | "previous";
+// Version demandée : la plus récente, celle d'avant, ou l'une de celles que l'agent propose (X.Y.Z).
+export type VersionTarget = "new" | "previous" | (string & {});
 
 // Synchronisation rapportée par l'agent pour un module déjà installé hors devzone (sans Application Argo CD).
 export const SYNC_EXTERNAL = "External";

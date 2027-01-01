@@ -53,6 +53,7 @@ interface BaseState {
     canSleep?: boolean;
     version?: string;
     available?: string;
+    choices?: string[];
     security?: boolean;
     previous?: string;
     update?: Record<string, unknown>;
@@ -471,12 +472,21 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       return send(res, 403, { error: "forbidden" });
     }
     const { to } = body as { to?: string };
-    if (to !== "new" && to !== "previous") {
+    if (
+      to !== "new" &&
+      to !== "previous" &&
+      !/^\d+\.\d+\.\d+$/.test(to ?? "")
+    ) {
       return send(res, 400, { error: "bad_request" });
     }
     const target = base.modules.find((m) => m.name === moduleVersion[2]);
     if (!target) return send(res, 409, { error: "module_not_installed" });
-    const version = to === "new" ? target.available : target.previous;
+    const version =
+      to === "new"
+        ? target.available
+        : to === "previous"
+          ? target.previous
+          : target.choices?.find((v) => v === to);
     if (!version) return send(res, 409, { error: "no_version" });
     versionRequest = {
       module: target.name,

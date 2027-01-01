@@ -629,6 +629,8 @@ export const en: Messages = {
     label: "Update {service} to version {version}",
     title: "Update {service}?",
     text: "{service} moves from version {from} to version {to}. It stops, sometimes for ten minutes, while its data is copied, then starts again. If the copy fails, nothing changes.",
+    choose: "Version to install",
+    newest: "{version} (newest)",
     back: "Go back to version {version}",
     backLabel: "Go back to version {version} of {service}",
     backTitle: "Take {service} back to version {version}?",
