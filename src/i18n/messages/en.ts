@@ -554,6 +554,7 @@ export const en: Messages = {
   },
   services: {
     installed: "Installed",
+    managed: "Managed by the platform",
     attention: "Needs attention",
     title: "Services",
     subtitle: "The platform tools, already connected to your session.",
@@ -659,7 +660,7 @@ export const en: Messages = {
   },
   memory: {
     used: "{memory} of memory",
-    idle: "no activity for {duration}",
+    idle: "No activity for {duration}",
     freed: "Its memory is free. Opening it wakes it up.",
     freedOlder: "Its memory is free.",
     manage: "Manage",

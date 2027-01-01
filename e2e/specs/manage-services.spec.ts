@@ -230,45 +230,45 @@ test("the search filters both blocks", async ({ page, mock }) => {
   await expect(installed(page)).not.toContainText("Nexus");
 });
 
-test("installed and available cards share the same columns", async ({
+test("installed and available services share the same compact rows", async ({
   page,
   mock,
 }) => {
   await page.setViewportSize({ width: 1360, height: 900 });
-  // Nexus a un bouton, Argo CD non : leurs titres restent à la même hauteur.
+  // Nexus a des boutons et des mesures, Argo CD non : aucune ligne ne s'étire pour autant.
   await mock.setBase({
     allowed: true,
     phase: "done",
-    modules: [portal, nexus],
+    modules: [
+      portal,
+      {
+        ...nexus,
+        version: "3.98.3",
+        available: "3.99.3",
+        canSleep: true,
+        idleAfter: 0,
+        memory: 1.4 * 1024 ** 3,
+        idleSince: "2020-01-01T00:00:00Z",
+      },
+    ],
   });
   await page.goto("/services");
   await expect(uninstall(page, "Nexus")).toBeVisible();
   await expect(install(page, METRICS)).toBeVisible();
-  const boxes = async (region: import("@playwright/test").Locator) =>
-    Promise.all(
-      (await region.getByRole("article").all()).map((card) =>
-        card.boundingBox(),
-      ),
-    );
+  const ends = new Set<number>();
   for (const region of [installed(page), offers(page)]) {
-    const titles = await Promise.all(
-      (await region.getByRole("heading", { level: 3 }).all()).map((title) =>
-        title.boundingBox(),
-      ),
-    );
-    expect(titles.length).toBeGreaterThan(1);
-    for (const box of titles) {
-      expect(box?.y).toBeCloseTo(titles[0]?.y ?? NaN, 0);
+    for (const row of await region.getByRole("article").all()) {
+      const box = await row.boundingBox();
+      expect(box?.height).toBeLessThanOrEqual(100);
+      const last = row.getByRole("button").last();
+      if (await last.count()) {
+        const button = await last.boundingBox();
+        ends.add(Math.round((button?.x ?? 0) + (button?.width ?? 0)));
+      }
     }
   }
-  const above = await boxes(installed(page));
-  const below = await boxes(offers(page));
-  expect(below.length).toBeGreaterThan(1);
-  for (const [index, box] of below.entries()) {
-    expect(box?.x).toBeCloseTo(above[index]?.x ?? NaN, 0);
-    expect(box?.width).toBeCloseTo(above[index]?.width ?? NaN, 0);
-    expect(box?.height).toBeCloseTo(below[0]?.height ?? NaN, 0);
-  }
+  // Les derniers boutons finissent tous au même endroit.
+  expect(ends.size).toBe(1);
 });
 
 const outdated = {
