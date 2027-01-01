@@ -77,7 +77,13 @@ export function currentOptions(
   request: BootstrapRequestInfo | null,
   base: ClusterBase,
 ): BootstrapOptions {
-  if (request?.domain) {
+  // Une demande refusée n'a rien changé : son domaine n'est pas celui de la plateforme.
+  const refused = request?.answered && !request.accepted;
+  if (
+    request?.domain &&
+    !refused &&
+    request.domain === (base.domain ?? request.domain)
+  ) {
     return { domain: request.domain, issuer: request.issuer };
   }
   for (const { name, url } of base.modules) {
@@ -95,7 +101,7 @@ export function currentOptions(
       };
     }
   }
-  return {};
+  return base.domain ? { domain: base.domain } : {};
 }
 
 // Demande complète pour ajouter un service : ce qui est installé, le service, ses dépendances, et les options en place.

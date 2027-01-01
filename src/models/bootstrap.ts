@@ -125,6 +125,8 @@ export interface ClusterBase {
   modules: BaseModuleStatus[];
   // Description de chaque module, envoyée par l'agent.
   catalog?: BaseModule[];
+  // Domaine des services en place, qui ne change plus ; absent d'un agent plus ancien ou avant la première installation.
+  domain?: string;
 }
 
 // Module du catalogue fermé de la plateforme, avec la mémoire qu'il demande.
@@ -189,7 +191,7 @@ export interface BootstrapRequestInfo {
   requestedAt: string;
   answered: boolean;
   accepted: boolean;
-  error?: BootstrapRefusal;
+  error?: BootstrapRefusal | "domain_locked";
 }
 
 // Refus possibles de l'agent au retrait d'un module.

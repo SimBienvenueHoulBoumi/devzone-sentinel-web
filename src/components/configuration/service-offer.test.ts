@@ -105,6 +105,29 @@ describe("installRequest", () => {
     ).toEqual({ domain: "lab.example.org", issuer: undefined });
   });
 
+  it("does not reuse the domain of a refused request", () => {
+    const request = {
+      modules: [],
+      domain: "typo.example.com",
+      actor: "ada",
+      requestedAt: "",
+      answered: true,
+      accepted: false,
+      error: "busy" as const,
+    };
+    expect(
+      installRequest("gitlab", { ...BOOTSTRAP, request }, base(nexus)).options
+        .domain,
+    ).toBe("example.org");
+    expect(
+      installRequest(
+        "gitlab",
+        { ...BOOTSTRAP, request: { ...request, accepted: true } },
+        { ...base(nexus), domain: "example.org" },
+      ).options.domain,
+    ).toBe("example.org");
+  });
+
   it("keeps the certificates of devzone when the last request is forgotten", () => {
     expect(
       options(base({ name: "cert-manager", sync: "Synced" }, nexus)),

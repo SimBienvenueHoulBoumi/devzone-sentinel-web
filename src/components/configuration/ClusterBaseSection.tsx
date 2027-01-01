@@ -44,7 +44,8 @@ import {
 const DEFAULT_MODULES = ["traefik", "cert-manager"];
 
 // Refus de l'agent, expliqués à l'utilisateur.
-const REFUSALS: Record<RemovalRefusal, MessageKey> = {
+const REFUSALS: Record<RemovalRefusal | "domain_locked", MessageKey> = {
+  domain_locked: "base.refusals.domain_locked",
   not_allowed: "base.refusals.not_allowed",
   invalid_modules: "base.refusals.invalid_modules",
   busy: "base.refusals.busy",
@@ -212,6 +213,8 @@ interface ModulePickerProps {
   profile: ClusterProfile;
   initial: string[];
   initialOptions: BootstrapOptions;
+  // Domaine en place : montré, jamais modifiable.
+  lockedDomain?: string;
   actionKey: MessageKey;
   busy: boolean;
   onLaunch: (modules: string[], options: BootstrapOptions) => void;
@@ -224,13 +227,15 @@ function ModulePicker({
   profile,
   initial,
   initialOptions,
+  lockedDomain,
   actionKey,
   busy,
   onLaunch,
 }: ModulePickerProps) {
   const { t, tag, locale } = useI18n();
   const baseId = useId();
-  const [domain, setDomain] = useState(initialOptions.domain ?? "");
+  const [typed, setDomain] = useState(initialOptions.domain ?? "");
+  const domain = lockedDomain ?? typed;
   const [selfSigned, setSelfSigned] = useState(
     initialOptions.issuer === "selfsigned",
   );
@@ -354,17 +359,20 @@ function ModulePicker({
             required
             className="border-line rounded-md border px-2 py-1"
             value={domain}
+            readOnly={lockedDomain !== undefined}
             disabled={busy}
             aria-invalid={!domainValid}
             aria-describedby={`${baseId}-domain-hint`}
             onChange={(e) => setDomain(e.target.value)}
           />
           <span id={`${baseId}-domain-hint`} className="text-muted">
-            {domainValid
-              ? t("base.domainHint", {
-                  example: cleanDomain || DOMAIN_EXAMPLE,
-                })
-              : null}
+            {lockedDomain
+              ? t("base.domainLocked")
+              : domainValid
+                ? t("base.domainHint", {
+                    example: cleanDomain || DOMAIN_EXAMPLE,
+                  })
+                : null}
           </span>
           {!domainValid ? (
             <span className="text-critical">{t("base.domainInvalid")}</span>
@@ -649,6 +657,7 @@ export function ClusterBaseSection({
             profile={profile}
             initial={initial}
             initialOptions={initialOptions}
+            lockedDomain={base?.domain}
             actionKey={actionKey}
             busy={launching || waiting}
             onLaunch={onLaunch}

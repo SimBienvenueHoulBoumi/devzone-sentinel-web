@@ -188,6 +188,8 @@ export const en: Messages = {
     domain: "Domain",
     domainHint:
       "Modules publish their address under this domain (e.g. zitadel.{example}).",
+    domainLocked:
+      "The domain of the platform no longer changes once its services are installed.",
     domainInvalid:
       "Lowercase DNS name with at least two parts (e.g. devzone.example.org).",
     selfSigned: "Self-signed certificates",
@@ -230,6 +232,8 @@ export const en: Messages = {
       not_allowed: "Consent to the bootstrap was withdrawn from this cluster.",
       invalid_modules:
         "The agent does not know one of the requested modules: update it.",
+      domain_locked:
+        "The installed services have another domain: they would all change address. Nothing was changed.",
       busy: "An installation is already running on this cluster.",
     },
     remove: "Remove",
