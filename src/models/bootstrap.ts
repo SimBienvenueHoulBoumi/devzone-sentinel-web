@@ -25,6 +25,8 @@ export interface BaseModuleStatus {
   url?: string;
   // Module en veille : arrêté à la demande d'un administrateur, ses données restent.
   asleep?: boolean;
+  // En veille parce qu'il ne servait pas : une visite le réveille. Absent, seul un administrateur le réveille.
+  wakesOnVisit?: boolean;
   // Vrai si le module peut être mis en veille ; absent d'un agent plus ancien.
   canSleep?: boolean;
   // Mémoire utilisée, en octets, et instant depuis lequel aucune activité n'a été vue. Absents d'un agent plus ancien.

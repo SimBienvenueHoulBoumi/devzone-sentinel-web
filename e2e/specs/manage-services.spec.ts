@@ -495,14 +495,14 @@ test("a service is put to sleep, set and woken up from its card", async ({
   await expect(dialog.getByLabel(t("memory.automatic"))).toHaveValue("7200");
   await dialog.getByRole("button", { name: t("memory.sleepNow") }).click();
   await expect.poll(() => sent("standby")).toEqual([{ asleep: true }]);
-  await expect(card).toContainText(t("memory.freed"));
+  await expect(card).toContainText(t("memory.freedHeld"));
   await card
     .getByRole("button", { name: t("base.wakeLabel", { module: "GitLab" }) })
     .click();
   await expect
     .poll(() => sent("standby"))
     .toEqual([{ asleep: true }, { asleep: false }]);
-  await expect(card).not.toContainText(t("memory.freed"));
+  await expect(card).not.toContainText(t("memory.freedHeld"));
 });
 
 test("an older agent shows no memory and no setting", async ({
@@ -521,4 +521,36 @@ test("an older agent shows no memory and no setting", async ({
       name: t("memory.manageLabel", { service: "Nexus" }),
     }),
   ).toHaveCount(0);
+});
+
+test("only a service that fell asleep by itself opens with a visit", async ({
+  page,
+  mock,
+}) => {
+  for (const wakesOnVisit of [false, true]) {
+    await mock.setBase({
+      allowed: true,
+      phase: "done",
+      modules: [
+        portal,
+        {
+          ...nexus,
+          canSleep: true,
+          idleAfter: 7200,
+          asleep: true,
+          wakesOnVisit,
+        },
+      ],
+    });
+    await page.goto("/services");
+    const row = installed(page)
+      .getByRole("article")
+      .filter({
+        has: page.getByRole("heading", { name: "Nexus" }),
+      });
+    await expect(
+      row.getByText(t(wakesOnVisit ? "memory.freed" : "memory.freedHeld")),
+    ).toBeVisible();
+    await expect(row.getByRole("link")).toHaveCount(wakesOnVisit ? 1 : 0);
+  }
 });
