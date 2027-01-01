@@ -18,13 +18,13 @@ export function BaseServicesPanel({ services }: BaseServicesPanelProps) {
   return (
     <Panel bare title={t("services.base.title")}>
       <p className="text-muted mb-4 text-sm">{t("services.base.text")}</p>
-      <ul className="grid gap-4 lg:grid-cols-2">
+      <ul className="grid gap-2 lg:grid-cols-2">
         {services.map((service) => {
           const { title, about, entry } = service.about ?? {};
           const view = MODULE_PROGRESS_VIEW[service.progress];
           return (
             <li key={`${service.clusterId}-${service.module}`}>
-              <article className="bg-paper flex h-full items-start gap-4 p-5">
+              <article className="bg-paper flex h-full items-start gap-3 p-4">
                 <ServiceSymbol name={service.module} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
@@ -33,13 +33,16 @@ export function BaseServicesPanel({ services }: BaseServicesPanelProps) {
                     </h3>
                     <StatusBadge level={view.level} label={t(view.key)} />
                   </div>
-                  <p className="text-muted text-xs">
-                    {t("services.base.cluster", { name: service.clusterName })}
-                  </p>
                   {about ? (
-                    <p className="text-muted mt-1 text-sm">{about[locale]}</p>
+                    <p className="text-muted text-sm">{about[locale]}</p>
                   ) : null}
-                  <p className="mt-2 text-sm">
+                  <p className="text-sm">
+                    <span className="text-muted">
+                      {t("services.base.cluster", {
+                        name: service.clusterName,
+                      })}
+                    </span>
+                    {" · "}
                     {service.progress === "asleep" ? (
                       <span className="text-muted">
                         {t("services.base.asleep")}

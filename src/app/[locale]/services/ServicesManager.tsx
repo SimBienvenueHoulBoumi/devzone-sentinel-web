@@ -19,11 +19,7 @@ import {
   unusedServices,
   type ServiceOffer,
 } from "@/components/configuration";
-import {
-  LinkCard,
-  SERVICE_CARD_CLASS,
-  ServiceSymbol,
-} from "@/components/portal";
+import { ServiceRow } from "@/components/portal";
 import { PANEL_LINK_CLASS } from "@/components/supervision";
 import {
   Alert,
@@ -106,7 +102,8 @@ function updateStep({ step, back }: ModuleUpdate): MessageKey {
 }
 
 // Une rangée de quatre, comme l'Accueil.
-const GRID = "grid gap-4 sm:grid-cols-2 lg:grid-cols-4";
+// Une ligne par service, les mêmes colonnes dans les deux listes.
+const LIST = "flex flex-col gap-2";
 
 // Lecture des clusters, stable d'un rendu à l'autre : la relève périodique repart sinon à zéro.
 function loadClusters() {
@@ -287,6 +284,9 @@ export function ServicesManager({
   // Nom d'un service tel que l'utilisateur le lit.
   const nameOf = ({ name }: { name: string }) =>
     moduleTitle(base?.catalog, name, locale);
+  // À quoi il sert, selon le catalogue de l'agent.
+  const aboutOf = ({ name }: { name: string }) =>
+    base?.catalog?.find((entry) => entry.name === name)?.about?.[locale] ?? "";
   const installed = installedServices(links, modules, base?.catalog).filter(
     ({ link, module }) =>
       found(link?.name, link?.description, module && nameOf(module)),
@@ -321,6 +321,13 @@ export function ServicesManager({
     const { update } = module;
     const attention = module.attention && !removing && !update;
     const idle = idleFor(module);
+    // Ce qui tourne, en une ligne : la version, puis la mémoire utilisée.
+    const facts = [
+      module.version && t("serviceUpdate.version", { version: module.version }),
+      module.memory &&
+        progress !== "asleep" &&
+        t("memory.used", { memory: formatMemory(module.memory, tag, t) }),
+    ].filter(Boolean);
     // Ce qui mérite l'œil d'abord : un problème, une opération en cours, puis une nouvelle version.
     const status = attention
       ? { level: "warning" as const, key: "services.attention" as const }
@@ -333,19 +340,12 @@ export function ServicesManager({
                 key: "serviceUpdate.security" as const,
               }
             : { level: "info" as const, key: "serviceUpdate.newer" as const }
-          : null;
+          : view;
     return {
-      badge:
-        status === null ? undefined : (
-          <StatusBadge level={status.level} label={t(status.key)} />
-        ),
-      footer: (
-        <div className="flex flex-col gap-3 text-sm">
-          {module.version ? (
-            <p className="text-muted">
-              {t("serviceUpdate.version", { version: module.version })}
-            </p>
-          ) : null}
+      badge: <StatusBadge level={status.level} label={t(status.key)} />,
+      details: (
+        <>
+          {facts.length > 0 ? <p>{facts.join(" · ")}</p> : null}
           {progress === "asleep" && !removing ? (
             <p className="text-muted">
               {t(
@@ -354,13 +354,8 @@ export function ServicesManager({
                   : "memory.freed",
               )}
             </p>
-          ) : module.memory ? (
-            <p className="text-muted">
-              {t("memory.used", {
-                memory: formatMemory(module.memory, tag, t),
-              })}
-              {idle ? `, ${t("memory.idle", { duration: idle })}` : ""}
-            </p>
+          ) : idle ? (
+            <p className="text-muted">{t("memory.idle", { duration: idle })}</p>
           ) : null}
           {update?.step === "failed" ? (
             <p className="text-critical break-words">
@@ -379,82 +374,84 @@ export function ServicesManager({
             <p role="status" className="text-muted">
               {t(updateStep(update), { version: update.to ?? "" })}
             </p>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {failed ? (
-                <Button
-                  size="sm"
-                  disabled={busy}
-                  aria-label={t("offers.retryLabel", { service: name })}
-                  onClick={() => install(module.name)}
-                >
-                  {t("offers.retry")}
-                </Button>
-              ) : null}
-              {progress === "asleep" && module.canSleep && !update ? (
-                <Button
-                  size="sm"
-                  disabled={busy}
-                  aria-label={t("base.wakeLabel", { module: name })}
-                  onClick={() => controller.setAsleep(module.name, false)}
-                >
-                  {t("base.wake")}
-                </Button>
-              ) : null}
-              {module.available && progress !== "asleep" ? (
-                <Button
-                  size="sm"
-                  disabled={busy}
-                  aria-label={t("serviceUpdate.label", {
-                    service: name,
-                    version: module.available,
-                  })}
-                  onClick={() =>
-                    setChange({ module, to: module.available ?? "new" })
-                  }
-                >
-                  {t("serviceUpdate.action")}
-                </Button>
-              ) : null}
-              {module.previous && (progress !== "asleep" || update) ? (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={busy}
-                  aria-label={t("serviceUpdate.backLabel", {
-                    service: name,
-                    version: module.previous,
-                  })}
-                  onClick={() => setChange({ module, to: "previous" })}
-                >
-                  {t("serviceUpdate.back", { version: module.previous })}
-                </Button>
-              ) : null}
-              {module.canSleep &&
-              (progress !== "asleep" || module.idleAfter !== undefined) ? (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={busy}
-                  aria-label={t("memory.manageLabel", { service: name })}
-                  onClick={() => setTuning(module)}
-                >
-                  {t("memory.manage")}
-                </Button>
-              ) : null}
+          ) : null}
+        </>
+      ),
+      actions:
+        removing || (update && progress === "updating") ? null : (
+          <>
+            {failed ? (
+              <Button
+                size="sm"
+                disabled={busy}
+                aria-label={t("offers.retryLabel", { service: name })}
+                onClick={() => install(module.name)}
+              >
+                {t("offers.retry")}
+              </Button>
+            ) : null}
+            {progress === "asleep" && module.canSleep && !update ? (
+              <Button
+                size="sm"
+                disabled={busy}
+                aria-label={t("base.wakeLabel", { module: name })}
+                onClick={() => controller.setAsleep(module.name, false)}
+              >
+                {t("base.wake")}
+              </Button>
+            ) : null}
+            {module.available && progress !== "asleep" ? (
+              <Button
+                size="sm"
+                disabled={busy}
+                aria-label={t("serviceUpdate.label", {
+                  service: name,
+                  version: module.available,
+                })}
+                onClick={() =>
+                  setChange({ module, to: module.available ?? "new" })
+                }
+              >
+                {t("serviceUpdate.action")}
+              </Button>
+            ) : null}
+            {module.previous && (progress !== "asleep" || update) ? (
               <Button
                 size="sm"
                 variant="secondary"
                 disabled={busy}
-                aria-label={t("uninstall.label", { service: name })}
-                onClick={() => setLeaving(module)}
+                aria-label={t("serviceUpdate.backLabel", {
+                  service: name,
+                  version: module.previous,
+                })}
+                onClick={() => setChange({ module, to: "previous" })}
               >
-                {t("uninstall.action")}
+                {t("serviceUpdate.back", { version: module.previous })}
               </Button>
-            </div>
-          )}
-        </div>
-      ),
+            ) : null}
+            {module.canSleep &&
+            (progress !== "asleep" || module.idleAfter !== undefined) ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={busy}
+                aria-label={t("memory.manageLabel", { service: name })}
+                onClick={() => setTuning(module)}
+              >
+                {t("memory.manage")}
+              </Button>
+            ) : null}
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={busy}
+              aria-label={t("uninstall.label", { service: name })}
+              onClick={() => setLeaving(module)}
+            >
+              {t("uninstall.action")}
+            </Button>
+          </>
+        ),
     };
   }
 
@@ -506,24 +503,30 @@ export function ServicesManager({
               title={wanted ? t("services.noMatch") : t("services.none")}
             />
           ) : (
-            <ul className={GRID}>
+            <ul className={LIST}>
               {installed.map(({ link, module }) => (
                 <li key={link ? `${link.name}-${link.url}` : module?.name}>
-                  <LinkCard
+                  <ServiceRow
                     link={
                       link ?? {
                         name: module ? nameOf(module) : "",
-                        description:
-                          module && moduleProgress(module) === "asleep"
-                            ? t("services.base.asleep")
-                            : "",
+                        description: module ? aboutOf(module) : "",
                         group: "",
                         url: "",
                       }
                     }
+                    symbol={module?.name}
                     onOpen={rememberService}
                     onRenew={renewAccess}
-                    {...(module ? management(module) : {})}
+                    {...(module
+                      ? management(module)
+                      : {
+                          details: (
+                            <p className="text-muted">
+                              {t("services.managed")}
+                            </p>
+                          ),
+                        })}
                   />
                 </li>
               ))}
@@ -572,7 +575,7 @@ export function ServicesManager({
               title={wanted ? t("services.noMatch") : t("offers.allInstalled")}
             />
           ) : (
-            <ul className={GRID}>
+            <ul className={LIST}>
               {offers.map((entry) => (
                 <li key={entry.module.name}>
                   <OfferCard
@@ -717,30 +720,38 @@ function OfferCard({
   const name = titleOf(offer.module);
   const fits = offer.missingBytes === 0;
   return (
-    <article className={`bg-paper ${SERVICE_CARD_CLASS}`}>
-      <ServiceSymbol name={offer.module.name} />
-      <div className="min-w-0 flex-1 text-sm">
-        <h3 className="font-display text-base font-bold">{name}</h3>
-        <p className="text-muted">{offer.module.about?.[locale]}</p>
-        <p className="text-muted mt-2">
-          {t("offers.memory", {
-            memory: formatMemory(offer.memoryBytes, tag, t),
-          })}
-        </p>
-        {offer.added.length > 0 ? (
-          <p className="text-muted">
-            {t("offers.adds", { modules: offer.added.map(titleOf).join(", ") })}
-          </p>
-        ) : null}
-        {fits ? null : (
-          <p className="text-critical mt-2">
-            {t("offers.missing", {
-              memory: formatMemory(offer.missingBytes, tag, t),
+    <ServiceRow
+      link={{
+        name,
+        description: offer.module.about?.[locale] ?? "",
+        group: "",
+        url: "",
+      }}
+      symbol={offer.module.name}
+      details={
+        <>
+          <p>
+            {t("offers.memory", {
+              memory: formatMemory(offer.memoryBytes, tag, t),
             })}
           </p>
-        )}
-      </div>
-      <div>
+          {offer.added.length > 0 ? (
+            <p className="text-muted">
+              {t("offers.adds", {
+                modules: offer.added.map(titleOf).join(", "),
+              })}
+            </p>
+          ) : null}
+          {fits ? null : (
+            <p className="text-critical">
+              {t("offers.missing", {
+                memory: formatMemory(offer.missingBytes, tag, t),
+              })}
+            </p>
+          )}
+        </>
+      }
+      actions={
         <Button
           size="sm"
           aria-label={t("offers.installLabel", { service: name })}
@@ -749,7 +760,7 @@ function OfferCard({
         >
           {t("offers.install")}
         </Button>
-      </div>
-    </article>
+      }
+    />
   );
 }
