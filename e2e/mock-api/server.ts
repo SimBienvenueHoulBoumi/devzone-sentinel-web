@@ -44,6 +44,7 @@ interface BaseState {
   phase?: string;
   error?: string;
   domain?: string;
+  memory?: { automatic: boolean; limit: number; used?: number; total?: number };
   modules: {
     name: string;
     sync?: string;
@@ -56,6 +57,7 @@ interface BaseState {
     memory?: number;
     idleSince?: string;
     idleAfter?: number;
+    automatic?: boolean;
     economy?: boolean;
     canEconomize?: boolean;
     version?: string;
@@ -565,19 +567,25 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     if (!groups.includes("superadmin")) {
       return send(res, 403, { error: "forbidden" });
     }
-    const { idleAfter, economy } = body as {
-      idleAfter: number;
-      economy: boolean;
+    const {
+      idleAfter = 1800,
+      economy = false,
+      automatic,
+    } = body as {
+      idleAfter?: number;
+      economy?: boolean;
+      automatic?: boolean;
     };
     const target = base.modules.find((m) => m.name === moduleSettings[2]);
     if (!target) return send(res, 409, { error: "module_not_installed" });
     if (
       target.idleAfter === undefined ||
-      (economy && target.canEconomize !== true)
+      (economy && target.canEconomize !== true) ||
+      (automatic && !base.memory)
     ) {
       return send(res, 409, { error: "settings_unsupported" });
     }
-    Object.assign(target, { idleAfter, economy });
+    Object.assign(target, { idleAfter, economy, automatic });
     settingsRequest = {
       module: target.name,
       idleAfter,
@@ -589,6 +597,27 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     };
     return send(res, 202, {
       instructionId: "s1",
+      expiresAt: new Date(data.NOW() + 60_000).toISOString(),
+    });
+  }
+  const clusterMemory = path.match(/^\/api\/clusters\/([^/]+)\/memory$/);
+  if (clusterMemory && method === "PUT") {
+    if (!groups.includes("superadmin")) {
+      return send(res, 403, { error: "forbidden" });
+    }
+    if (!base.memory) return send(res, 409, { error: "settings_unsupported" });
+    const policy = body as { automatic: boolean; limit: number };
+    base = { ...base, memory: { ...base.memory, ...policy } };
+    settingsRequest = {
+      module: "",
+      memory: policy,
+      actor: "e2e",
+      requestedAt: new Date(data.NOW()).toISOString(),
+      answered: true,
+      accepted: true,
+    };
+    return send(res, 202, {
+      instructionId: "m1",
       expiresAt: new Date(data.NOW() + 60_000).toISOString(),
     });
   }
