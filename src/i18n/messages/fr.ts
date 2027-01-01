@@ -579,8 +579,7 @@ export const fr = {
       text: "Modules du socle des clusters connectés, avec leur état. Un lien ouvre le service ; une adresse en code n'est joignable que depuis l'intérieur du cluster.",
       cluster: "Cluster {name}",
       noEntry: "Contrôleur interne, sans point d'entrée",
-      asleep:
-        "En veille : un administrateur peut le réveiller dans Configuration.",
+      asleep: "En veille : un administrateur peut le réveiller dans Services.",
     },
   },
   apps: {
@@ -663,6 +662,38 @@ export const fr = {
       noVersion: "Aucune autre version n'est disponible pour ce service.",
       asleep: "Ce service est en veille. Réveillez-le d'abord.",
       failed: "La demande n'a pas abouti. Réessayez plus tard.",
+    },
+  },
+  memory: {
+    used: "{memory} de mémoire",
+    idle: "sans activité depuis {duration}",
+    freed: "Sa mémoire est libérée. L'ouvrir le réveille.",
+    freedOlder: "Sa mémoire est libérée.",
+    manage: "Gérer",
+    manageLabel: "Gérer la mémoire de {service}",
+    title: "Mémoire de {service}",
+    sleepText:
+      "En veille, {service} s'arrête et libère sa mémoire. Ses données restent.",
+    sleepNow: "Mettre en veille maintenant",
+    automatic: "Veille automatique",
+    never: "Jamais",
+    after: "Après {duration} sans activité",
+    automaticText:
+      "Ouvrir le service le réveille, en quelques minutes. Un envoi git ou npm fait pendant la veille est à relancer.",
+    economy: "Mode économe",
+    economyText:
+      "Moins de processus : {service} utilise moins de mémoire, mais répond moins vite à plusieurs personnes. Il redémarre pour l'appliquer.",
+    save: "Enregistrer",
+    unused: "{service} utilise {memory} sans servir",
+    unusedText:
+      "Aucune activité depuis {duration}. Programmez sa veille pour libérer cette mémoire.",
+    schedule: "Programmer la veille",
+    notApplied: "Réglage non appliqué",
+    errors: {
+      forbidden: "Seul le superadmin peut régler la mémoire d'un service.",
+      unsupported:
+        "L'agent du cluster ne sait pas faire ce réglage : mettez-le à jour.",
+      failed: "Le réglage n'a pas pu être appliqué. Réessayez plus tard.",
     },
   },
   uninstall: {

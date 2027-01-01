@@ -570,7 +570,7 @@ export const en: Messages = {
       text: "Base modules of the connected clusters, with their state. A link opens the service; an address in code is reachable from inside the cluster only.",
       cluster: "Cluster {name}",
       noEntry: "Internal controller, no entry point",
-      asleep: "Asleep: an administrator can wake it up in Configuration.",
+      asleep: "Asleep: an administrator can wake it up in Services.",
     },
   },
   apps: {
@@ -651,6 +651,36 @@ export const en: Messages = {
       noVersion: "No other version is available for this service.",
       asleep: "This service is asleep. Wake it up first.",
       failed: "The request did not go through. Try again later.",
+    },
+  },
+  memory: {
+    used: "{memory} of memory",
+    idle: "no activity for {duration}",
+    freed: "Its memory is free. Opening it wakes it up.",
+    freedOlder: "Its memory is free.",
+    manage: "Manage",
+    manageLabel: "Manage the memory of {service}",
+    title: "Memory of {service}",
+    sleepText: "Asleep, {service} stops and frees its memory. Its data stays.",
+    sleepNow: "Put to sleep now",
+    automatic: "Automatic sleep",
+    never: "Never",
+    after: "After {duration} without activity",
+    automaticText:
+      "Opening the service wakes it up, in a few minutes. A git or npm command sent while it sleeps must be run again.",
+    economy: "Economical mode",
+    economyText:
+      "Fewer processes: {service} uses less memory, but answers several people more slowly. It restarts to apply it.",
+    save: "Save",
+    unused: "{service} uses {memory} without being used",
+    unusedText:
+      "No activity for {duration}. Schedule its sleep to free this memory.",
+    schedule: "Schedule the sleep",
+    notApplied: "Setting not applied",
+    errors: {
+      forbidden: "Only the superadmin can set the memory of a service.",
+      unsupported: "The agent of the cluster cannot do this: update it first.",
+      failed: "The setting could not be applied. Try again later.",
     },
   },
   uninstall: {

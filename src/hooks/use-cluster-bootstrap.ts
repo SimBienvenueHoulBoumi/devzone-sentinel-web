@@ -6,12 +6,14 @@ import type {
   BootstrapOptions,
   ClusterBootstrap,
   ClusterBootstrapState,
+  ServiceSettings,
   VersionTarget,
 } from "@/models";
 import {
   getClusterBootstrap,
   requestClusterBootstrap,
   requestModuleRemoval,
+  requestModuleSettings,
   requestModuleStandby,
   requestModuleVersion,
 } from "@/services/bootstrap.service";
@@ -19,6 +21,7 @@ import {
   bootstrapLaunchMessage,
   bootstrapLoadMessage,
   moduleRemovalMessage,
+  moduleSettingsMessage,
   moduleStandbyMessage,
   moduleVersionMessage,
 } from "./cluster-bootstrap-errors";
@@ -45,6 +48,10 @@ export interface ClusterBootstrapController {
   moving: string | null;
   versionError: MessageKey | null;
   setVersion: (module: string, to: VersionTarget) => void;
+  // Service whose settings are being sent or await the agent's answer.
+  tuning: string | null;
+  settingsError: MessageKey | null;
+  setSettings: (module: string, settings: ServiceSettings) => void;
 }
 
 // Everything the hook holds for one drawer selection; a new selection starts from scratch.
@@ -66,6 +73,10 @@ interface Snapshot {
   // True once the version instruction is sent, like removalSent.
   versionSent: boolean;
   versionError: MessageKey | null;
+  tuning: string | null;
+  // True once the settings instruction is sent, like removalSent.
+  settingsSent: boolean;
+  settingsError: MessageKey | null;
 }
 
 function emptySnapshot(key: string): Snapshot {
@@ -84,12 +95,15 @@ function emptySnapshot(key: string): Snapshot {
     moving: null,
     versionSent: false,
     versionError: null,
+    tuning: null,
+    settingsSent: false,
+    settingsError: null,
   };
 }
 
 // What ends each wait, where its failure is shown, and how it reads.
 const POLLS: Record<
-  "request" | "removal" | "standby" | "version",
+  "request" | "removal" | "standby" | "version" | "settings",
   {
     done: Partial<Snapshot>;
     failed: (message: MessageKey) => Partial<Snapshot>;
@@ -116,9 +130,14 @@ const POLLS: Record<
     failed: (versionError) => ({ versionError }),
     message: moduleVersionMessage,
   },
+  settings: {
+    done: { tuning: null, settingsSent: false },
+    failed: (settingsError) => ({ settingsError }),
+    message: moduleSettingsMessage,
+  },
 };
 
-// Loads the base catalog of the selected cluster, sends a bootstrap request, a module removal, a standby request or a version change, and polls until the agent answers.
+// Loads the base catalog of the selected cluster, sends a bootstrap request, a module removal, a standby request, a version change or service settings, and polls until the agent answers.
 // Why only until the answer: the progress itself travels in the cluster's heartbeat (base), refreshed with the list.
 // onAnswered lets the container refresh the cluster list as soon as the agent has answered.
 export function useClusterBootstrap(
@@ -172,14 +191,15 @@ export function useClusterBootstrap(
     };
   }, [clusterId, key, update]);
 
-  const { launching, waiting, removing, switching, moving } = current;
+  const { launching, waiting, removing, switching, moving, tuning } = current;
   // One action at a time: the agent answers them one by one.
   const busy =
     launching ||
     waiting ||
     removing !== null ||
     switching !== null ||
-    moving !== null;
+    moving !== null ||
+    tuning !== null;
   const launch = useCallback(
     (modules: string[], options: BootstrapOptions = {}) => {
       if (clusterId === null || busy) {
@@ -268,6 +288,27 @@ export function useClusterBootstrap(
     [busy, clusterId, key, update],
   );
 
+  const setSettings = useCallback(
+    (module: string, settings: ServiceSettings) => {
+      if (clusterId === null || busy) {
+        return;
+      }
+      update(key, { tuning: module, settingsSent: false, settingsError: null });
+      requestModuleSettings(clusterId, module, settings)
+        .then((request) => {
+          deadline.current = request.expiresAt.getTime();
+          update(key, { settingsSent: true });
+        })
+        .catch((error: unknown) =>
+          update(key, {
+            tuning: null,
+            settingsError: moduleSettingsMessage(error),
+          }),
+        );
+    },
+    [busy, clusterId, key, update],
+  );
+
   // What the poll waits for, one at a time.
   const pollFor: keyof typeof POLLS | null = waiting
     ? "request"
@@ -277,7 +318,9 @@ export function useClusterBootstrap(
         ? "standby"
         : current.versionSent
           ? "version"
-          : null;
+          : current.settingsSent
+            ? "settings"
+            : null;
 
   // Poll the latest request until the agent answers it, the instruction expires, or the API fails.
   useEffect(() => {
@@ -345,6 +388,9 @@ export function useClusterBootstrap(
       moving: null,
       versionError: null,
       setVersion,
+      tuning: null,
+      settingsError: null,
+      setSettings,
     };
   }
   return {
@@ -362,5 +408,8 @@ export function useClusterBootstrap(
     moving: current.moving,
     versionError: current.versionError,
     setVersion,
+    tuning: current.tuning,
+    settingsError: current.settingsError,
+    setSettings,
   };
 }
