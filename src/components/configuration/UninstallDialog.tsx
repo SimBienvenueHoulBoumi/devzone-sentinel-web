@@ -54,7 +54,7 @@ export function UninstallDialog({
                 key={labelKey}
                 className={`flex items-start gap-3 border p-3 text-sm ${
                   erase === value ? "border-signal-strong" : "border-line"
-                } ${disabled ? "text-muted" : "cursor-pointer"}`}
+                } ${disabled ? "text-muted" : ""}`}
               >
                 <input
                   type="radio"

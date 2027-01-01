@@ -1,6 +1,6 @@
 "use client";
 
-import { Panel, StatusBadge } from "@/components/ui";
+import { Panel, StatusBadge, LINK_CLASS } from "@/components/ui";
 import { MODULE_PROGRESS_VIEW } from "@/components/configuration/base-plan";
 import { useI18n } from "@/i18n/provider";
 import type { BaseService } from "@/models";
@@ -52,7 +52,7 @@ export function BaseServicesPanel({ services }: BaseServicesPanelProps) {
                         href={service.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-signal-strong focus-visible:outline-signal rounded-sm break-all underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                        className={`break-all ${LINK_CLASS}`}
                       >
                         {service.url}
                         {/* Espace en nœud texte explicite, comme LinkCard : sinon perdu dans le nom accessible. */}{" "}

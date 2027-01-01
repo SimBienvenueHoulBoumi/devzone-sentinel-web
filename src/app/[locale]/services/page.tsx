@@ -4,7 +4,7 @@ import { AccessDenied } from "@/components/common";
 import { BaseServicesPanel } from "@/components/portal";
 import { ServiceGroup } from "./ServiceGroup";
 import { ServicesManager } from "./ServicesManager";
-import { Alert, EmptyState } from "@/components/ui";
+import { Alert, EmptyState, PANEL_LINK_CLASS } from "@/components/ui";
 import type { BaseService } from "@/models";
 import {
   filterBaseServices,
@@ -100,10 +100,7 @@ export default async function ServicesPage({
             title={t("services.noMatch")}
             description={t("services.noMatchText", { query: q })}
             action={
-              <Link
-                href="/services"
-                className="text-signal-strong focus-visible:outline-signal rounded-md text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
-              >
+              <Link href="/services" className={PANEL_LINK_CLASS}>
                 {t("services.clearSearch")}
               </Link>
             }

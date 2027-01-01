@@ -1,3 +1,4 @@
+import { PANEL_LINK_CLASS } from "./link-class";
 import Link from "next/link";
 import { ArrowRight, XCircle } from "lucide-react";
 import type { ReactNode } from "react";
@@ -47,7 +48,7 @@ export function Stat({
       {link ? (
         <Link
           href={link.href}
-          className="text-signal-strong focus-visible:outline-signal mt-auto inline-flex w-fit items-center gap-1 pt-2 text-sm font-semibold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+          className={`mt-auto inline-flex w-fit items-center gap-1 pt-2 ${PANEL_LINK_CLASS}`}
         >
           {link.label}
           <ArrowRight aria-hidden="true" size={14} />

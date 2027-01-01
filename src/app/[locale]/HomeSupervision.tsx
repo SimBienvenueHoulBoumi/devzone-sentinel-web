@@ -11,10 +11,16 @@ import {
   healthCounts,
   HOME_ANOMALY_ROWS,
   latestValue,
-  PANEL_LINK_CLASS,
   type AttentionItem,
 } from "@/components/supervision";
-import { Alert, Panel, Stat, StatusBadge } from "@/components/ui";
+import {
+  Alert,
+  Panel,
+  Stat,
+  StatusBadge,
+  LINK_CLASS,
+  PANEL_LINK_CLASS,
+} from "@/components/ui";
 import { PLATFORM_TONE } from "@/components/layout";
 import { useEventStream, useMetrics, useSupervision } from "@/hooks";
 import { useI18n } from "@/i18n/provider";
@@ -154,10 +160,7 @@ function AttentionRow({ item }: { item: AttentionItem }) {
       <div className="min-w-0 px-5 lg:col-span-2">
         <p className="font-semibold break-words">
           {item.path ? (
-            <Link
-              href={item.path}
-              className="focus-visible:outline-signal underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
-            >
+            <Link href={item.path} className={LINK_CLASS}>
               {item.subject}
             </Link>
           ) : (

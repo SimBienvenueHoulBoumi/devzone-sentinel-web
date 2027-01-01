@@ -1,5 +1,6 @@
 "use client";
 
+import { TEXT_LINK_CLASS } from "./link-class";
 import Link from "next/link";
 import { useI18n } from "@/i18n/provider";
 import { Alert, type AlertLevel } from "./Alert";
@@ -40,10 +41,7 @@ export function Flashbar({ items, onDismiss }: FlashbarProps) {
             // Pourquoi un lien dans le message : l'alerte renvoie directement à la vue qui explique le problème.
             <>
               {" "}
-              <Link
-                href={item.link.href}
-                className="text-signal-strong focus-visible:outline-signal font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
-              >
+              <Link href={item.link.href} className={TEXT_LINK_CLASS}>
                 {item.link.label}
               </Link>
             </>
