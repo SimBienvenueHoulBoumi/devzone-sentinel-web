@@ -34,6 +34,8 @@ export interface BaseModuleStatus {
   idleSince?: string;
   // Délai sans activité avant la veille, en secondes (0 : jamais) ; absent si l'agent ne sait pas le faire.
   idleAfter?: number;
+  // Vrai si personne n'a réglé ce service : il suit la gestion automatique de la mémoire.
+  automatic?: boolean;
   // Mode économe choisi, et vrai si le service en a un.
   economy?: boolean;
   canEconomize?: boolean;
@@ -119,6 +121,18 @@ export function moduleProgress(
   return "syncing";
 }
 
+// Gestion automatique de la mémoire : au-delà de limit, en pour cent, l'agent endort plus tôt les services inutiles.
+export interface MemoryPolicy {
+  automatic: boolean;
+  limit: number;
+}
+
+// Mémoire du cluster, en octets (absente tant qu'elle n'est pas mesurée), et sa gestion.
+export interface ClusterMemory extends MemoryPolicy {
+  used?: number;
+  total?: number;
+}
+
 // État du socle rapporté dans chaque battement de l'agent (GET /api/clusters, champ base).
 export interface ClusterBase {
   allowed: boolean;
@@ -127,6 +141,8 @@ export interface ClusterBase {
   modules: BaseModuleStatus[];
   // Description de chaque module, envoyée par l'agent.
   catalog?: BaseModule[];
+  // Absente si l'agent ne sait pas gérer la mémoire.
+  memory?: ClusterMemory;
   // Domaine des services en place, qui ne change plus ; absent d'un agent plus ancien ou avant la première installation.
   domain?: string;
 }
@@ -240,15 +256,17 @@ export interface VersionRequestInfo {
   error?: VersionRefusal;
 }
 
-// Réglages de mémoire d'un service.
-export interface ServiceSettings {
-  idleAfter: number;
-  economy: boolean;
-}
+// Un service sans réglage propre suit la gestion automatique.
+export const AUTOMATIC_SETTINGS = { automatic: true } as const;
 
-// Dernier réglage de service demandé et réponse de l'agent.
-export interface SettingsRequestInfo extends ServiceSettings {
+// Réglages de mémoire d'un service : choisis, ou laissés à la gestion automatique.
+export type ServiceSettings =
+  { idleAfter: number; economy: boolean } | typeof AUTOMATIC_SETTINGS;
+
+// Dernier réglage demandé et réponse de l'agent : celui d'un service (module), ou la gestion automatique (memory).
+export interface SettingsRequestInfo {
   module: string;
+  memory?: MemoryPolicy;
   actor: string;
   requestedAt: string;
   answered: boolean;

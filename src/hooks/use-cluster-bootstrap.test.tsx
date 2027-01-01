@@ -6,6 +6,7 @@ import {
   requestClusterBootstrap,
   requestModuleRemoval,
   requestModuleStandby,
+  requestMemoryPolicy,
   requestModuleSettings,
   requestModuleVersion,
 } from "@/services/bootstrap.service";
@@ -20,6 +21,7 @@ import {
 } from "./cluster-bootstrap-errors";
 import {
   BOOTSTRAP_POLL_INTERVAL_MS,
+  MEMORY_POLICY,
   useClusterBootstrap,
 } from "./use-cluster-bootstrap";
 
@@ -29,6 +31,7 @@ vi.mock("@/services/bootstrap.service", () => ({
   requestModuleRemoval: vi.fn(),
   requestModuleStandby: vi.fn(),
   requestModuleVersion: vi.fn(),
+  requestMemoryPolicy: vi.fn(),
   requestModuleSettings: vi.fn(),
 }));
 
@@ -343,6 +346,33 @@ describe("useClusterBootstrap", () => {
     await advance(BOOTSTRAP_POLL_INTERVAL_MS);
     expect(result.current.tuning).toBeNull();
     expect(result.current.settingsError).toBeNull();
+  });
+
+  it("sets the memory policy of the cluster the same way", async () => {
+    vi.mocked(requestMemoryPolicy).mockResolvedValue({
+      instructionId: "m1",
+      expiresAt: new Date(NOW.getTime() + 60_000),
+    });
+    const { result } = renderHook(() => useClusterBootstrap("c1"));
+    await advance(0);
+    const memory = { automatic: false, limit: 80 };
+    vi.mocked(getClusterBootstrap).mockResolvedValueOnce({
+      ...CATALOG,
+      settings: {
+        module: "",
+        memory,
+        actor: "alice",
+        requestedAt: NOW.toISOString(),
+        answered: true,
+        accepted: true,
+      },
+    });
+    act(() => result.current.setMemoryPolicy(memory));
+    await advance(0);
+    expect(requestMemoryPolicy).toHaveBeenCalledWith("c1", memory);
+    expect(result.current.tuning).toBe(MEMORY_POLICY);
+    await advance(BOOTSTRAP_POLL_INTERVAL_MS);
+    expect(result.current.tuning).toBeNull();
   });
 
   it.each([

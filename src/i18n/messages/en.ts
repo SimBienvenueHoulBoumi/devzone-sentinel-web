@@ -676,6 +676,25 @@ export const en: Messages = {
     economy: "Economical mode",
     economyText:
       "Fewer processes: {service} uses less memory, but answers several people more slowly. It restarts to apply it.",
+    managed: "Automatic (recommended)",
+    clusterTitle: "Memory of the platform",
+    cluster: "{used} used of {total}",
+    unmeasured: "not measured yet",
+    policyOn:
+      "A service without a visit nor work goes to sleep by itself, sooner above {limit}%. Opening it wakes it up.",
+    policyOver:
+      "The {limit}% limit is exceeded: unused services go to sleep sooner, the largest first.",
+    policyOff:
+      "Automatic management is off: an unused service keeps its memory, unless it has its own setting.",
+    policyLabel: "Manage the memory of the platform",
+    policyTitle: "Memory of the platform",
+    policy: "Automatic management",
+    policyText:
+      "Unused services go to sleep and GitLab uses less memory. A service with its own setting keeps it.",
+    limit: "Memory limit",
+    limitChoice: "{limit}%",
+    limitText:
+      "Above it, unused services go to sleep sooner. A service in use is never stopped.",
     save: "Save",
     unused: "{service} uses {memory} without being used",
     unusedText:

@@ -12,6 +12,7 @@ export {
 } from "./use-cluster-audit";
 export {
   BOOTSTRAP_POLL_INTERVAL_MS,
+  MEMORY_POLICY,
   useClusterBootstrap,
   type ClusterBootstrapController,
 } from "./use-cluster-bootstrap";

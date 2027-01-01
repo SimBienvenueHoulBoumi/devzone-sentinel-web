@@ -687,6 +687,25 @@ export const fr = {
     economy: "Mode économe",
     economyText:
       "Moins de processus : {service} utilise moins de mémoire, mais répond moins vite à plusieurs personnes. Il redémarre pour l'appliquer.",
+    managed: "Automatique (recommandé)",
+    clusterTitle: "Mémoire de la plateforme",
+    cluster: "{used} utilisés sur {total}",
+    unmeasured: "pas encore mesurée",
+    policyOn:
+      "Un service sans visite ni travail s'endort tout seul, et plus tôt au-delà de {limit} %. L'ouvrir le réveille.",
+    policyOver:
+      "La limite de {limit} % est dépassée : les services inutilisés s'endorment plus tôt, le plus gourmand d'abord.",
+    policyOff:
+      "Gestion automatique arrêtée : un service inutilisé garde sa mémoire, sauf s'il a son propre réglage.",
+    policyLabel: "Gérer la mémoire de la plateforme",
+    policyTitle: "Mémoire de la plateforme",
+    policy: "Gestion automatique",
+    policyText:
+      "Les services inutilisés s'endorment et GitLab utilise moins de mémoire. Un service réglé à part garde son réglage.",
+    limit: "Limite de mémoire",
+    limitChoice: "{limit} %",
+    limitText:
+      "Au-delà, les services inutilisés s'endorment plus tôt. Un service utilisé n'est jamais arrêté.",
     save: "Enregistrer",
     unused: "{service} utilise {memory} sans servir",
     unusedText:
