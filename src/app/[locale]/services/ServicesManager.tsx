@@ -348,11 +348,7 @@ export function ServicesManager({
           {facts.length > 0 ? <p>{facts.join(" · ")}</p> : null}
           {progress === "asleep" && !removing ? (
             <p className="text-muted">
-              {t(
-                module.idleAfter === undefined
-                  ? "memory.freedOlder"
-                  : "memory.freed",
-              )}
+              {t(module.wakesOnVisit ? "memory.freed" : "memory.freedHeld")}
             </p>
           ) : idle ? (
             <p className="text-muted">{t("memory.idle", { duration: idle })}</p>
@@ -507,14 +503,17 @@ export function ServicesManager({
               {installed.map(({ link, module }) => (
                 <li key={link ? `${link.name}-${link.url}` : module?.name}>
                   <ServiceRow
-                    link={
-                      link ?? {
-                        name: module ? nameOf(module) : "",
-                        description: module ? aboutOf(module) : "",
-                        group: "",
-                        url: "",
-                      }
-                    }
+                    link={{
+                      name: module ? nameOf(module) : "",
+                      description: module ? aboutOf(module) : "",
+                      group: "",
+                      ...link,
+                      // Mis en veille par un administrateur, il ne s'ouvre pas : aucun lien ne le laisse croire.
+                      url:
+                        module?.asleep && !module.wakesOnVisit
+                          ? ""
+                          : (link?.url ?? ""),
+                    }}
                     symbol={module?.name}
                     onOpen={rememberService}
                     onRenew={renewAccess}
