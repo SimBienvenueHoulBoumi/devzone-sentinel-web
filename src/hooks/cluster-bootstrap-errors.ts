@@ -120,3 +120,27 @@ export function moduleVersionMessage(error: unknown): MessageKey {
   }
   return "serviceUpdate.errors.failed";
 }
+
+// Maps a PUT or polling failure of the settings of a service to the message shown on the services page.
+export function moduleSettingsMessage(error: unknown): MessageKey {
+  if (error instanceof ForbiddenError) {
+    return "memory.errors.forbidden";
+  }
+  if (error instanceof NotFoundError) {
+    return "base.errors.launchUnknown";
+  }
+  if (error instanceof ApiError) {
+    switch (error.code) {
+      case "bootstrap_not_allowed":
+        return "base.errors.notAllowed";
+      case "module_not_installed":
+        return "base.removeErrors.notInstalled";
+      case "settings_unsupported":
+        return "memory.errors.unsupported";
+    }
+    if (error.status === 503) {
+      return "base.errors.launchUnavailable";
+    }
+  }
+  return "memory.errors.failed";
+}

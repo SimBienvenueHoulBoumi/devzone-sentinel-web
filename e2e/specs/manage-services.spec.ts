@@ -435,3 +435,90 @@ test("an older agent reports no version: nothing is offered", async ({
   await expect(installed(page)).not.toContainText("Version");
   await expect(update(page)).toHaveCount(0);
 });
+
+test("a service is put to sleep, set and woken up from its card", async ({
+  page,
+  mock,
+}) => {
+  const gitlab = {
+    name: "gitlab",
+    sync: "Synced",
+    health: "Healthy",
+    canSleep: true,
+    canEconomize: true,
+    idleAfter: 0,
+    memory: 3.5 * 1024 ** 3,
+    idleSince: "2020-01-01T00:00:00Z",
+  };
+  await mock.setBase({
+    allowed: true,
+    phase: "done",
+    modules: [portal, gitlab],
+  });
+  await page.goto("/services");
+  const card = installed(page)
+    .getByRole("article")
+    .filter({ hasText: "GitLab" });
+  await expect(card).toContainText("3,5");
+  const sent = async (action: string) =>
+    (await mock.calls())
+      .filter(
+        (call) => call.method === "PUT" && call.path.endsWith(`/${action}`),
+      )
+      .map((call) => call.body);
+
+  // A large service nobody uses is pointed out, with what to do.
+  await installed(page)
+    .getByRole("button", { name: t("memory.schedule") })
+    .click();
+  const dialog = page.getByRole("dialog", {
+    name: t("memory.title", { service: "GitLab" }),
+  });
+  await expect(
+    dialog.getByRole("button", { name: t("memory.save") }),
+  ).toBeDisabled();
+  await dialog.getByLabel(t("memory.automatic")).selectOption("7200");
+  await dialog.getByLabel(t("memory.economy")).check();
+  await dialog.getByRole("button", { name: t("memory.save") }).click();
+  await expect
+    .poll(() => sent("settings"))
+    .toEqual([{ idleAfter: 7200, economy: true }]);
+  await expect(
+    installed(page).getByRole("button", { name: t("memory.schedule") }),
+  ).toHaveCount(0);
+
+  const manage = card.getByRole("button", {
+    name: t("memory.manageLabel", { service: "GitLab" }),
+  });
+  await expect(manage).toBeEnabled();
+  await manage.click();
+  await expect(dialog.getByLabel(t("memory.automatic"))).toHaveValue("7200");
+  await dialog.getByRole("button", { name: t("memory.sleepNow") }).click();
+  await expect.poll(() => sent("standby")).toEqual([{ asleep: true }]);
+  await expect(card).toContainText(t("memory.freed"));
+  await card
+    .getByRole("button", { name: t("base.wakeLabel", { module: "GitLab" }) })
+    .click();
+  await expect
+    .poll(() => sent("standby"))
+    .toEqual([{ asleep: true }, { asleep: false }]);
+  await expect(card).not.toContainText(t("memory.freed"));
+});
+
+test("an older agent shows no memory and no setting", async ({
+  page,
+  mock,
+}) => {
+  await mock.setBase({
+    allowed: true,
+    phase: "done",
+    modules: [portal, nexus],
+  });
+  await page.goto("/services");
+  await expect(uninstall(page, "Nexus")).toBeVisible();
+  await expect(
+    installed(page).getByRole("button", {
+      name: t("memory.manageLabel", { service: "Nexus" }),
+    }),
+  ).toHaveCount(0);
+});

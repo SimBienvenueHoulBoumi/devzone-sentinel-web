@@ -8,12 +8,15 @@ import {
   anyBaseRunning,
   baseStage,
   currentOptions,
+  formatElapsed,
   formatMemory,
   installRequest,
   MODULE_PROGRESS_VIEW,
   moduleProgress,
   serviceOffers,
+  ServiceSettingsDialog,
   UninstallDialog,
+  unusedServices,
   type ServiceOffer,
 } from "@/components/configuration";
 import {
@@ -47,6 +50,7 @@ import {
   type Link as ServiceLink,
   type ModuleUpdate,
   type RemovalRefusal,
+  type StandbyRefusal,
   type UpdateStep,
   type VersionRefusal,
   type VersionTarget,
@@ -73,6 +77,14 @@ const VERSION_REFUSALS: Record<VersionRefusal, MessageKey> = {
   asleep: "serviceUpdate.errors.asleep",
   no_version: "serviceUpdate.errors.noVersion",
   failed: "serviceUpdate.errors.failed",
+};
+
+const MEMORY_REFUSALS: Record<StandbyRefusal, MessageKey> = {
+  not_allowed: "base.refusals.not_allowed",
+  invalid_modules: "base.refusals.invalid_modules",
+  busy: "base.refusals.busy",
+  not_installed: "base.standbyRefusals.not_installed",
+  failed: "memory.errors.failed",
 };
 
 const UPDATE_STEPS: Record<Exclude<UpdateStep, "failed">, MessageKey> = {
@@ -130,6 +142,8 @@ export function ServicesManager({
     module: BaseModuleStatus;
     to: VersionTarget;
   } | null>(null);
+  // Service dont les réglages de mémoire sont ouverts.
+  const [tuning, setTuning] = useState<BaseModuleStatus | null>(null);
   const clusters = usePolling(loadClusters, {
     intervalMs: fast ? RUNNING_REFRESH_INTERVAL_MS : REFRESH_INTERVAL_MS,
   });
@@ -148,7 +162,8 @@ export function ServicesManager({
     clusters.refresh,
   );
   const base = cluster?.base ?? null;
-  const asking = offer !== null || leaving !== null || change !== null;
+  const asking =
+    offer !== null || leaving !== null || change !== null || tuning !== null;
   const modules = base?.modules ?? [];
 
   // Les liens viennent du serveur : ils sont relus quand un service devient disponible ou disparaît, puis tant que le
@@ -212,7 +227,9 @@ export function ServicesManager({
     controller.launching ||
     controller.waiting ||
     controller.removing !== null ||
-    controller.moving !== null;
+    controller.moving !== null ||
+    controller.switching !== null ||
+    controller.tuning !== null;
   const updating = modules.some(
     (entry) => moduleProgress(entry) === "updating",
   );
@@ -244,6 +261,19 @@ export function ServicesManager({
     (!busy && versionRequest?.answered && versionRequest.error
       ? VERSION_REFUSALS[versionRequest.error]
       : null);
+
+  // Dernière demande sur la mémoire, veille ou réglage, refusée par l'agent ou jamais partie.
+  const memoryRefusal = [bootstrap?.settings, bootstrap?.standby].find(
+    (request) => request?.answered && !request.accepted && request.error,
+  )?.error;
+  const memoryError =
+    controller.settingsError ??
+    controller.standbyError ??
+    (!busy && memoryRefusal ? MEMORY_REFUSALS[memoryRefusal] : null);
+  const now = clusters.updatedAt;
+  const unused = now ? unusedServices(modules, now) : [];
+  const idleFor = ({ idleSince }: BaseModuleStatus) =>
+    now && idleSince ? formatElapsed(new Date(idleSince), now, tag) : null;
 
   const wanted = query.trim().toLocaleLowerCase();
   // Vrai si l'un des textes répond à la recherche de la barre du haut.
@@ -285,6 +315,7 @@ export function ServicesManager({
         : "";
     const { update } = module;
     const attention = module.attention && !removing && !update;
+    const idle = idleFor(module);
     // Ce qui mérite l'œil d'abord : un problème, une opération en cours, puis une nouvelle version.
     const status = attention
       ? { level: "warning" as const, key: "services.attention" as const }
@@ -308,6 +339,22 @@ export function ServicesManager({
           {module.version ? (
             <p className="text-muted">
               {t("serviceUpdate.version", { version: module.version })}
+            </p>
+          ) : null}
+          {progress === "asleep" && !removing ? (
+            <p className="text-muted">
+              {t(
+                module.idleAfter === undefined
+                  ? "memory.freedOlder"
+                  : "memory.freed",
+              )}
+            </p>
+          ) : module.memory ? (
+            <p className="text-muted">
+              {t("memory.used", {
+                memory: formatMemory(module.memory, tag, t),
+              })}
+              {idle ? `, ${t("memory.idle", { duration: idle })}` : ""}
             </p>
           ) : null}
           {update?.step === "failed" ? (
@@ -339,6 +386,16 @@ export function ServicesManager({
                   {t("offers.retry")}
                 </Button>
               ) : null}
+              {progress === "asleep" && module.canSleep && !update ? (
+                <Button
+                  size="sm"
+                  disabled={busy}
+                  aria-label={t("base.wakeLabel", { module: name })}
+                  onClick={() => controller.setAsleep(module.name, false)}
+                >
+                  {t("base.wake")}
+                </Button>
+              ) : null}
               {module.available && progress !== "asleep" ? (
                 <Button
                   size="sm"
@@ -366,6 +423,18 @@ export function ServicesManager({
                   onClick={() => setChange({ module, to: "previous" })}
                 >
                   {t("serviceUpdate.back", { version: module.previous })}
+                </Button>
+              ) : null}
+              {module.canSleep &&
+              (progress !== "asleep" || module.idleAfter !== undefined) ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy}
+                  aria-label={t("memory.manageLabel", { service: name })}
+                  onClick={() => setTuning(module)}
+                >
+                  {t("memory.manage")}
                 </Button>
               ) : null}
               <Button
@@ -398,6 +467,35 @@ export function ServicesManager({
               {t(versionError)}
             </Alert>
           ) : null}
+          {memoryError ? (
+            <Alert level="warning" title={t("memory.notApplied")}>
+              {t(memoryError)}
+            </Alert>
+          ) : null}
+          {unused.map((module) => (
+            <Alert
+              key={module.name}
+              level="info"
+              title={t("memory.unused", {
+                service: nameOf(module),
+                memory: formatMemory(module.memory ?? 0, tag, t),
+              })}
+            >
+              <p>
+                {t("memory.unusedText", { duration: idleFor(module) ?? "" })}
+              </p>
+              <div className="mt-3">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => setTuning(module)}
+                >
+                  {t("memory.schedule")}
+                </Button>
+              </div>
+            </Alert>
+          ))}
           {installed.length === 0 ? (
             <EmptyState
               title={wanted ? t("services.noMatch") : t("services.none")}
@@ -568,6 +666,21 @@ export function ServicesManager({
             </label>
           ) : null}
         </ConfirmDialog>
+      ) : null}
+      {tuning ? (
+        <ServiceSettingsDialog
+          module={tuning}
+          service={nameOf(tuning)}
+          onCancel={() => setTuning(null)}
+          onSleep={() => {
+            controller.setAsleep(tuning.name, true);
+            setTuning(null);
+          }}
+          onSave={(settings) => {
+            controller.setSettings(tuning.name, settings);
+            setTuning(null);
+          }}
+        />
       ) : null}
       {leaving ? (
         <UninstallDialog
