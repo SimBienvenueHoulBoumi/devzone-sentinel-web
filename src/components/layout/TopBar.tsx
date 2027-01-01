@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bell, Menu, Search, UserRound } from "lucide-react";
+import { Menu, Search, UserRound } from "lucide-react";
 import { useId } from "react";
 import { StatusBadge } from "@/components/ui";
 import { useI18n } from "@/i18n/provider";
@@ -110,17 +110,9 @@ export function TopBar({
       ) : null}
 
       <LanguageSwitcher />
-      <button
-        type="button"
-        disabled
-        aria-label={t("topbar.notifications")}
-        className="text-lagoon-ink hidden p-1.5 opacity-60 sm:block"
-      >
-        <Bell aria-hidden="true" size={20} />
-      </button>
 
       <details className="relative">
-        <summary className="bg-beacon text-graphite focus-visible:outline-paper flex size-9 cursor-pointer list-none items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
+        <summary className="bg-beacon text-graphite focus-visible:outline-paper flex size-9 list-none items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
           <UserRound aria-hidden="true" size={18} />
           <span className="sr-only">{t("topbar.account")}</span>
         </summary>

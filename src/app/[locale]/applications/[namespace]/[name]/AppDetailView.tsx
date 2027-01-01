@@ -19,6 +19,7 @@ import {
   Panel,
   StatusBadge,
   Tabs,
+  PANEL_LINK_CLASS,
 } from "@/components/ui";
 import { useEventStream, useMetrics, useSupervision } from "@/hooks";
 import type { MessageKey } from "@/i18n";
@@ -119,10 +120,7 @@ export function AppDetailView({ namespace, name }: AppDetailViewProps) {
           title={t("appDetail.notFound")}
           description={t("appDetail.notFoundText", { target })}
           action={
-            <Link
-              href="/applications"
-              className="text-signal-strong focus-visible:outline-signal rounded-sm text-sm font-medium underline underline-offset-4 focus-visible:outline-2"
-            >
+            <Link href="/applications" className={PANEL_LINK_CLASS}>
               {t("appDetail.back")}
             </Link>
           }

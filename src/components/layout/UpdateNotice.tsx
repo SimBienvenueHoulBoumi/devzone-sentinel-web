@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert } from "@/components/ui";
+import { Alert, TEXT_LINK_CLASS } from "@/components/ui";
 import { useI18n } from "@/i18n/provider";
 import Link from "next/link";
 
@@ -10,10 +10,7 @@ export function UpdateNotice({ href }: { href: string }) {
   return (
     <Alert level="info" title={t("updates.noticeTitle")}>
       {t("updates.noticeText")}{" "}
-      <Link
-        href={href}
-        className="text-signal-strong focus-visible:outline-signal rounded-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
-      >
+      <Link href={href} className={TEXT_LINK_CLASS}>
         {t("updates.noticeLink")}
       </Link>
     </Alert>

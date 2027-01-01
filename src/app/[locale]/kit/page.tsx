@@ -35,7 +35,7 @@ export default async function KitPage({ params }: { params: LocaleParams }) {
           <Button>{t("kit.primary")}</Button>
           <Button variant="secondary">{t("kit.secondary")}</Button>
           <Button variant="danger">{t("kit.danger")}</Button>
-          <Button variant="ghost">{t("kit.ghost")}</Button>
+          <Button variant="link">{t("kit.link")}</Button>
           <Button size="sm">{t("kit.small")}</Button>
           <Button loading>{t("kit.loading")}</Button>
           <Button disabled>{t("kit.disabled")}</Button>

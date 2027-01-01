@@ -1,3 +1,4 @@
+import { TEXT_LINK_CLASS } from "@/components/ui";
 import Link from "next/link";
 import { appSubjectPath } from "./app-links";
 
@@ -9,10 +10,7 @@ export function EventSubject({ subject }: { subject: string }) {
     return <>{subject}</>;
   }
   return (
-    <Link
-      href={path}
-      className="hover:text-graphite focus-visible:outline-signal rounded-sm underline underline-offset-4 focus-visible:outline-2"
-    >
+    <Link href={path} className={TEXT_LINK_CLASS}>
       {subject}
     </Link>
   );

@@ -9,6 +9,7 @@ import {
   TONE_META,
   Table,
   type TableColumn,
+  LINK_CLASS,
 } from "@/components/ui";
 import { useI18n } from "@/i18n/provider";
 import type { PlatformEventRecord } from "@/models";
@@ -29,7 +30,7 @@ export interface ServiceCriticalityProps {
 function ServiceName({ service }: { service: string }) {
   const path = appSubjectPath(service);
   return path ? (
-    <Link href={path} className="font-medium">
+    <Link href={path} className={LINK_CLASS}>
       {service}
     </Link>
   ) : (

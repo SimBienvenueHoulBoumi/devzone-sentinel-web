@@ -108,6 +108,35 @@
   }
 }
 
+/*
+ * Comportement commun des commandes. Pourquoi ici : Tailwind laisse la flèche sur les boutons, et une règle de base vaut
+ * aussi pour le prochain bouton écrit. La main dit « cliquable », l'assombrissement dit « appuyé ».
+ */
+@layer base {
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  input:is([type="checkbox"], [type="radio"]):not(:disabled),
+  label:has(input:is([type="checkbox"], [type="radio"]):not(:disabled)) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled {
+    cursor: not-allowed;
+  }
+
+  button[aria-busy="true"] {
+    cursor: progress;
+  }
+
+  button:not(:disabled):active,
+  summary:active {
+    filter: brightness(0.88);
+  }
+}
+
 /* Animations sobres, seulement si le système ne demande pas de réduire les mouvements. */
 @media (prefers-reduced-motion: no-preference) {
   /* Courbes : d'un rafraîchissement à l'autre, le tracé glisse vers ses nouvelles valeurs. */

@@ -20,7 +20,6 @@ import {
   type ServiceOffer,
 } from "@/components/configuration";
 import { ServiceRow } from "@/components/portal";
-import { PANEL_LINK_CLASS } from "@/components/supervision";
 import {
   Alert,
   Button,
@@ -28,6 +27,7 @@ import {
   EmptyState,
   Panel,
   StatusBadge,
+  PANEL_LINK_CLASS,
 } from "@/components/ui";
 import {
   renewAccess,
@@ -122,6 +122,9 @@ function obstacle(connected: Cluster[]): MessageKey | null {
   return base?.allowed && profile ? null : "offers.consent";
 }
 
+// Actions d'une ligne de service, une par bouton.
+type ServiceAction = "install" | "wake" | "update" | "back" | "manage";
+
 // Services vus par l'administrateur : ceux qui sont installés, puis ceux qu'il peut ajouter, sur la même grille.
 export function ServicesManager({
   links,
@@ -142,6 +145,11 @@ export function ServicesManager({
   } | null>(null);
   // Service dont les réglages de mémoire sont ouverts.
   const [tuning, setTuning] = useState<BaseModuleStatus | null>(null);
+  // Dernier bouton utilisé, celui qui montre l'attente.
+  const [asked, setAsked] = useState<{
+    module: string;
+    action: ServiceAction;
+  } | null>(null);
   const clusters = usePolling(loadClusters, {
     intervalMs: fast ? RUNNING_REFRESH_INTERVAL_MS : REFRESH_INTERVAL_MS,
   });
@@ -233,6 +241,9 @@ export function ServicesManager({
   );
   const installing = baseStage(base) === "running";
   const busy = sending || installing || updating;
+  // Vrai sur le seul bouton utilisé, jusqu'à la réponse de l'agent : les autres attendent, lui travaille.
+  const working = (module: string, action: ServiceAction) =>
+    sending && asked?.module === module && asked.action === action;
   const noDomain =
     bootstrap && base && !currentOptions(bootstrap.request, base).domain;
   const reason = blocked ?? (noDomain ? "offers.noDomain" : null);
@@ -301,6 +312,7 @@ export function ServicesManager({
   // Demande un service avec ceux dont il a besoin ; ce qui est installé est conservé.
   function install(module: string) {
     if (bootstrap && base) {
+      setAsked({ module, action: "install" });
       const request = installRequest(module, bootstrap, base);
       controller.launch(request.modules, request.options);
     }
@@ -380,6 +392,7 @@ export function ServicesManager({
               <Button
                 size="sm"
                 disabled={busy}
+                loading={working(module.name, "install")}
                 aria-label={t("offers.retryLabel", { service: name })}
                 onClick={() => install(module.name)}
               >
@@ -390,8 +403,12 @@ export function ServicesManager({
               <Button
                 size="sm"
                 disabled={busy}
+                loading={working(module.name, "wake")}
                 aria-label={t("base.wakeLabel", { module: name })}
-                onClick={() => controller.setAsleep(module.name, false)}
+                onClick={() => {
+                  setAsked({ module: module.name, action: "wake" });
+                  controller.setAsleep(module.name, false);
+                }}
               >
                 {t("base.wake")}
               </Button>
@@ -400,6 +417,7 @@ export function ServicesManager({
               <Button
                 size="sm"
                 disabled={busy}
+                loading={working(module.name, "update")}
                 aria-label={t("serviceUpdate.label", {
                   service: name,
                   version: module.available,
@@ -416,6 +434,7 @@ export function ServicesManager({
                 size="sm"
                 variant="secondary"
                 disabled={busy}
+                loading={working(module.name, "back")}
                 aria-label={t("serviceUpdate.backLabel", {
                   service: name,
                   version: module.previous,
@@ -431,6 +450,7 @@ export function ServicesManager({
                 size="sm"
                 variant="secondary"
                 disabled={busy}
+                loading={working(module.name, "manage")}
                 aria-label={t("memory.manageLabel", { service: name })}
                 onClick={() => setTuning(module)}
               >
@@ -580,6 +600,7 @@ export function ServicesManager({
                   <OfferCard
                     offer={entry}
                     busy={busy}
+                    loading={working(entry.module.name, "install")}
                     onInstall={() => setOffer(entry)}
                   />
                 </li>
@@ -644,6 +665,10 @@ export function ServicesManager({
           onCancel={() => setChange(null)}
           onConfirm={() => {
             // La plus récente se demande par « new » : un agent plus ancien ne connaît pas les versions choisies.
+            setAsked({
+              module: change.module.name,
+              action: change.to === "previous" ? "back" : "update",
+            });
             controller.setVersion(
               change.module.name,
               change.to === change.module.available ? "new" : change.to,
@@ -680,10 +705,12 @@ export function ServicesManager({
           service={nameOf(tuning)}
           onCancel={() => setTuning(null)}
           onSleep={() => {
+            setAsked({ module: tuning.name, action: "manage" });
             controller.setAsleep(tuning.name, true);
             setTuning(null);
           }}
           onSave={(settings) => {
+            setAsked({ module: tuning.name, action: "manage" });
             controller.setSettings(tuning.name, settings);
             setTuning(null);
           }}
@@ -708,10 +735,12 @@ export function ServicesManager({
 function OfferCard({
   offer,
   busy,
+  loading,
   onInstall,
 }: {
   offer: ServiceOffer;
   busy: boolean;
+  loading: boolean;
   onInstall: () => void;
 }) {
   const { t, tag, locale } = useI18n();
@@ -755,6 +784,7 @@ function OfferCard({
           size="sm"
           aria-label={t("offers.installLabel", { service: name })}
           disabled={busy || !fits}
+          loading={loading}
           onClick={onInstall}
         >
           {t("offers.install")}

@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { LinkCard } from "@/components/portal";
-import { PANEL_LINK_CLASS } from "@/components/supervision";
-import { Panel } from "@/components/ui";
+import { Panel, PANEL_LINK_CLASS } from "@/components/ui";
 import { rememberService, useRecentFirst, renewAccess } from "@/hooks";
 import { useI18n } from "@/i18n/provider";
 import type { Link as ServiceLink } from "@/models";
