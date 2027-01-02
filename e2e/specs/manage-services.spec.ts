@@ -58,11 +58,20 @@ test("a service is installed in one click, then moves to the installed ones", as
       (call) => call.method === "POST" && call.path.endsWith("/bootstrap"),
     );
   expect(await sent()).toBeUndefined();
+  // The state of the cluster reaches the console a few seconds after the answer of the agent.
+  const before = await (await page.request.get("/api/clusters")).json();
+  const late = (url: URL) => url.pathname === "/api/clusters";
+  await page.route(late, (route) => route.fulfill({ json: before }));
   await dialog.getByRole("button", { name: t("offers.install") }).click();
   await expect
     .poll(async () => (await sent())?.body)
     .toEqual({ modules: ["traefik", "monitoring"], domain: "lab.example.org" });
   await expect(offers(page).getByText(t("offers.running"))).toBeVisible();
+  // Accepted, but nothing shows it yet: the button keeps waiting.
+  await expect(install(page, METRICS)).toHaveAttribute("aria-busy", "true");
+  await page.waitForTimeout(4_000);
+  await expect(install(page, METRICS)).toHaveAttribute("aria-busy", "true");
+  await page.unroute(late);
 
   await mock.setBase({
     phase: "applying",
@@ -76,6 +85,19 @@ test("a service is installed in one click, then moves to the installed ones", as
   ).toContainText(t("base.progress.syncing"));
   await expect(uninstall(page, METRICS)).toBeDisabled();
 
+  // Everything is created, but the service does not run yet.
+  await mock.setBase({
+    phase: "done",
+    modules: [
+      portal,
+      { name: "monitoring", sync: "Synced", health: "Progressing" },
+    ],
+  });
+  await expect(offers(page).getByText(t("offers.running"))).toHaveCount(0);
+  await expect(
+    installed(page).getByRole("article").filter({ hasText: METRICS }),
+  ).toContainText(t("services.starting"));
+
   await mock.setBase({
     phase: "done",
     modules: [
@@ -83,7 +105,9 @@ test("a service is installed in one click, then moves to the installed ones", as
       { name: "monitoring", sync: "Synced", health: "Healthy" },
     ],
   });
-  await expect(offers(page).getByText(t("offers.running"))).toHaveCount(0);
+  await expect(installed(page).getByText(t("services.starting"))).toHaveCount(
+    0,
+  );
   await expect(uninstall(page, METRICS)).toBeEnabled();
 });
 

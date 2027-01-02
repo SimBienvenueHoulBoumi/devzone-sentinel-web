@@ -110,6 +110,10 @@ test("only the button that was used shows that it is working", async ({
   const wake = page.getByRole("button", {
     name: t("base.wakeLabel", { module: "Nexus" }),
   });
+  // The wake-up shows in the state of the cluster a few seconds after the answer of the agent.
+  const before = await (await page.request.get("/api/clusters")).json();
+  const late = (url: URL) => url.pathname === "/api/clusters";
+  await page.route(late, (route) => route.fulfill({ json: before }));
   await wake.click();
   await expect(wake).toHaveAttribute("aria-busy", "true");
   await expect(wake).toBeDisabled();
@@ -121,6 +125,9 @@ test("only the button that was used shows that it is working", async ({
       name: t("uninstall.label", { service: "Nexus" }),
     }),
   ).toBeDisabled();
+  await page.waitForTimeout(4_000);
+  await expect(wake).toHaveAttribute("aria-busy", "true");
+  await page.unroute(late);
   await expect(wake).toHaveCount(0, { timeout: 15_000 });
 });
 
