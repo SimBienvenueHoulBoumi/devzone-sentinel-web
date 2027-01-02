@@ -214,6 +214,201 @@
     "needsIssuer": false
   },
   {
+    "name": "postgresql",
+    "title": {
+      "fr": "PostgreSQL",
+      "en": "PostgreSQL"
+    },
+    "about": {
+      "fr": "Base de données SQL pour vos applications.",
+      "en": "SQL database for your applications."
+    },
+    "service": true,
+    "offered": true,
+    "secret": "postgresql/access",
+    "connection": {
+      "host": "devzone-postgresql-rw.postgresql.svc.cluster.local",
+      "port": 5432,
+      "service": "devzone-postgresql-rw",
+      "localPort": 5432,
+      "username": "app",
+      "passwordKey": "password",
+      "database": "app",
+      "env": [
+        {
+          "name": "DATABASE_URL",
+          "value": "postgresql://app:{password}@{host}:{port}/app"
+        }
+      ]
+    },
+    "namespace": "postgresql",
+    "memoryBytes": 268435456,
+    "requires": ["cloudnative-pg"],
+    "needsDomain": false,
+    "needsIssuer": false
+  },
+  {
+    "name": "mysql",
+    "title": {
+      "fr": "MySQL",
+      "en": "MySQL"
+    },
+    "about": {
+      "fr": "Base de données SQL pour vos applications.",
+      "en": "SQL database for your applications."
+    },
+    "service": true,
+    "offered": true,
+    "secret": "mysql/access",
+    "connection": {
+      "host": "devzone-mysql.mysql.svc.cluster.local",
+      "port": 3306,
+      "service": "devzone-mysql",
+      "localPort": 3306,
+      "username": "root",
+      "passwordKey": "password",
+      "database": "app",
+      "env": [
+        {
+          "name": "DATABASE_URL",
+          "value": "mysql://root:{password}@{host}:{port}/app"
+        }
+      ]
+    },
+    "namespace": "mysql",
+    "memoryBytes": 402653184,
+    "requires": [],
+    "needsDomain": false,
+    "needsIssuer": false
+  },
+  {
+    "name": "mongodb",
+    "title": {
+      "fr": "MongoDB",
+      "en": "MongoDB"
+    },
+    "about": {
+      "fr": "Base de documents pour vos applications.",
+      "en": "Document database for your applications."
+    },
+    "service": true,
+    "offered": true,
+    "secret": "mongodb/access",
+    "connection": {
+      "host": "devzone-mongodb.mongodb.svc.cluster.local",
+      "port": 27017,
+      "service": "devzone-mongodb",
+      "localPort": 27017,
+      "username": "root",
+      "passwordKey": "password",
+      "env": [
+        {
+          "name": "MONGODB_URI",
+          "value": "mongodb://root:{password}@{host}:{port}/?authSource=admin&directConnection=true"
+        }
+      ]
+    },
+    "namespace": "mongodb",
+    "memoryBytes": 402653184,
+    "requires": [],
+    "needsDomain": false,
+    "needsIssuer": false
+  },
+  {
+    "name": "rabbitmq",
+    "title": {
+      "fr": "RabbitMQ",
+      "en": "RabbitMQ"
+    },
+    "about": {
+      "fr": "Files de messages entre vos applications.",
+      "en": "Message queues between your applications."
+    },
+    "service": true,
+    "offered": true,
+    "secret": "rabbitmq/access",
+    "roles": [
+      {
+        "key": "rabbitmq-user",
+        "level": "use"
+      }
+    ],
+    "connection": {
+      "host": "devzone-rabbitmq.rabbitmq.svc.cluster.local",
+      "port": 5672,
+      "service": "devzone-rabbitmq",
+      "localPort": 5672,
+      "username": "admin",
+      "passwordKey": "password",
+      "env": [
+        {
+          "name": "AMQP_URL",
+          "value": "amqp://admin:{password}@{host}:{port}/"
+        }
+      ]
+    },
+    "namespace": "rabbitmq",
+    "memoryBytes": 268435456,
+    "requires": ["traefik"],
+    "needsDomain": true,
+    "needsIssuer": false
+  },
+  {
+    "name": "kafka",
+    "title": {
+      "fr": "Kafka",
+      "en": "Kafka"
+    },
+    "about": {
+      "fr": "Flux d'événements entre vos applications, avec sa page web.",
+      "en": "Event streams between your applications, with their web page."
+    },
+    "service": true,
+    "offered": true,
+    "secret": "kafka/access",
+    "roles": [
+      {
+        "key": "kafka-user",
+        "level": "use"
+      }
+    ],
+    "connection": {
+      "host": "devzone-kafka.kafka.svc.cluster.local",
+      "port": 9092,
+      "service": "devzone-kafka",
+      "localPort": 9095,
+      "username": "admin",
+      "passwordKey": "password",
+      "env": [
+        {
+          "name": "KAFKA_BOOTSTRAP_SERVERS",
+          "value": "{host}:{port}"
+        },
+        {
+          "name": "KAFKA_SECURITY_PROTOCOL",
+          "value": "SASL_PLAINTEXT"
+        },
+        {
+          "name": "KAFKA_SASL_MECHANISM",
+          "value": "PLAIN"
+        },
+        {
+          "name": "KAFKA_SASL_USERNAME",
+          "value": "admin"
+        },
+        {
+          "name": "KAFKA_SASL_PASSWORD",
+          "value": "{password}"
+        }
+      ]
+    },
+    "namespace": "kafka",
+    "memoryBytes": 939524096,
+    "requires": ["traefik"],
+    "needsDomain": true,
+    "needsIssuer": false
+  },
+  {
     "name": "devzone-org-operator",
     "title": {
       "fr": "devzone-org-operator",

@@ -6,7 +6,8 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { COPIED_FEEDBACK_MS, CommandBlock } from "./CommandBlock";
+import { CommandBlock } from "./CommandBlock";
+import { COPIED_FEEDBACK_MS } from "./use-copy";
 import { t } from "@/i18n/testing";
 
 const COMMAND =

@@ -737,6 +737,32 @@ export const fr = {
     confirmErase: "Effacer définitivement",
     running: "Le service s'arrête. Sa carte disparaît dès que c'est fini.",
   },
+  connection: {
+    action: "Connexion",
+    label: "Se connecter à {service}",
+    title: "Se connecter à {service}",
+    origin: "D'où vous vous connectez",
+    cluster: "Depuis le cluster",
+    machine: "Depuis ma machine",
+    host: "Adresse",
+    port: "Port",
+    user: "Utilisateur",
+    database: "Base",
+    password: "mot de passe",
+    namespace: "namespace",
+    copy: "Copier : {value}",
+    copied: "Copié : {value}",
+    forward: "Ouvrir l'accès",
+    forwardText:
+      "Laissez cette commande ouverte tant que vous utilisez le service. Lui seul est joignable, et seulement depuis votre machine.",
+    passwordTitle: "Mot de passe",
+    passwordText:
+      "Il reste dans le cluster : cette commande l'affiche dans votre terminal.",
+    env: "Variables d'environnement",
+    deployment: "Dans un déploiement Kubernetes",
+    deploymentText:
+      "Copiez d'abord le mot de passe dans le namespace de votre application, puis ajoutez ces variables à son conteneur. Le mot de passe n'est écrit nulle part.",
+  },
   offers: {
     title: "Services disponibles",
     install: "Installer",

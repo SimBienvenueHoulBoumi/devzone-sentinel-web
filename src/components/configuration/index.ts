@@ -34,6 +34,10 @@ export {
   MemoryPolicyDialog,
   type MemoryPolicyDialogProps,
 } from "./MemoryPolicyDialog";
+export {
+  ConnectionDialog,
+  type ConnectionDialogProps,
+} from "./ConnectionDialog";
 export { formatElapsed, unusedServices } from "./service-memory";
 export { UninstallDialog, type UninstallDialogProps } from "./UninstallDialog";
 export {
