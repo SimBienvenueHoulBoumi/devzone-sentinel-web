@@ -3,6 +3,7 @@ import type { StatusLevel } from "@/components/ui/tones";
 import {
   moduleProgress,
   type BaseModule,
+  type BaseModuleStatus,
   type ClusterBase,
   type ClusterProfile,
   type ModuleProgress,
@@ -178,6 +179,15 @@ export const MODULE_PROGRESS_VIEW: Record<
   removing: { level: "info", key: "base.progress.removing" },
   updating: { level: "info", key: "base.progress.updating" },
 };
+
+// Vrai si le service est demandé ou créé, mais pas encore utilisable : ses images se téléchargent ou il démarre.
+export function isStarting(status: BaseModuleStatus): boolean {
+  const progress = moduleProgress(status);
+  return (
+    progress === "waiting" ||
+    (progress === "syncing" && status.health !== "Healthy")
+  );
+}
 
 // Étape du socle sur le cluster : accord absent, prêt à installer, installation en cours, terminé ou échoué.
 export type BaseStage = "notAllowed" | "ready" | "running" | "done" | "failed";

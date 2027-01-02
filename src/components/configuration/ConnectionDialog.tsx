@@ -80,7 +80,12 @@ export function ConnectionDialog({
     .map(({ name, value }) => `${name}="${value}"`)
     .join("\n");
   return (
-    <Modal open title={t("connection.title", { service })} onClose={onClose}>
+    <Modal
+      open
+      wide
+      title={t("connection.title", { service })}
+      onClose={onClose}
+    >
       <div className="flex flex-col gap-5 text-sm">
         <Tabs
           label={t("connection.origin")}

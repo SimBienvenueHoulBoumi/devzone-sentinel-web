@@ -563,6 +563,8 @@ export const fr = {
   services: {
     installed: "Installés",
     managed: "Géré par la plateforme",
+    starting:
+      "Téléchargement puis démarrage. Cela peut prendre quelques minutes.",
     attention: "À vérifier",
     title: "Services",
     subtitle: "Les outils de la plateforme, déjà connectés à votre session.",
@@ -775,7 +777,7 @@ export const fr = {
     allInstalled: "Tous les services proposés sont installés.",
     running: "Installation en cours",
     runningText:
-      "Vous pouvez continuer à travailler : le service apparaît dans la liste dès qu'il démarre.",
+      "Vous pouvez continuer à travailler : le service apparaît dans la liste des services installés, où vous suivez son démarrage.",
     confirmTitle: "Installer {service} ?",
     confirmText:
       "{service} demande {memory} de mémoire. Les services déjà installés sont conservés et vérifiés au passage.",

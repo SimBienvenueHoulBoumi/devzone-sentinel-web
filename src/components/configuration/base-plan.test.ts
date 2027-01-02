@@ -7,6 +7,7 @@ import {
   baseStage,
   canSelect,
   formatMemory,
+  isStarting,
   isValidDomain,
   moduleProgress,
   needsDomain,
@@ -200,6 +201,20 @@ describe("baseStage", () => {
         { base: { allowed: true, phase: "applying", modules: [] } },
       ]),
     ).toBe(true);
+  });
+});
+
+describe("isStarting", () => {
+  it.each([
+    [{ name: "kafka" }, true],
+    [{ name: "kafka", sync: "Synced", health: "Progressing" }, true],
+    [{ name: "kafka", sync: "Synced", health: "Healthy" }, false],
+    // A drift from the wanted settings does not stop a running service.
+    [{ name: "kafka", sync: "OutOfSync", health: "Healthy" }, false],
+    [{ name: "kafka", sync: "Synced", health: "Degraded" }, false],
+    [{ name: "kafka", sync: "Synced", health: "Healthy", asleep: true }, false],
+  ])("%j: %s", (status, starting) => {
+    expect(isStarting(status)).toBe(starting);
   });
 });
 
