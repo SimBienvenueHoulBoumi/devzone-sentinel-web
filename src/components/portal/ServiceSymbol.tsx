@@ -1,6 +1,7 @@
 import {
   BadgeCheck,
   Box,
+  Braces,
   Building2,
   ChartSpline,
   CodeXml,
@@ -9,9 +10,11 @@ import {
   Fingerprint,
   GitBranch,
   LogIn,
+  MessagesSquare,
   Package,
   ShieldCheck,
   Signpost,
+  Waves,
   type LucideIcon,
 } from "lucide-react";
 
@@ -27,6 +30,11 @@ const SYMBOLS: readonly [string, LucideIcon][] = [
   ["sso", LogIn],
   ["cert-manager", BadgeCheck],
   ["cloudnative-pg", Database],
+  ["postgresql", Database],
+  ["mysql", Database],
+  ["mongodb", Braces],
+  ["rabbitmq", MessagesSquare],
+  ["kafka", Waves],
   ["traefik", Signpost],
   ["kyverno", ShieldCheck],
   ["operator", Building2],

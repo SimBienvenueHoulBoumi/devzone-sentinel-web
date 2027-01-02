@@ -173,6 +173,22 @@ export interface BaseModule {
   needsDomain?: boolean;
   // Vrai si le module exige les certificats autosignés (sso vérifie Zitadel avec leur CA).
   needsIssuer?: boolean;
+  // Comment une application le joint ; absent d'un service qui s'ouvre dans un navigateur, et d'un agent plus ancien.
+  connection?: ServiceConnection;
+}
+
+// Accès d'une application à un service. Dans env, {host}, {port} et {password} sont à remplacer.
+export interface ServiceConnection {
+  host: string;
+  port: number;
+  // Service et port à transférer pour s'en servir depuis sa machine.
+  service: string;
+  localPort: number;
+  username: string;
+  // Clé du mot de passe dans le Secret du module.
+  passwordKey: string;
+  database?: string;
+  env: { name: string; value: string }[];
 }
 
 // Nom d'un module tel que l'utilisateur le lit ; sa clé s'il n'est pas décrit.
