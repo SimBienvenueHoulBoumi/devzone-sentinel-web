@@ -348,8 +348,10 @@ export function ServicesManager({
     described(module)?.about?.[locale] ?? "";
   const joined = joining ? described({ name: joining }) : undefined;
   const installed = installedServices(links, modules, base?.catalog).filter(
-    ({ link, module }) =>
-      found(link?.name, link?.description, module && nameOf(module)),
+    ({ link, module, outside }) => {
+      const entry = module ?? outside;
+      return found(link?.name, link?.description, entry && nameOf(entry));
+    },
   );
   const offers =
     bootstrap && base && cluster?.profile
@@ -602,12 +604,18 @@ export function ServicesManager({
             />
           ) : (
             <ul className={LIST}>
-              {installed.map(({ link, module }) => (
-                <li key={link ? `${link.name}-${link.url}` : module?.name}>
+              {installed.map(({ link, module, outside }) => (
+                <li
+                  key={
+                    link
+                      ? `${link.name}-${link.url}`
+                      : (module ?? outside)?.name
+                  }
+                >
                   <ServiceRow
                     link={{
-                      name: module ? nameOf(module) : "",
-                      description: module ? aboutOf(module) : "",
+                      name: nameOf(module ?? outside ?? { name: "" }),
+                      description: aboutOf(module ?? outside ?? { name: "" }),
                       group: "",
                       ...link,
                       // Mis en veille par un administrateur ou pas encore démarré, il ne s'ouvre pas : aucun lien ne le
@@ -619,7 +627,7 @@ export function ServicesManager({
                           ? ""
                           : (link?.url ?? ""),
                     }}
-                    symbol={module?.name}
+                    symbol={(module ?? outside)?.name}
                     onOpen={rememberService}
                     onRenew={renewAccess}
                     {...(module
@@ -627,7 +635,14 @@ export function ServicesManager({
                       : {
                           details: (
                             <p className="text-muted">
-                              {t("services.managed")}
+                              {outside
+                                ? t("services.outside")
+                                : t("services.managed")}
+                              {outside?.message ? (
+                                <span className="block font-mono text-xs break-all">
+                                  {outside.message}
+                                </span>
+                              ) : null}
                             </p>
                           ),
                         })}
