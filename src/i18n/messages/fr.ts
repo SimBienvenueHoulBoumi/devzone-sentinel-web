@@ -203,7 +203,8 @@ export const fr = {
     adminSecretsText:
       "Les mots de passe sont générés dans le cluster et ne passent jamais par la plateforme. Lisez-les depuis une machine qui y a accès :",
     doesNotFit: "Mémoire allouable insuffisante pour ce module.",
-    budget: "{needed} demandés sur {available} allouables (Argo CD compris).",
+    budget:
+      "{needed} demandés sur {available} allouables (Argo CD compris ; les services qui dorment à tour de rôle comptent une fois).",
     prepare: "Préparer le socle",
     retry: "Réessayer",
     update: "Mettre à jour le socle",

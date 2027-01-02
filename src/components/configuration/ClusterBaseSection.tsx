@@ -35,6 +35,7 @@ import {
   moduleProgress,
   needsDomain,
   needsIssuer,
+  sharingModules,
   withDependencies,
   withoutDependents,
   MODULE_PROGRESS_VIEW,
@@ -211,6 +212,8 @@ interface ModulePickerProps {
   catalog: BaseModule[];
   argocdMemoryBytes: number;
   profile: ClusterProfile;
+  // Modules qui dorment à tour de rôle.
+  sharing: ReadonlySet<string>;
   initial: string[];
   initialOptions: BootstrapOptions;
   // Domaine en place : montré, jamais modifiable.
@@ -225,6 +228,7 @@ function ModulePicker({
   catalog,
   argocdMemoryBytes,
   profile,
+  sharing,
   initial,
   initialOptions,
   lockedDomain,
@@ -245,7 +249,7 @@ function ModulePicker({
       const entry = catalog.find((item) => item.name === name);
       if (
         entry &&
-        canSelect(entry, catalog, argocdMemoryBytes, start, profile)
+        canSelect(entry, catalog, argocdMemoryBytes, start, profile, sharing)
       ) {
         start.add(name);
       }
@@ -257,7 +261,13 @@ function ModulePicker({
     ({ name, service, offered }) =>
       !service || offered || initial.includes(name),
   );
-  const budget = baseBudget(catalog, argocdMemoryBytes, selected, profile);
+  const budget = baseBudget(
+    catalog,
+    argocdMemoryBytes,
+    selected,
+    profile,
+    sharing,
+  );
   const domainNeeded = needsDomain(catalog, selected);
   const cleanDomain = domain.trim();
   const domainValid = cleanDomain === "" || isValidDomain(cleanDomain);
@@ -310,6 +320,7 @@ function ModulePicker({
             argocdMemoryBytes,
             selected,
             profile,
+            sharing,
           );
           const description = entry.about?.[locale];
           return (
@@ -655,6 +666,7 @@ export function ClusterBaseSection({
             catalog={bootstrap.bootstrap.catalog}
             argocdMemoryBytes={bootstrap.bootstrap.argocdMemoryBytes}
             profile={profile}
+            sharing={sharingModules(bootstrap.bootstrap.catalog, base)}
             initial={initial}
             initialOptions={initialOptions}
             lockedDomain={base?.domain}

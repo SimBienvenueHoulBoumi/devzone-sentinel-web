@@ -96,16 +96,40 @@ export interface BaseBudget {
   fits: boolean;
 }
 
+// Modules qui rendent leur mémoire quand ils ne servent pas : ils dorment à tour de rôle. Même règle que la plateforme.
+// Pas encore installé, un module suivra la gestion automatique.
+export function sharingModules(
+  catalog: BaseModule[],
+  base: ClusterBase | null | undefined,
+): Set<string> {
+  const shares = ({ name, canSleep }: BaseModule) => {
+    const status = base?.modules.find((entry) => entry.name === name);
+    return status
+      ? status.canSleep && (status.asleep || (status.idleAfter ?? 0) > 0)
+      : canSleep && base?.memory?.automatic;
+  };
+  return new Set(catalog.filter(shares).map((entry) => entry.name));
+}
+
 // Calcule la mémoire demandée par Argo CD et les modules choisis, face à la mémoire allouable du cluster.
+// Ceux qui partagent leur mémoire comptent une fois, pour le plus gros.
 export function baseBudget(
   catalog: BaseModule[],
   argocdMemoryBytes: number,
   selected: ReadonlySet<string>,
   profile: ClusterProfile,
+  sharing: ReadonlySet<string>,
 ): BaseBudget {
-  const neededBytes = catalog
-    .filter((entry) => selected.has(entry.name))
-    .reduce((total, entry) => total + entry.memoryBytes, argocdMemoryBytes);
+  let neededBytes = argocdMemoryBytes;
+  let largest = 0;
+  for (const { name, memoryBytes } of catalog) {
+    if (selected.has(name) && sharing.has(name)) {
+      largest = Math.max(largest, memoryBytes);
+    } else if (selected.has(name)) {
+      neededBytes += memoryBytes;
+    }
+  }
+  neededBytes += largest;
   const availableBytes = profile.allocatable.memoryBytes;
   return { neededBytes, availableBytes, fits: neededBytes <= availableBytes };
 }
@@ -118,12 +142,13 @@ export function canSelect(
   argocdMemoryBytes: number,
   selected: ReadonlySet<string>,
   profile: ClusterProfile,
+  sharing: ReadonlySet<string>,
 ): boolean {
   if (selected.has(entry.name)) {
     return true;
   }
   const next = withDependencies(entry.name, catalog, selected);
-  return baseBudget(catalog, argocdMemoryBytes, next, profile).fits;
+  return baseBudget(catalog, argocdMemoryBytes, next, profile, sharing).fits;
 }
 
 // Mémoire lisible : en Gio au-delà de 1 Gio, sinon en Mio, au format de la langue de la page.
