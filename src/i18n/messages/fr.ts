@@ -563,6 +563,7 @@ export const fr = {
   services: {
     installed: "Installés",
     managed: "Géré par la plateforme",
+    outside: "Installé hors devzone, laissé tel quel",
     starting:
       "Téléchargement puis démarrage. Cela peut prendre quelques minutes.",
     attention: "À vérifier",

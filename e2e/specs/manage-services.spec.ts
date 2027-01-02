@@ -698,3 +698,27 @@ test("the access of an application to a database is read from its own window", a
   await page.keyboard.press("Escape");
   await expect(connect("MySQL")).toBeFocused();
 });
+
+test("a service that devzone did not install is shown, without any action", async ({
+  page,
+  mock,
+}) => {
+  const outside = { sync: "External", health: "Healthy" };
+  await mock.setBase({
+    allowed: true,
+    phase: "done",
+    modules: [
+      portal,
+      { name: "monitoring", ...outside, message: "monitoring/prometheus" },
+      { name: "cert-manager", ...outside },
+    ],
+  });
+  await page.goto("/services");
+  const row = installed(page).getByRole("article").filter({ hasText: METRICS });
+  await expect(row).toContainText(t("services.outside"));
+  await expect(row).toContainText("monitoring/prometheus");
+  await expect(row.getByRole("button")).toHaveCount(0);
+  await expect(install(page, METRICS)).toHaveCount(0);
+  // A module the platform needs stays out of this page.
+  await expect(installed(page).getByText("cert-manager")).toHaveCount(0);
+});
