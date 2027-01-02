@@ -554,6 +554,7 @@ export const en: Messages = {
   services: {
     installed: "Installed",
     managed: "Managed by the platform",
+    outside: "Installed outside devzone, left as it is",
     starting: "Downloading, then starting. This can take a few minutes.",
     attention: "Needs attention",
     title: "Services",

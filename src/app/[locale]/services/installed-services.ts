@@ -8,6 +8,8 @@ export interface InstalledService {
   link: Link | null;
   // Module proposé par devzone ; undefined pour un service dont la plateforme a besoin, ou installé autrement.
   module?: BaseModuleStatus;
+  // Service du catalogue installé hors devzone, que la console montre sans pouvoir le changer.
+  outside?: BaseModuleStatus;
 }
 
 // Vrai si ce lien ouvre ce module : même adresse, sinon un rôle du module, sinon le même nom.
@@ -35,20 +37,29 @@ export function installedServices(
       .filter((entry) => entry.service)
       .map((entry) => [entry.name, entry]),
   );
-  const services = modules.filter(
-    (entry) => about.has(entry.name) && entry.sync !== SYNC_EXTERNAL,
-  );
-  const linked = links.map((link) => ({
-    link,
-    module: services.find((entry) =>
-      matches(link, entry, about.get(entry.name) as BaseModule),
+  const services = modules.filter((entry) => about.has(entry.name));
+  const row = (
+    link: Link | null,
+    entry?: BaseModuleStatus,
+  ): InstalledService =>
+    entry?.sync === SYNC_EXTERNAL
+      ? { link, outside: entry }
+      : { link, module: entry };
+  const linked = links.map((link) =>
+    row(
+      link,
+      services.find((entry) =>
+        matches(link, entry, about.get(entry.name) as BaseModule),
+      ),
     ),
-  }));
-  const shown = new Set(linked.map(({ module }) => module?.name));
+  );
+  const shown = new Set(
+    linked.map(({ module, outside }) => (module ?? outside)?.name),
+  );
   return [
     ...linked,
     ...services
       .filter((entry) => !shown.has(entry.name))
-      .map((module) => ({ link: null, module })),
+      .map((entry) => row(null, entry)),
   ];
 }

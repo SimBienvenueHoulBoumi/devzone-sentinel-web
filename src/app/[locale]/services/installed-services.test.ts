@@ -41,14 +41,19 @@ describe("installedServices", () => {
     ).toEqual([{ link: null, module: { name: "gitlab" } }]);
   });
 
-  it("leaves alone what was installed without devzone", () => {
+  it("sets apart what was installed without devzone", () => {
     const nexus = link("Nexus", "https://nexus.example.org");
+    const outside = { name: "nexus", sync: "External" };
+    expect(installedServices([nexus], [outside], CATALOG)).toEqual([
+      { link: nexus, outside },
+    ]);
+    // Without a link too; but not a module the platform needs.
     expect(
       installedServices(
-        [nexus],
-        [{ name: "nexus", sync: "External" }],
+        [],
+        [outside, { name: "cert-manager", sync: "External" }],
         CATALOG,
       ),
-    ).toEqual([{ link: nexus, module: undefined }]);
+    ).toEqual([{ link: null, outside }]);
   });
 });
