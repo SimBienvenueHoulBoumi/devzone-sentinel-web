@@ -17,6 +17,7 @@ export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export { Flashbar, type FlashbarItem, type FlashbarProps } from "./Flashbar";
 export { LINK_CLASS, PANEL_LINK_CLASS, TEXT_LINK_CLASS } from "./link-class";
 export { Modal, type ModalProps } from "./Modal";
+export { PagedList, type PagedListProps } from "./PagedList";
 export { Pagination, type PaginationProps } from "./Pagination";
 export { clampPage, paginate } from "./pagination-logic";
 export { Panel, type PanelProps } from "./Panel";

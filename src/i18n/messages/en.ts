@@ -74,6 +74,7 @@ export const en: Messages = {
     cancel: "Cancel",
   },
   table: {
+    paginationOf: "Pagination: {list}",
     pagination: "Table pagination",
     range: "{start}–{end} of {total}",
     previous: "Previous",

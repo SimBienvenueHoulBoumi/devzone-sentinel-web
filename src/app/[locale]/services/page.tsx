@@ -114,14 +114,16 @@ export default async function ServicesPage({
       ) : (
         visible.map((group) => (
           <ServiceGroup
-            key={group.name}
+            key={`${group.name}|${q}`}
             name={group.name}
             links={group.links}
           />
         ))
       )}
       {/* Après les liens : la plupart des modules du socle n'ont pas d'interface à ouvrir. */}
-      {technical.length > 0 ? <BaseServicesPanel services={technical} /> : null}
+      {technical.length > 0 ? (
+        <BaseServicesPanel key={q} services={technical} />
+      ) : null}
     </section>
   );
 }
