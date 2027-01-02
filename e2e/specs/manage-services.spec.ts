@@ -635,3 +635,42 @@ test("only a service that fell asleep by itself opens with a visit", async ({
     await expect(row.getByRole("link")).toHaveCount(wakesOnVisit ? 1 : 0);
   }
 });
+
+test("the access of an application to a database is read from its own window", async ({
+  page,
+  mock,
+}) => {
+  const mysql = {
+    name: "mysql",
+    sync: "Synced",
+    health: "Healthy",
+    version: "9.7.4",
+    canSleep: true,
+    erasable: true,
+  };
+  await mock.setBase({
+    allowed: true,
+    phase: "done",
+    modules: [portal, mysql, nexus],
+  });
+  await page.goto("/services");
+  const connect = (service: string) =>
+    installed(page).getByRole("button", {
+      name: t("connection.label", { service }),
+    });
+  await expect(connect("Nexus")).toHaveCount(0);
+  await connect("MySQL").click();
+  const dialog = page.getByRole("dialog", {
+    name: t("connection.title", { service: "MySQL" }),
+  });
+  await expect(dialog).toContainText(
+    `DATABASE_URL="mysql://root:<${t("connection.password")}>@devzone-mysql.mysql.svc.cluster.local:3306/app"`,
+  );
+  await dialog.getByRole("tab", { name: t("connection.machine") }).click();
+  await expect(dialog).toContainText(
+    "kubectl -n mysql port-forward svc/devzone-mysql 3306:3306",
+  );
+  await expect(dialog).toContainText("@localhost:3306/app");
+  await page.keyboard.press("Escape");
+  await expect(connect("MySQL")).toBeFocused();
+});

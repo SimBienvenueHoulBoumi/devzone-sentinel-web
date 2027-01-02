@@ -3,6 +3,7 @@
 // Pourquoi pas l'agent réel : il ne tourne que dans un cluster ; seul l'état « cluster connecté » est utile ici.
 // Prêt quand GET http://127.0.0.1:<AGENT_READY_PORT>/ répond 200 (attendu par Playwright).
 import { createServer } from "node:http";
+import catalog from "../mock-api/catalog.json" with { type: "json" };
 
 const SENTINEL = `http://127.0.0.1:${process.env.SENTINEL_PORT ?? 4020}`;
 const READY_PORT = Number(process.env.AGENT_READY_PORT ?? 4021);
@@ -23,9 +24,11 @@ const heartbeat = {
     ingressClasses: [],
     tools: { argocd: true, certManager: true, traefik: true },
   },
+  // Le catalogue vient de l'agent : la sentinelle le contrôle puis le transmet, adresses de connexion comprises.
   base: {
     allowed: true,
     phase: "done",
+    catalog,
     modules: [
       {
         name: "harbor",

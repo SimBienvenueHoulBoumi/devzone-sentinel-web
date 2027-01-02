@@ -723,6 +723,32 @@ export const en: Messages = {
     confirmErase: "Erase for good",
     running: "The service is stopping. Its card goes away once done.",
   },
+  connection: {
+    action: "Connection",
+    label: "Connect to {service}",
+    title: "Connect to {service}",
+    origin: "Where you connect from",
+    cluster: "From the cluster",
+    machine: "From my machine",
+    host: "Address",
+    port: "Port",
+    user: "User",
+    database: "Database",
+    password: "password",
+    namespace: "namespace",
+    copy: "Copy: {value}",
+    copied: "Copied: {value}",
+    forward: "Open the access",
+    forwardText:
+      "Keep this command open while you use the service. Only this service can be reached, and only from your machine.",
+    passwordTitle: "Password",
+    passwordText:
+      "It stays in the cluster: this command shows it in your terminal.",
+    env: "Environment variables",
+    deployment: "In a Kubernetes deployment",
+    deploymentText:
+      "First copy the password to the namespace of your application, then add these variables to its container. The password is not written anywhere.",
+  },
   offers: {
     title: "Available services",
     install: "Install",

@@ -65,8 +65,8 @@ for (const { path, groups } of ROUTES) {
   });
 }
 
-// Le catalogue du socle est une constante de la plateforme : les modules et leur ordre doivent être les mêmes,
-// sans quoi les tests de bout en bout ne voient pas un module proposé par la vraie console.
+// Le catalogue du socle vient de l'agent : la sentinelle le transmet en entier et dans l'ordre. Un catalogue qu'elle
+// refuse serait remplacé par celui des anciens agents, et les noms différeraient.
 test("the fake base catalog lists the modules of the real sentinel", async ({
   request,
 }) => {

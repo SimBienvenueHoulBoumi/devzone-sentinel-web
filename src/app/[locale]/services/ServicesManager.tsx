@@ -8,6 +8,7 @@ import {
   anyBaseRunning,
   baseStage,
   ClusterMemoryBar,
+  ConnectionDialog,
   currentOptions,
   formatElapsed,
   formatMemory,
@@ -148,6 +149,8 @@ export function ServicesManager({
   } | null>(null);
   // Service dont les réglages de mémoire sont ouverts.
   const [tuning, setTuning] = useState<BaseModuleStatus | null>(null);
+  // Service dont les accès pour une application sont affichés.
+  const [joining, setJoining] = useState<string | null>(null);
   // Réglage de la gestion automatique de la mémoire, ouvert ou non.
   const [governing, setGoverning] = useState(false);
   // Dernier bouton utilisé, celui qui montre l'attente.
@@ -178,6 +181,7 @@ export function ServicesManager({
     leaving !== null ||
     change !== null ||
     tuning !== null ||
+    joining !== null ||
     governing;
   const modules = base?.modules ?? [];
 
@@ -305,8 +309,11 @@ export function ServicesManager({
   const nameOf = ({ name }: { name: string }) =>
     moduleTitle(base?.catalog, name, locale);
   // À quoi il sert, selon le catalogue de l'agent.
-  const aboutOf = ({ name }: { name: string }) =>
-    base?.catalog?.find((entry) => entry.name === name)?.about?.[locale] ?? "";
+  const described = ({ name }: { name: string }) =>
+    base?.catalog?.find((entry) => entry.name === name);
+  const aboutOf = (module: { name: string }) =>
+    described(module)?.about?.[locale] ?? "";
+  const joined = joining ? described({ name: joining }) : undefined;
   const installed = installedServices(links, modules, base?.catalog).filter(
     ({ link, module }) =>
       found(link?.name, link?.description, module && nameOf(module)),
@@ -451,6 +458,16 @@ export function ServicesManager({
                 onClick={() => setChange({ module, to: "previous" })}
               >
                 {t("serviceUpdate.back", { version: module.previous })}
+              </Button>
+            ) : null}
+            {described(module)?.connection ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                aria-label={t("connection.label", { service: name })}
+                onClick={() => setJoining(module.name)}
+              >
+                {t("connection.action")}
               </Button>
             ) : null}
             {module.canSleep &&
@@ -716,6 +733,14 @@ export function ServicesManager({
             </label>
           ) : null}
         </ConfirmDialog>
+      ) : null}
+      {joined?.connection ? (
+        <ConnectionDialog
+          module={joined}
+          connection={joined.connection}
+          service={nameOf(joined)}
+          onClose={() => setJoining(null)}
+        />
       ) : null}
       {tuning ? (
         <ServiceSettingsDialog

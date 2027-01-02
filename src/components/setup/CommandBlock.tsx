@@ -1,42 +1,19 @@
 "use client";
 
 import { Check, Copy } from "lucide-react";
-import { useEffect, useState } from "react";
 import { Button } from "@/components/ui";
 import { useI18n } from "@/i18n/provider";
-
-// Durée pendant laquelle « Copié » reste affiché avant de revenir au libellé d'origine.
-export const COPIED_FEEDBACK_MS = 2_000;
+import { useCopy } from "./use-copy";
 
 // Props du bloc : commande d'installation prête à copier.
 export interface CommandBlockProps {
   command: string;
 }
 
-// Commande d'installation de l'agent, dans un bloc de code, avec un bouton « Copier ».
-// Pourquoi navigator.clipboard sans repli : sans presse-papiers, l'utilisateur sélectionne le texte lui-même, et on le lui dit.
+// Commande dans un bloc de code, avec un bouton « Copier ».
 export function CommandBlock({ command }: CommandBlockProps) {
   const { t } = useI18n();
-  const [copied, setCopied] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    if (!copied) {
-      return;
-    }
-    const timer = setTimeout(() => setCopied(false), COPIED_FEEDBACK_MS);
-    return () => clearTimeout(timer);
-  }, [copied]);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(command);
-      setFailed(false);
-      setCopied(true);
-    } catch {
-      setFailed(true);
-    }
-  }
+  const { copied, failed, copy } = useCopy(command);
 
   return (
     <div className="flex flex-col gap-2">
