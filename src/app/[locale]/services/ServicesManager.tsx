@@ -13,6 +13,7 @@ import {
   formatElapsed,
   formatMemory,
   installRequest,
+  isStarting,
   MemoryPolicyDialog,
   MODULE_PROGRESS_VIEW,
   moduleProgress,
@@ -61,6 +62,8 @@ import { installedServices } from "./installed-services";
 // Même cadence que la Configuration : lente au repos, rapide pendant une installation ou un retrait.
 const REFRESH_INTERVAL_MS = 10_000;
 const RUNNING_REFRESH_INTERVAL_MS = 3_000;
+// Attente, après l'accord de l'agent, de l'état qui montre la demande : deux messages de vie d'un agent plus ancien.
+const SHOWN_WITHIN_MS = 30_000;
 
 const REFUSALS: Record<RemovalRefusal | "domain_locked", MessageKey> = {
   domain_locked: "base.refusals.domain_locked",
@@ -161,7 +164,11 @@ export function ServicesManager({
   const clusters = usePolling(loadClusters, {
     intervalMs: fast ? RUNNING_REFRESH_INTERVAL_MS : REFRESH_INTERVAL_MS,
   });
-  const moving = anyBaseRunning(clusters.data ?? undefined);
+  // Pourquoi « asked » : une demande acceptée met le cluster en mouvement avant que son état ne le montre.
+  const moving =
+    asked !== null ||
+    anyBaseRunning(clusters.data ?? undefined) ||
+    (clusters.data ?? []).some(({ base }) => base?.modules.some(isStarting));
   if (moving !== fast) {
     setFast(moving);
   }
@@ -253,10 +260,36 @@ export function ServicesManager({
     (entry) => moduleProgress(entry) === "updating",
   );
   const installing = baseStage(base) === "running";
-  const busy = sending || installing || updating;
-  // Vrai sur le seul bouton utilisé, jusqu'à la réponse de l'agent : les autres attendent, lui travaille.
+  // Une installation ou un réveil accepté se voit quelques secondes plus tard, dans l'état du cluster.
+  const target = modules.find((entry) => entry.name === asked?.module);
+  const answer =
+    asked?.action === "install" ? bootstrap?.request : bootstrap?.standby;
+  const settled =
+    !sending &&
+    ((asked?.action !== "install" && asked?.action !== "wake") ||
+      !answer?.accepted ||
+      (controller.launchError ?? controller.standbyError) !== null ||
+      baseStage(base) === "failed" ||
+      (asked.action === "install"
+        ? target !== undefined
+        : target?.asleep !== true));
+  if (asked !== null && settled) {
+    setAsked(null);
+  }
+  const settling = asked !== null && !sending && !settled;
+  useEffect(() => {
+    if (!settling) {
+      return;
+    }
+    const timer = setTimeout(() => setAsked(null), SHOWN_WITHIN_MS);
+    return () => clearTimeout(timer);
+  }, [settling]);
+  const busy = sending || settling || installing || updating;
+  // Vrai sur le seul bouton utilisé, jusqu'à ce que son effet se voie : les autres attendent, lui travaille.
   const working = (module: string, action: ServiceAction) =>
-    sending && asked?.module === module && asked.action === action;
+    (sending || settling) &&
+    asked?.module === module &&
+    asked.action === action;
   const noDomain =
     bootstrap && base && !currentOptions(bootstrap.request, base).domain;
   const reason = blocked ?? (noDomain ? "offers.noDomain" : null);
@@ -340,6 +373,9 @@ export function ServicesManager({
     const removing =
       progress === "removing" || controller.removing === module.name;
     const name = nameOf(module);
+    const starting =
+      !removing &&
+      (isStarting(module) || (installing && progress === "syncing"));
     const view = MODULE_PROGRESS_VIEW[removing ? "removing" : progress];
     const failed = progress === "degraded" && !installing;
     const cause =
@@ -370,7 +406,13 @@ export function ServicesManager({
             : { level: "info" as const, key: "serviceUpdate.newer" as const }
           : view;
     return {
-      badge: <StatusBadge level={status.level} label={t(status.key)} />,
+      badge: (
+        <StatusBadge
+          level={status.level}
+          label={t(status.key)}
+          busy={starting || removing || progress === "updating"}
+        />
+      ),
       details: (
         <>
           {facts.length > 0 ? <p>{facts.join(" · ")}</p> : null}
@@ -397,6 +439,10 @@ export function ServicesManager({
           ) : update && progress === "updating" ? (
             <p role="status" className="text-muted">
               {t(updateStep(update), { version: update.to ?? "" })}
+            </p>
+          ) : starting ? (
+            <p role="status" className="text-muted">
+              {t("services.starting")}
             </p>
           ) : null}
         </>
@@ -460,7 +506,7 @@ export function ServicesManager({
                 {t("serviceUpdate.back", { version: module.previous })}
               </Button>
             ) : null}
-            {described(module)?.connection ? (
+            {described(module)?.connection && !starting ? (
               <Button
                 size="sm"
                 variant="secondary"
@@ -471,6 +517,7 @@ export function ServicesManager({
               </Button>
             ) : null}
             {module.canSleep &&
+            !starting &&
             (progress !== "asleep" || module.idleAfter !== undefined) ? (
               <Button
                 size="sm"
@@ -563,9 +610,12 @@ export function ServicesManager({
                       description: module ? aboutOf(module) : "",
                       group: "",
                       ...link,
-                      // Mis en veille par un administrateur, il ne s'ouvre pas : aucun lien ne le laisse croire.
+                      // Mis en veille par un administrateur ou pas encore démarré, il ne s'ouvre pas : aucun lien ne le
+                      // laisse croire.
                       url:
-                        module?.asleep && !module.wakesOnVisit
+                        module &&
+                        (isStarting(module) ||
+                          (module.asleep && !module.wakesOnVisit))
                           ? ""
                           : (link?.url ?? ""),
                     }}
@@ -601,7 +651,10 @@ export function ServicesManager({
               {base?.error || t("base.failedText")}
             </Alert>
           ) : null}
-          {controller.launching || controller.waiting || installing ? (
+          {controller.launching ||
+          controller.waiting ||
+          asked?.action === "install" ||
+          installing ? (
             <p role="status" className="bg-paper px-5 py-4 text-sm">
               <span className="font-semibold">{t("offers.running")}</span>{" "}
               <span className="text-muted">{t("offers.runningText")}</span>

@@ -29,6 +29,8 @@ export interface DialogProps {
   title: string;
   onClose: () => void;
   variant: "center" | "side";
+  // Boîte plus large, pour des commandes ou des adresses à lire sans coupure.
+  wide?: boolean;
   children: ReactNode;
 }
 
@@ -40,6 +42,7 @@ export function Dialog({
   title,
   onClose,
   variant,
+  wide = false,
   children,
 }: DialogProps) {
   const { t } = useI18n();
@@ -110,7 +113,7 @@ export function Dialog({
       : "items-stretch justify-end";
   const panelSize =
     variant === "center"
-      ? "max-h-[90vh] w-full max-w-lg rounded-xl motion-safe:animate-dialog-in"
+      ? `max-h-[90vh] w-full rounded-xl motion-safe:animate-dialog-in ${wide ? "max-w-4xl" : "max-w-xl"}`
       : "h-full w-full max-w-md";
 
   // Pourquoi un portail vers body : rendue dans un panneau, la boîte resterait prise dans sa couche et passerait
