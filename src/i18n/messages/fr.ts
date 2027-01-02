@@ -22,8 +22,14 @@ export const fr = {
     counts: "{label} ({unhealthy}/{total} en défaut)",
   },
   topbar: {
-    scope: "Portée",
-    localCluster: "Cluster local",
+    cluster: "Cluster géré",
+    clusterState: "{name} ({state})",
+    clusterStates: {
+      connected: "connecté",
+      pending: "en attente",
+      unreachable: "injoignable",
+    },
+    connectCluster: "Connecter un autre cluster…",
     search: "Rechercher un service",
     searchSubmit: "Rechercher",
     account: "Compte et droits",
@@ -561,6 +567,7 @@ export const fr = {
     },
   },
   services: {
+    onCluster: "Services du cluster {name}.",
     installed: "Installés",
     managed: "Géré par la plateforme",
     outside: "Installé hors devzone, laissé tel quel",
@@ -766,6 +773,15 @@ export const fr = {
     deploymentText:
       "Copiez d'abord le mot de passe dans le namespace de votre application, puis ajoutez ces variables à son conteneur. Le mot de passe n'est écrit nulle part.",
   },
+  clusterChoice: {
+    lostTitle: "Le cluster choisi n'est plus enregistré",
+    lostText:
+      "La console gère maintenant {name}. Vous pouvez en choisir un autre en haut de la page.",
+    hostTitle: "Cette page montre {name}, le cluster de la console",
+    hostTitleUnknown: "Cette page montre le cluster de la console",
+    hostText:
+      "Le cluster choisi, {name}, se gère dans Services et dans Configuration.",
+  },
   offers: {
     title: "Services disponibles",
     install: "Installer",
@@ -787,8 +803,6 @@ export const fr = {
     configure: "Ouvrir la Configuration",
     offline:
       "L'agent du cluster n'est pas connecté : rien ne peut être installé.",
-    several:
-      "Plusieurs clusters sont connectés : choisissez-en un dans la Configuration pour y installer un service.",
     consent:
       "Le propriétaire du cluster doit d'abord autoriser les installations.",
     noDomain:

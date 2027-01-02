@@ -24,8 +24,14 @@ export const en: Messages = {
     counts: "{label} ({unhealthy}/{total} failing)",
   },
   topbar: {
-    scope: "Scope",
-    localCluster: "Local cluster",
+    cluster: "Managed cluster",
+    clusterState: "{name} ({state})",
+    clusterStates: {
+      connected: "connected",
+      pending: "waiting",
+      unreachable: "unreachable",
+    },
+    connectCluster: "Connect another cluster…",
     search: "Search a service",
     searchSubmit: "Search",
     account: "Account and rights",
@@ -552,6 +558,7 @@ export const en: Messages = {
     },
   },
   services: {
+    onCluster: "Services of the cluster {name}.",
     installed: "Installed",
     managed: "Managed by the platform",
     outside: "Installed outside devzone, left as it is",
@@ -751,6 +758,15 @@ export const en: Messages = {
     deploymentText:
       "First copy the password to the namespace of your application, then add these variables to its container. The password is not written anywhere.",
   },
+  clusterChoice: {
+    lostTitle: "The chosen cluster is no longer registered",
+    lostText:
+      "The console now manages {name}. You can choose another one at the top of the page.",
+    hostTitle: "This page shows {name}, the cluster of the console",
+    hostTitleUnknown: "This page shows the cluster of the console",
+    hostText:
+      "The chosen cluster, {name}, is managed in Services and in Settings.",
+  },
   offers: {
     title: "Available services",
     install: "Install",
@@ -772,8 +788,6 @@ export const en: Messages = {
     configure: "Open Settings",
     offline:
       "The agent of the cluster is not connected: nothing can be installed.",
-    several:
-      "Several clusters are connected: choose one in Settings to install a service there.",
     consent: "The owner of the cluster must first allow installations.",
     noDomain:
       "No domain is known yet: the first installation is made in Settings.",

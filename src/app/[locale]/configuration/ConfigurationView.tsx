@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivitySettingsSection,
@@ -92,7 +93,11 @@ export function ConfigurationView() {
   if (running !== bootstrapRunning) {
     setBootstrapRunning(running);
   }
-  const [connecting, setConnecting] = useState(false);
+  const router = useRouter();
+  // « ?connect=1 » : demande venue du choix du cluster, dans la barre haute.
+  const requested = useSearchParams().get("connect") === "1";
+  const [opened, setConnecting] = useState(false);
+  const connecting = opened || requested;
   const [selectedClusterId, setSelectedClusterId] = useState<string | null>(
     null,
   );
@@ -113,7 +118,12 @@ export function ConfigurationView() {
   const updates = useUpdates();
   // Pourquoi stables : la modale les lit dans un effet, qui ne doit pas se relancer à chaque rendu.
   const openConnect = useCallback(() => setConnecting(true), []);
-  const closeConnect = useCallback(() => setConnecting(false), []);
+  const closeConnect = useCallback(() => {
+    setConnecting(false);
+    if (requested) {
+      router.replace("/configuration");
+    }
+  }, [requested, router]);
 
   if (clusters.forbidden) {
     return <AccessDenied />;

@@ -75,7 +75,7 @@ test("the configuration page lists the clusters and the pending update", async (
 }) => {
   await page.goto("/configuration");
   await title(page, t("nav.configuration"));
-  await expect(page.getByText("lab-1").first()).toBeVisible();
+  await expect(page.getByRole("main").getByText("lab-1").first()).toBeVisible();
   await expect(page.locator("#updates")).toContainText("v0.27.0");
   expect(errors).toEqual([]);
 });
