@@ -20,6 +20,7 @@ export {
   baseStage,
   canSelect,
   formatMemory,
+  isStarting,
   moduleProgress,
 } from "./base-plan";
 export {

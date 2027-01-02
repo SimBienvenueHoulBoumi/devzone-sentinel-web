@@ -47,6 +47,16 @@ describe("StatusBadge", () => {
   });
 });
 
+describe("StatusBadge busy", () => {
+  it("turns while the work goes on, and keeps its word", () => {
+    const { container } = render(
+      <StatusBadge level="info" label="In progress" busy />,
+    );
+    expect(container.querySelector("svg")).not.toBeNull();
+    expect(screen.getByText("In progress")).not.toBeNull();
+  });
+});
+
 describe("StatusBadge compact", () => {
   // Petits écrans : l'icône seule à l'écran, mais le mot reste accessible.
   it("keeps the word for screen readers", () => {

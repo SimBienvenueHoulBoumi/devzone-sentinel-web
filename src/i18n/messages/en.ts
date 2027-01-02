@@ -554,6 +554,7 @@ export const en: Messages = {
   services: {
     installed: "Installed",
     managed: "Managed by the platform",
+    starting: "Downloading, then starting. This can take a few minutes.",
     attention: "Needs attention",
     title: "Services",
     subtitle: "The platform tools, already connected to your session.",
@@ -761,7 +762,7 @@ export const en: Messages = {
     allInstalled: "All the services on offer are installed.",
     running: "Installation in progress",
     runningText:
-      "You can keep working: the service appears in the list as soon as it starts.",
+      "You can keep working: the service appears in the installed list, where you can follow its start.",
     confirmTitle: "Install {service}?",
     confirmText:
       "{service} needs {memory} of memory. The services already installed are kept and checked along the way.",
