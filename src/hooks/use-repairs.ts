@@ -9,14 +9,11 @@ import {
   getRepairs,
   setRepairMode,
 } from "@/services/repairs.service";
+import { useClusterScope } from "./cluster-scope";
 import { usePolling } from "./use-polling";
 
 // Relecture des incidents : assez fréquente pour suivre une réparation ; un événement du flux la déclenche aussi.
 export const REPAIRS_REFRESH_INTERVAL_MS = 5_000;
-
-function loadRepairs(): Promise<RepairsStatus> {
-  return getRepairs();
-}
 
 // Refus de l'API, traduits ; tout autre échec a un message général.
 const REFUSALS: Partial<Record<string, MessageKey>> = {
@@ -58,8 +55,10 @@ export interface RepairsController {
 }
 
 export function useRepairs(): RepairsController {
-  const polling = usePolling(loadRepairs, {
+  const { id } = useClusterScope();
+  const polling = usePolling(() => getRepairs(undefined, id), {
     intervalMs: REPAIRS_REFRESH_INTERVAL_MS,
+    key: id,
   });
   const [busy, setBusy] = useState(false);
 

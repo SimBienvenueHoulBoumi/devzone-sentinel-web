@@ -1,13 +1,11 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { memoryStorage } from "./memory-storage.testing";
+import { afterEach, describe, expect, it } from "vitest";
 import { chooseCluster, useChosenClusterId } from "./use-chosen-cluster";
 
 describe("useChosenClusterId", () => {
-  beforeEach(() => vi.stubGlobal("localStorage", memoryStorage()));
   afterEach(() => {
     cleanup();
-    vi.unstubAllGlobals();
+    chooseCluster("");
   });
 
   it("follows the choice at once, and keeps it for the next visit", () => {
@@ -19,17 +17,18 @@ describe("useChosenClusterId", () => {
     expect(renderHook(() => useChosenClusterId()).result.current).toBe("lab");
   });
 
-  it("still works without any storage", () => {
-    vi.stubGlobal("localStorage", {
-      getItem: () => {
-        throw new Error("denied");
-      },
-      setItem: () => {
-        throw new Error("denied");
-      },
-    });
+  it("goes back to the cluster of the console", () => {
     const { result } = renderHook(() => useChosenClusterId());
     act(() => chooseCluster("lab"));
-    expect(result.current).toBe("lab");
+    act(() => chooseCluster(""));
+    expect(result.current).toBe("");
+    expect(document.cookie).not.toContain("devzone.cluster");
+  });
+
+  it("sees the choice made in another tab when it comes back", () => {
+    const { result } = renderHook(() => useChosenClusterId());
+    document.cookie = "devzone.cluster=paris; path=/";
+    act(() => window.dispatchEvent(new Event("focus")));
+    expect(result.current).toBe("paris");
   });
 });

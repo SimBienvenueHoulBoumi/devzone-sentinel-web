@@ -12,5 +12,6 @@ export {
   ValidationError,
   type FieldError,
 } from "./errors";
+export { clusterPath } from "./cluster-path";
 export { createBrowserApiClient } from "./browser";
 export { openEventSource, type EventSourceHandlers } from "./event-source";

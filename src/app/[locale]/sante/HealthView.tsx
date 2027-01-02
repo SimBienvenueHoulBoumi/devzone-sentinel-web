@@ -8,16 +8,24 @@ import {
   RepairModePanel,
 } from "@/components/health";
 import {
+  AttentionList,
+  attentionItems,
+  NothingToHandle,
   ServiceCriticality,
   StaleAlert,
   SupervisionHeader,
 } from "@/components/supervision";
-import { Alert, StatusBadge, type StatusLevel } from "@/components/ui";
-import { useEventStream, useRepairs, useSupervision } from "@/hooks";
+import { Alert, Panel, StatusBadge, type StatusLevel } from "@/components/ui";
+import {
+  useApps,
+  useClusterScope,
+  useEventStream,
+  useHistory,
+  useRepairs,
+} from "@/hooks";
 import type { MessageKey } from "@/i18n";
 import { useI18n } from "@/i18n/provider";
 import type { StreamStatus } from "@/models";
-import { getHistory } from "@/services/history.service";
 
 const LINK: Record<StreamStatus, { level: StatusLevel; labelKey: MessageKey }> =
   {
@@ -26,17 +34,60 @@ const LINK: Record<StreamStatus, { level: StatusLevel; labelKey: MessageKey }> =
     disconnected: { level: "warning", labelKey: "events.disconnected" },
   };
 
-function loadHistory() {
-  return getHistory();
+// Santé du cluster montré. Pour un autre cluster que celui de la console, ce qui va mal, sans réparation : elles
+// appartiennent à son agent et à l'accord de son propriétaire.
+export function HealthView() {
+  return useClusterScope().id ? <RemoteHealth /> : <OwnHealth />;
+}
+
+function RemoteHealth() {
+  const { t } = useI18n();
+  const { name } = useClusterScope();
+  const apps = useApps();
+  const stream = useEventStream();
+  if (apps.forbidden || stream.forbidden) {
+    return <AccessDenied />;
+  }
+  const items = attentionItems(apps.data ?? [], stream.events);
+  const link = LINK[stream.status];
+  return (
+    <section className="flex flex-col gap-6">
+      <SupervisionHeader
+        title={t("nav.health")}
+        updatedAt={apps.updatedAt}
+        onRefresh={apps.refresh}
+      />
+      <StatusBadge level={link.level} label={t(link.labelKey)} />
+      <Alert level="info" title={t("health.remoteTitle", { name })}>
+        {t("health.remoteText")}
+      </Alert>
+      {apps.error && apps.updatedAt ? (
+        <StaleAlert updatedAt={apps.updatedAt} />
+      ) : null}
+      <Panel bare title={t("home.toHandle")}>
+        {items.length > 0 ? (
+          <AttentionList items={items} />
+        ) : apps.data ? (
+          <NothingToHandle />
+        ) : apps.error ? (
+          <Alert level="critical" title={t("supervision.unavailable")}>
+            {t("supervision.unavailableText")}
+          </Alert>
+        ) : (
+          <Loading label={t("supervision.loadingNow")} />
+        )}
+      </Panel>
+    </section>
+  );
 }
 
 // Conteneur client de la page Santé. La page ne répare rien elle-même : les réparations tournent dans le cluster et
 // continuent quand elle est fermée.
-export function HealthView() {
+function OwnHealth() {
   const { t } = useI18n();
   const stream = useEventStream();
   const repairs = useRepairs();
-  const history = useSupervision(loadHistory);
+  const history = useHistory();
   const [failure, setFailure] = useState<MessageKey | null>(null);
 
   // Un événement du flux annonce un changement : relecture immédiate, sans attendre la prochaine période.

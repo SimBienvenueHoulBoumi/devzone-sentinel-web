@@ -1,5 +1,9 @@
 import type { HistoryEntry, HistoryRecord } from "@/models";
-import { createBrowserApiClient, type ApiClient } from "@/services/http";
+import {
+  clusterPath,
+  createBrowserApiClient,
+  type ApiClient,
+} from "@/services/http";
 
 // Nombre d'entrées demandées par défaut : assez pour voir les réparations récentes sans charger tout l'historique.
 export const DEFAULT_HISTORY_LIMIT = 100;
@@ -19,7 +23,10 @@ export { filterHistoryForApp } from "@/models";
 export async function getHistory(
   limit: number = DEFAULT_HISTORY_LIMIT,
   api: ApiClient = createBrowserApiClient(),
+  cluster = "",
 ): Promise<HistoryRecord[]> {
-  const entries = await api.get<HistoryEntry[]>(`/api/history?limit=${limit}`);
+  const entries = await api.get<HistoryEntry[]>(
+    clusterPath(`/api/history?limit=${limit}`, cluster),
+  );
   return entries.map(toHistoryRecord);
 }

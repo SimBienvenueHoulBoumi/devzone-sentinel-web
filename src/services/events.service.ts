@@ -5,6 +5,7 @@ import {
   type StreamStatus,
 } from "@/models";
 import {
+  clusterPath,
   createBrowserApiClient,
   openEventSource,
   type ApiClient,
@@ -29,8 +30,11 @@ export function toPlatformEventRecord(
 export async function getEvents(
   limit: number = DEFAULT_EVENTS_LIMIT,
   api: ApiClient = createBrowserApiClient(),
+  cluster = "",
 ): Promise<PlatformEventRecord[]> {
-  const events = await api.get<PlatformEvent[]>(`/api/events?limit=${limit}`);
+  const events = await api.get<PlatformEvent[]>(
+    clusterPath(`/api/events?limit=${limit}`, cluster),
+  );
   return events.map(toPlatformEventRecord);
 }
 
@@ -65,8 +69,9 @@ export function isValidStreamEvent(value: unknown): value is PlatformEvent {
 export function openEventStream(
   onEvent: (event: PlatformEventRecord) => void,
   onStatus: (status: StreamStatus) => void,
+  cluster = "",
 ): () => void {
-  return openEventSource(EVENTS_STREAM_PATH, {
+  return openEventSource(clusterPath(EVENTS_STREAM_PATH, cluster), {
     onOpen: () => onStatus("connected"),
     onError: () => onStatus("disconnected"),
     onMessage: (data) => {

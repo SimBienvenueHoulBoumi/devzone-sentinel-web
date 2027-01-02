@@ -3,35 +3,24 @@
 import Link from "next/link";
 import { AccessDenied, Loading } from "@/components/common";
 import {
+  AttentionList,
   attentionItems,
-  formatExactDate,
   formatMetricValue,
-  formatRelativeTime,
   gaugeLevel,
   healthCounts,
   HOME_ANOMALY_ROWS,
   latestValue,
-  type AttentionItem,
+  NothingToHandle,
 } from "@/components/supervision";
-import {
-  Alert,
-  Panel,
-  Stat,
-  StatusBadge,
-  LINK_CLASS,
-  PANEL_LINK_CLASS,
-} from "@/components/ui";
+import { Alert, Panel, Stat, PANEL_LINK_CLASS } from "@/components/ui";
 import { PLATFORM_TONE } from "@/components/layout";
-import { useEventStream, useMetrics, useSupervision } from "@/hooks";
+import { useApps, useClusterScope, useEventStream, useMetrics } from "@/hooks";
 import { useI18n } from "@/i18n/provider";
 import type { PlatformStatus } from "@/models";
-import { computePlatformStatus } from "@/models/platform-level";
-import { getApps } from "@/services/apps.service";
-
-// Chargement des applications : défini hors du composant, il reste stable d'un rendu à l'autre.
-function loadApps() {
-  return getApps();
-}
+import {
+  computePlatformStatus,
+  UNKNOWN_PLATFORM_STATUS,
+} from "@/models/platform-level";
 
 // Mémoire des nœuds : la dernière heure suffit, seule la valeur la plus récente est montrée.
 const NODE_MEMORY = {
@@ -48,16 +37,19 @@ const GRID = "grid grid-cols-2 gap-4 lg:grid-cols-4";
 // Pourquoi un composant client : il porte les rafraîchissements ; il n'est monté que pour un superadmin.
 export function HomeSupervision({ platform }: { platform: PlatformStatus }) {
   const { t, locale } = useI18n();
-  const apps = useSupervision(loadApps);
+  const apps = useApps();
   const memory = useMetrics(NODE_MEMORY);
   const stream = useEventStream();
+  const remote = useClusterScope().id !== "";
 
   if (apps.forbidden || stream.forbidden) {
     return <AccessDenied />;
   }
 
   // L'état lu par le serveur sert au premier affichage ; ensuite la liste rafraîchie fait foi.
-  const { level } = apps.data ? computePlatformStatus(apps.data) : platform;
+  // Il ne vaut que pour le cluster de la console : pour un autre, rien n'est affirmé avant sa réponse.
+  const first = remote ? UNKNOWN_PLATFORM_STATUS : platform;
+  const { level } = apps.data ? computePlatformStatus(apps.data) : first;
   const counts = apps.data ? healthCounts(apps.data) : null;
   const items = attentionItems(apps.data ?? [], stream.events);
   // Nœud le plus chargé : une moyenne cacherait celui qui sature.
@@ -126,19 +118,10 @@ export function HomeSupervision({ platform }: { platform: PlatformStatus }) {
             </Alert>
           ) : null}
           {items.length > 0 ? (
-            <ul className="bg-paper divide-line divide-y">
-              {items.slice(0, HOME_ANOMALY_ROWS).map((item) => (
-                <li key={item.subject}>
-                  <AttentionRow item={item} />
-                </li>
-              ))}
-            </ul>
+            <AttentionList items={items.slice(0, HOME_ANOMALY_ROWS)} />
           ) : apps.data ? (
             stream.status === "disconnected" ? null : (
-              <p className="bg-paper flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-4 text-sm">
-                <StatusBadge level="ok" label={t("home.nothing")} />
-                <span className="text-muted">{t("home.nothingText")}</span>
-              </p>
+              <NothingToHandle />
             )
           ) : apps.error ? null : (
             <Loading label={t("supervision.loadingNow")} />
@@ -146,36 +129,5 @@ export function HomeSupervision({ platform }: { platform: PlatformStatus }) {
         </div>
       </Panel>
     </>
-  );
-}
-
-// Ligne d'un problème : gravité, sujet et cause, ancienneté ; mêmes colonnes que les chiffres du dessus.
-function AttentionRow({ item }: { item: AttentionItem }) {
-  const { locale } = useI18n();
-  return (
-    <div className="grid items-center gap-x-4 gap-y-1 py-3.5 text-sm lg:grid-cols-4">
-      <div className="px-5">
-        <StatusBadge level={item.severity} />
-      </div>
-      <div className="min-w-0 px-5 lg:col-span-2">
-        <p className="font-semibold break-words">
-          {item.path ? (
-            <Link href={item.path} className={LINK_CLASS}>
-              {item.subject}
-            </Link>
-          ) : (
-            item.subject
-          )}
-        </p>
-        <p className="text-muted break-words">{item.detail}</p>
-      </div>
-      <time
-        dateTime={item.since.toISOString()}
-        title={formatExactDate(item.since, locale)}
-        className="text-muted px-5"
-      >
-        {formatRelativeTime(item.since, new Date(), locale)}
-      </time>
-    </div>
   );
 }
