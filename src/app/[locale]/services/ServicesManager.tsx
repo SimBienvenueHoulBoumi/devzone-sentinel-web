@@ -29,6 +29,7 @@ import {
   Button,
   ConfirmDialog,
   EmptyState,
+  PagedList,
   Panel,
   StatusBadge,
   PANEL_LINK_CLASS,
@@ -110,9 +111,9 @@ function updateStep({ step, back }: ModuleUpdate): MessageKey {
     : UPDATE_STEPS[step];
 }
 
-// Une rangée de quatre, comme l'Accueil.
 // Une ligne par service, les mêmes colonnes dans les deux listes.
 const LIST = "flex flex-col gap-2";
+const PAGE_SIZE = 5;
 
 // Liste vide stable : un tableau neuf à chaque rendu relancerait les effets.
 const NO_LINKS: ServiceLink[] = [];
@@ -173,6 +174,8 @@ function ClusterServices({
     module: string;
     action: ServiceAction;
   } | null>(null);
+  // Dernier service demandé : il arrive en fin de liste, sa page est montrée dès qu'il y est.
+  const [requested, setRequested] = useState("");
   const clusters = usePolling(loadClusters, {
     intervalMs: fast ? RUNNING_REFRESH_INTERVAL_MS : REFRESH_INTERVAL_MS,
   });
@@ -380,6 +383,7 @@ function ClusterServices({
   function install(module: string) {
     if (bootstrap && base) {
       setAsked({ module, action: "install" });
+      setRequested(module);
       const request = installRequest(module, bootstrap, base);
       controller.launch(request.modules, request.options);
     }
@@ -631,54 +635,55 @@ function ClusterServices({
               )}
             />
           ) : (
-            <ul className={LIST}>
-              {installed.map(({ link, module, outside }) => (
-                <li
-                  key={
-                    link
-                      ? `${link.name}-${link.url}`
-                      : (module ?? outside)?.name
-                  }
-                >
-                  <ServiceRow
-                    link={{
-                      name: nameOf(module ?? outside ?? { name: "" }),
-                      description: aboutOf(module ?? outside ?? { name: "" }),
-                      group: "",
-                      ...link,
-                      // Mis en veille par un administrateur ou pas encore démarré, il ne s'ouvre pas : aucun lien ne le
-                      // laisse croire.
-                      url:
-                        module &&
-                        (isStarting(module) ||
-                          (module.asleep && !module.wakesOnVisit))
-                          ? ""
-                          : // Sans lien du portail, un autre cluster donne l'adresse de ses services.
-                            (link?.url ?? (own ? "" : (module?.url ?? ""))),
-                    }}
-                    symbol={(module ?? outside)?.name}
-                    onOpen={rememberService}
-                    onRenew={renewAccess}
-                    {...(module
-                      ? management(module)
-                      : {
-                          details: (
-                            <p className="text-muted">
-                              {outside
-                                ? t("services.outside")
-                                : t("services.managed")}
-                              {outside?.message ? (
-                                <span className="block font-mono text-xs break-all">
-                                  {outside.message}
-                                </span>
-                              ) : null}
-                            </p>
-                          ),
-                        })}
-                  />
-                </li>
-              ))}
-            </ul>
+            <PagedList
+              key={query}
+              label={t("services.installed")}
+              items={installed}
+              pageSize={PAGE_SIZE}
+              className={LIST}
+              reveal={requested}
+              keyOf={({ link, module, outside }) =>
+                (module ?? outside)?.name ?? `${link?.name}-${link?.url}`
+              }
+              render={({ link, module, outside }) => (
+                <ServiceRow
+                  link={{
+                    name: nameOf(module ?? outside ?? { name: "" }),
+                    description: aboutOf(module ?? outside ?? { name: "" }),
+                    group: "",
+                    ...link,
+                    // Mis en veille par un administrateur ou pas encore démarré, il ne s'ouvre pas : aucun lien ne le
+                    // laisse croire.
+                    url:
+                      module &&
+                      (isStarting(module) ||
+                        (module.asleep && !module.wakesOnVisit))
+                        ? ""
+                        : // Sans lien du portail, un autre cluster donne l'adresse de ses services.
+                          (link?.url ?? (own ? "" : (module?.url ?? ""))),
+                  }}
+                  symbol={(module ?? outside)?.name}
+                  onOpen={rememberService}
+                  onRenew={renewAccess}
+                  {...(module
+                    ? management(module)
+                    : {
+                        details: (
+                          <p className="text-muted">
+                            {outside
+                              ? t("services.outside")
+                              : t("services.managed")}
+                            {outside?.message ? (
+                              <span className="block font-mono text-xs break-all">
+                                {outside.message}
+                              </span>
+                            ) : null}
+                          </p>
+                        ),
+                      })}
+                />
+              )}
+            />
           )}
         </div>
       </Panel>
@@ -726,18 +731,22 @@ function ClusterServices({
               title={wanted ? t("services.noMatch") : t("offers.allInstalled")}
             />
           ) : (
-            <ul className={LIST}>
-              {offers.map((entry) => (
-                <li key={entry.module.name}>
-                  <OfferCard
-                    offer={entry}
-                    busy={busy}
-                    loading={working(entry.module.name, "install")}
-                    onInstall={() => setOffer(entry)}
-                  />
-                </li>
-              ))}
-            </ul>
+            <PagedList
+              key={query}
+              label={t("offers.title")}
+              items={offers}
+              pageSize={PAGE_SIZE}
+              className={LIST}
+              keyOf={(entry) => entry.module.name}
+              render={(entry) => (
+                <OfferCard
+                  offer={entry}
+                  busy={busy}
+                  loading={working(entry.module.name, "install")}
+                  onInstall={() => setOffer(entry)}
+                />
+              )}
+            />
           )}
         </div>
       </Panel>
