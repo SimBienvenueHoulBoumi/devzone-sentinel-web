@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Menu, Search, UserRound } from "lucide-react";
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { StatusBadge } from "@/components/ui";
 import { useI18n } from "@/i18n/provider";
 import { Brand } from "./Brand";
@@ -14,6 +14,8 @@ export interface TopBarProps {
   platform: PlatformStatus;
   defaultQuery: string;
   rights: NavRights;
+  // Choix du cluster, fourni par le conteneur ; absent pour qui ne gère pas la plateforme.
+  clusterChoice?: ReactNode;
   // Absent : pas de bouton de menu (cas où la navigation n'est jamais en tiroir).
   onOpenNav?: () => void;
 }
@@ -24,10 +26,10 @@ export function TopBar({
   platform,
   defaultQuery,
   rights,
+  clusterChoice,
   onOpenNav,
 }: TopBarProps) {
   const { t } = useI18n();
-  const scopeId = useId();
   const searchId = useId();
 
   return (
@@ -44,16 +46,9 @@ export function TopBar({
       ) : null}
       <Brand />
 
-      <label htmlFor={scopeId} className="sr-only">
-        {t("topbar.scope")}
-      </label>
-      <select
-        id={scopeId}
-        defaultValue="local"
-        className="border-paper/25 bg-lagoon text-lagoon-ink focus-visible:outline-beacon hidden h-6 border-l pl-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 sm:block"
-      >
-        <option value="local">{t("topbar.localCluster")}</option>
-      </select>
+      {clusterChoice ? (
+        <div className="hidden sm:block">{clusterChoice}</div>
+      ) : null}
 
       <form
         role="search"

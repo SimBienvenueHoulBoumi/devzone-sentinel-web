@@ -201,6 +201,8 @@ export interface Cluster {
   name: string;
   environment: ClusterEnvironment;
   status: ClusterStatus;
+  // Vrai pour le cluster qui héberge la console ; absent des autres et d'une plateforme plus ancienne.
+  current?: boolean;
   lastSeen: string | null;
   kubeVersion: string;
   nodes: ClusterNode[];

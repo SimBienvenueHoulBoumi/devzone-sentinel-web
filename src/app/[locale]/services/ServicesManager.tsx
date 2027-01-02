@@ -35,6 +35,7 @@ import {
 } from "@/components/ui";
 import {
   MEMORY_POLICY,
+  useChosenClusterId,
   renewAccess,
   rememberService,
   useClusterBootstrap,
@@ -56,6 +57,7 @@ import {
   type VersionRefusal,
   type VersionTarget,
 } from "@/models";
+import { chosenCluster } from "@/services/chosen-cluster";
 import { getClusters } from "@/services/clusters.service";
 import { installedServices } from "./installed-services";
 
@@ -112,33 +114,43 @@ function updateStep({ step, back }: ModuleUpdate): MessageKey {
 // Une ligne par service, les mêmes colonnes dans les deux listes.
 const LIST = "flex flex-col gap-2";
 
+// Liste vide stable : un tableau neuf à chaque rendu relancerait les effets.
+const NO_LINKS: ServiceLink[] = [];
+
 // Lecture des clusters, stable d'un rendu à l'autre : la relève périodique repart sinon à zéro.
 function loadClusters() {
   return getClusters();
 }
 
 // Ce qui empêche d'installer d'ici, dit à l'utilisateur ; null si le cluster est prêt.
-function obstacle(connected: Cluster[]): MessageKey | null {
-  if (connected.length === 0) {
+function obstacle(cluster: Cluster | null): MessageKey | null {
+  if (cluster?.status !== "connected") {
     return "offers.offline";
   }
-  if (connected.length > 1) {
-    return "offers.several";
-  }
-  const [{ base, profile }] = connected;
-  return base?.allowed && profile ? null : "offers.consent";
+  return cluster.base?.allowed && cluster.profile ? null : "offers.consent";
 }
 
 // Actions d'une ligne de service, une par bouton.
 type ServiceAction = "install" | "wake" | "update" | "back" | "manage";
 
 // Services vus par l'administrateur : ceux qui sont installés, puis ceux qu'il peut ajouter, sur la même grille.
-export function ServicesManager({
-  links,
+// Pourquoi une clé : changer de cluster repart de zéro, sans demande en cours ni fenêtre ouverte sur l'ancien.
+export function ServicesManager(props: {
+  links: ServiceLink[];
+  query: string;
+}) {
+  const chosenId = useChosenClusterId();
+  return <ClusterServices key={chosenId} chosenId={chosenId} {...props} />;
+}
+
+function ClusterServices({
+  links: portalLinks,
   query,
+  chosenId,
 }: {
   links: ServiceLink[];
   query: string;
+  chosenId: string;
 }) {
   const { t, tag, locale } = useI18n();
   const router = useRouter();
@@ -172,11 +184,12 @@ export function ServicesManager({
   if (moving !== fast) {
     setFast(moving);
   }
-  const connected = (clusters.data ?? []).filter(
-    (cluster) => Boolean(cluster.id) && cluster.status === "connected",
-  );
-  const blocked = obstacle(connected);
-  const cluster = blocked ? undefined : connected[0];
+  const registered = clusters.data ?? [];
+  const { cluster: shown, own } = chosenCluster(registered, chosenId);
+  const blocked = obstacle(shown);
+  const cluster = blocked ? undefined : (shown ?? undefined);
+  // Les liens du portail ne mènent qu'aux services du cluster de la console.
+  const links = own || !clusters.data ? portalLinks : NO_LINKS;
   const controller = useClusterBootstrap(
     cluster?.id ?? null,
     0,
@@ -228,10 +241,13 @@ export function ServicesManager({
       router.refresh();
     }
     known.current = available;
-    if (awaited(latest.current, base).some(({ link }) => link === null)) {
+    if (
+      own &&
+      awaited(latest.current, base).some(({ link }) => link === null)
+    ) {
       router.refresh();
     }
-  }, [available, awaited, base, router]);
+  }, [available, awaited, base, own, router]);
 
   useEffect(() => {
     if (
@@ -550,6 +566,11 @@ export function ServicesManager({
     <>
       <Panel bare title={t("services.installed")}>
         <div className="flex flex-col gap-4">
+          {shown && registered.length > 1 ? (
+            <p className="text-muted text-sm">
+              {t("services.onCluster", { name: shown.name })}
+            </p>
+          ) : null}
           {removeError ? (
             <Alert level="warning" title={t("base.notRemoved")}>
               {t(removeError)}
@@ -600,7 +621,14 @@ export function ServicesManager({
           ))}
           {installed.length === 0 ? (
             <EmptyState
-              title={wanted ? t("services.noMatch") : t("services.none")}
+              title={t(
+                wanted
+                  ? "services.noMatch"
+                  : // Injoignable, on ne sait pas ce qui y est installé.
+                    shown && !own && blocked
+                    ? blocked
+                    : "services.none",
+              )}
             />
           ) : (
             <ul className={LIST}>
@@ -625,7 +653,8 @@ export function ServicesManager({
                         (isStarting(module) ||
                           (module.asleep && !module.wakesOnVisit))
                           ? ""
-                          : (link?.url ?? ""),
+                          : // Sans lien du portail, un autre cluster donne l'adresse de ses services.
+                            (link?.url ?? (own ? "" : (module?.url ?? ""))),
                     }}
                     symbol={(module ?? outside)?.name}
                     onOpen={rememberService}

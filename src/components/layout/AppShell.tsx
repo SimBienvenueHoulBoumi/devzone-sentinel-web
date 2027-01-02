@@ -20,6 +20,8 @@ export interface AppShellProps {
   breadcrumbs: BreadcrumbItem[];
   // Avertissement global au-dessus du contenu (mise à jour disponible), fourni par le conteneur.
   notice?: ReactNode;
+  // Choix du cluster : dans la barre haute, et dans le tiroir du téléphone où la barre n'a pas la place.
+  clusterChoice?: (onPaper: boolean) => ReactNode;
   children: ReactNode;
 }
 
@@ -36,6 +38,7 @@ export function AppShell({
   onMobileNavChange,
   breadcrumbs,
   notice,
+  clusterChoice,
   children,
 }: AppShellProps) {
   const { t } = useI18n();
@@ -53,6 +56,7 @@ export function AppShell({
             platform={platform}
             defaultQuery={defaultQuery}
             rights={rights}
+            clusterChoice={clusterChoice?.(false)}
             onOpenNav={() => onMobileNavChange(true)}
           />
           <div className="hidden lg:block">
@@ -65,6 +69,9 @@ export function AppShell({
         title={t("nav.drawer")}
         onClose={() => onMobileNavChange(false)}
       >
+        {clusterChoice ? (
+          <div className="mb-4 sm:hidden">{clusterChoice(true)}</div>
+        ) : null}
         <MainNav
           rights={rights}
           currentPath={currentPath}

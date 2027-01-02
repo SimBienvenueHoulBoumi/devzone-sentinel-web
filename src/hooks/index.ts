@@ -48,4 +48,5 @@ export {
   type RepairsController,
 } from "./use-repairs";
 export { rememberService, useRecentFirst } from "./use-recent-services";
+export { chooseCluster, useChosenClusterId } from "./use-chosen-cluster";
 export { renewAccess, renewalUrl } from "./renew-access";

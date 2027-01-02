@@ -28,6 +28,14 @@ import { CLUSTERS_REFRESH_INTERVAL_MS } from "./ConfigurationView";
 import { CONNECTED_CLOSE_MS } from "./ConnectClusterModal";
 import { t, textPattern } from "@/i18n/testing";
 
+// The page opens the connection of a cluster from its address. The router keeps its identity, as in Next.
+const router = vi.hoisted(() => ({ replace: vi.fn() }));
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => router,
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 // Les services sont simulés : la page ne doit que combiner droits, données et composants.
 vi.mock("@/services/access.service", () => ({
   getAccess: vi.fn(),
