@@ -12,10 +12,9 @@ import {
   type ActivityTypeFilter,
 } from "@/components/supervision";
 import { Alert, Pagination, Tabs, clampPage, paginate } from "@/components/ui";
-import { useEventStream, useSupervision } from "@/hooks";
+import { useEventStream, useHistory } from "@/hooks";
 import type { MessageKey } from "@/i18n";
 import { useI18n } from "@/i18n/provider";
-import { getHistory } from "@/services/history.service";
 
 // Filtres de type proposés, dans l'ordre d'affichage.
 const TYPE_FILTERS: { id: ActivityTypeFilter; labelKey: MessageKey }[] = [
@@ -33,11 +32,6 @@ const SEVERITY_FILTERS: { id: ActivitySeverityFilter; labelKey: MessageKey }[] =
     { id: "info", labelKey: "tone.info" },
   ];
 
-// Chargement de l'historique : défini hors du composant, il reste stable d'un rendu à l'autre.
-function loadHistory() {
-  return getHistory();
-}
-
 // Entrées affichées par page.
 const PAGE_SIZE = 20;
 
@@ -46,7 +40,7 @@ const PAGE_SIZE = 20;
 export function ActivityView() {
   const { t } = useI18n();
   const stream = useEventStream();
-  const history = useSupervision(loadHistory);
+  const history = useHistory();
   const [type, setType] = useState<ActivityTypeFilter>("all");
   const [severity, setSeverity] = useState<ActivitySeverityFilter>("all");
   const [requestedPage, setPage] = useState(1);

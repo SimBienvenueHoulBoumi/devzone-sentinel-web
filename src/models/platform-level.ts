@@ -1,5 +1,12 @@
 import type { AppState, PlatformLevel, PlatformStatus } from ".";
 
+// Valeur de repli : sans droit, sans lecture possible ou avant la première réponse, aucun état n'est affirmé.
+export const UNKNOWN_PLATFORM_STATUS: PlatformStatus = {
+  level: "unknown",
+  unhealthyCount: 0,
+  total: 0,
+};
+
 // Seuil à partir duquel plusieurs défauts simultanés font passer la plateforme en critique.
 // Pourquoi 3 : un défaut isolé reste un avertissement, une panne répandue ne doit pas passer inaperçue.
 export const CRITICAL_UNHEALTHY_THRESHOLD = 3;

@@ -1,6 +1,8 @@
 // Hooks côté client : état d'interface, rafraîchissement. Les composants ne les importent jamais.
 export {
   REFRESH_INTERVAL_MS,
+  useApps,
+  useHistory,
   useSupervision,
   type SupervisionState,
 } from "./use-supervision";
@@ -48,5 +50,10 @@ export {
   type RepairsController,
 } from "./use-repairs";
 export { rememberService, useRecentFirst } from "./use-recent-services";
+export {
+  ClusterScopeProvider,
+  useClusterScope,
+  type ClusterScope,
+} from "./cluster-scope";
 export { chooseCluster, useChosenClusterId } from "./use-chosen-cluster";
 export { renewAccess, renewalUrl } from "./renew-access";

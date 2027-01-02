@@ -21,13 +21,13 @@ import {
   Tabs,
   PANEL_LINK_CLASS,
 } from "@/components/ui";
-import { useEventStream, useMetrics, useSupervision } from "@/hooks";
+import { useApps, useEventStream, useHistory, useMetrics } from "@/hooks";
 import type { MessageKey } from "@/i18n";
 import { useI18n } from "@/i18n/provider";
 import { METRIC_PERIODS, appRef, type MetricPeriod } from "@/models";
-import { findApp, getApps } from "@/services/apps.service";
+import { findApp } from "@/services/apps.service";
 import { filterEventsForApp } from "@/services/events.service";
-import { filterHistoryForApp, getHistory } from "@/services/history.service";
+import { filterHistoryForApp } from "@/services/history.service";
 
 // Onglets de la page, dans l'ordre d'affichage.
 // Pourquoi un type union : seul un onglet connu peut être actif, et le rendu reste exhaustif.
@@ -40,17 +40,6 @@ const APP_TABS: { id: AppTabId; labelKey: MessageKey }[] = [
   { id: "events", labelKey: "appDetail.tabEvents" },
   { id: "repairs", labelKey: "appDetail.tabRepairs" },
 ];
-
-// Chargement de la liste des applications : défini hors du composant, il reste stable d'un rendu à l'autre.
-// Pourquoi stable : le rafraîchissement ne doit pas redémarrer à chaque rendu.
-function loadApps() {
-  return getApps();
-}
-
-// Chargement de l'historique : défini hors du composant, pour la même raison que loadApps.
-function loadHistory() {
-  return getHistory();
-}
 
 // Props de la vue : l'application désignée par la route (namespace et nom, déjà décodés par Next).
 export interface AppDetailViewProps {
@@ -66,8 +55,8 @@ export function AppDetailView({ namespace, name }: AppDetailViewProps) {
   const [period, setPeriod] = useState<MetricPeriod>(METRIC_PERIODS[0]);
   const target = appRef(namespace, name);
 
-  const apps = useSupervision(loadApps);
-  const history = useSupervision(loadHistory);
+  const apps = useApps();
+  const history = useHistory();
   const cpu = useMetrics({
     metric: "cpu",
     scope: "app",

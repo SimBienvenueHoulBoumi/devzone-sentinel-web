@@ -339,6 +339,9 @@ export const fr = {
     noneText: "Aucun service n'est en panne en ce moment.",
   },
   health: {
+    remoteTitle: "Aucune réparation lancée sur {name}",
+    remoteText:
+      "La console montre ce qui va mal. Elle ne répare que le cluster où elle tourne.",
     subtitle:
       "Les pannes en cours et ce que la plateforme fait pour les réparer. Les réparations continuent quand cette page est fermée.",
     loading: "Chargement de la santé du cluster",
@@ -777,10 +780,12 @@ export const fr = {
     lostTitle: "Le cluster choisi n'est plus enregistré",
     lostText:
       "La console gère maintenant {name}. Vous pouvez en choisir un autre en haut de la page.",
-    hostTitle: "Cette page montre {name}, le cluster de la console",
-    hostTitleUnknown: "Cette page montre le cluster de la console",
-    hostText:
-      "Le cluster choisi, {name}, se gère dans Services et dans Configuration.",
+    oldTitle: "L'agent de {name} est trop ancien pour montrer son état",
+    oldText:
+      "Mettez-le à jour dans Configuration. Installer et retirer des services reste possible.",
+    silentTitle: "{name} ne donne pas de nouvelles",
+    silentText:
+      "Son état s'affichera dès que son agent répondra. Rien n'est montré d'un autre cluster à sa place.",
   },
   offers: {
     title: "Services disponibles",

@@ -110,22 +110,108 @@ test("another cluster is chosen from the top bar, and stays chosen", async ({
     .toBe(true);
 });
 
-test("a page that only reads the cluster of the console says so", async ({
-  page,
-}) => {
-  await withSecondCluster(page);
-  await page.goto("/applications");
-  const notice = page.getByText(
-    t("clusterChoice.hostTitle", { name: "lab-1" }),
+// State of lab-2 alone: the mock API knows a single cluster and ignores the parameter.
+const SUPERVISED =
+  /^\/api\/(apps|metrics|events|events\/stream|history|repairs)$/;
+async function withStateOfSecondCluster(
+  page: Page,
+  refusal?: { status: number; error: string },
+) {
+  await page.route(
+    (url) =>
+      SUPERVISED.test(url.pathname) && url.searchParams.get("cluster") === "c2",
+    async (route) => {
+      const { pathname } = new URL(route.request().url());
+      if (refusal) {
+        await route.fulfill({
+          status: refusal.status,
+          json: { error: refusal.error },
+        });
+      } else if (pathname === "/api/apps") {
+        await route.fulfill({
+          json: [
+            {
+              namespace: "paris",
+              name: "billing",
+              kind: "StatefulSet",
+              healthy: false,
+              reason: "CrashLoopBackOff",
+              since: new Date().toISOString(),
+              repairsLastHour: 0,
+              part: "application",
+            },
+          ],
+        });
+      } else if (pathname === "/api/metrics") {
+        await route.fulfill({
+          json: { metric: "cpu", unit: "percent", series: [] },
+        });
+      } else if (pathname === "/api/events/stream") {
+        await route.fulfill({
+          contentType: "text/event-stream",
+          body: ": open\n\n",
+        });
+      } else {
+        await route.fulfill({ json: [] });
+      }
+    },
   );
-  await expect(choice(page)).toHaveValue("c1");
-  await expect(notice).toHaveCount(0);
+}
+
+test("the supervision follows the chosen cluster", async ({ page }) => {
+  await withSecondCluster(page);
+  await withStateOfSecondCluster(page);
+  await page.goto("/applications");
+  const table = page.getByRole("main").getByRole("table");
+  await expect(table.getByText("cart").first()).toBeVisible();
+
   await choice(page).selectOption("c2");
-  await expect(notice).toBeVisible();
-  await page.goto("/services");
-  await expect(choice(page)).toHaveValue("c2");
-  await expect(notice).toHaveCount(0);
+  await expect(table.getByText("billing").first()).toBeVisible();
+  await expect(table.getByText("cart")).toHaveCount(0);
+
+  // The health page tells what is wrong there, and offers no repair.
+  await page.goto("/sante");
+  const main = page.getByRole("main");
+  await expect(main.getByText("paris/billing")).toBeVisible();
+  await expect(
+    main.getByText(t("health.remoteTitle", { name: "lab-2" })),
+  ).toBeVisible();
+  await expect(main.getByRole("radio")).toHaveCount(0);
+
+  // Home does not offer the services of the console under that name.
+  await page.goto("/");
+  await expect(main.getByText("paris/billing")).toBeVisible();
+  await expect(
+    main.getByRole("link", {
+      name: t("services.onCluster", { name: "lab-2" }),
+    }),
+  ).toBeVisible();
+
+  // Back to the cluster of the console: its state, and nothing left of the other.
+  await page.goto("/applications");
+  await choice(page).selectOption("c1");
+  await expect(table.getByText("cart").first()).toBeVisible();
+  await expect(table.getByText("billing")).toHaveCount(0);
 });
+
+for (const [name, refusal, key] of [
+  ["an old agent", { status: 409, error: "agent_too_old" }, "oldTitle"],
+  ["a silent agent", { status: 503, error: "unavailable" }, "silentTitle"],
+] as const) {
+  test.describe(name, () => {
+    test.use({ allowedConsoleErrors: [/Failed to load resource/] });
+    test("is said, and nothing is shown instead", async ({ page }) => {
+      await withSecondCluster(page);
+      await withStateOfSecondCluster(page, refusal);
+      await page.goto("/applications");
+      await choice(page).selectOption("c2");
+      await expect(
+        page.getByText(t(`clusterChoice.${key}`, { name: "lab-2" })),
+      ).toBeVisible();
+      await expect(page.getByRole("main").getByRole("table")).toHaveCount(0);
+    });
+  });
+}
 
 test("an offline cluster can be chosen, and nothing is installed elsewhere", async ({
   page,
@@ -137,10 +223,13 @@ test("an offline cluster can be chosen, and nothing is installed elsewhere", asy
   await expect(installed(page).getByRole("article")).toHaveCount(0);
 });
 
-test("the console says that the chosen cluster is gone", async ({ page }) => {
-  await page.addInitScript(() =>
-    window.localStorage.setItem("devzone.cluster", "removed"),
-  );
+test("the console says that the chosen cluster is gone", async ({
+  page,
+  baseURL,
+}) => {
+  await page
+    .context()
+    .addCookies([{ name: "devzone.cluster", value: "removed", url: baseURL }]);
   await page.goto("/services");
   await expect(page.getByText(t("clusterChoice.lostTitle"))).toBeVisible();
   await choice(page).selectOption("c1");

@@ -1,5 +1,13 @@
 import type { Cluster } from "@/models";
 
+// Cookie du choix : identifiant du cluster montré dans ce navigateur, vide pour celui de la console.
+export const CHOSEN_CLUSTER_KEY = "devzone.cluster";
+
+// Un identifiant attendu de l'API ; toute autre valeur du cookie vaut « pas de choix ».
+export function parseChosenCluster(value: string | undefined): string {
+  return value && /^[\w-]{1,128}$/.test(value) ? value : "";
+}
+
 // Cluster que la console gère, d'après le choix de l'utilisateur.
 export interface ChosenCluster {
   cluster: Cluster | null;
