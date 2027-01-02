@@ -54,6 +54,29 @@ describe("serviceOffers", () => {
     ]);
   });
 
+  it("offers a third service next to two that sleep in turn", () => {
+    const catalog = [
+      entry("traefik", 1),
+      entry("nexus", 3, ["traefik"]),
+      entry("gitlab", 4, ["traefik"]),
+      { ...entry("monitoring", 2, ["traefik"]), offered: true },
+    ];
+    const missing = (idleAfter: number) =>
+      serviceOffers(
+        { ...BOOTSTRAP, catalog },
+        base(
+          { name: "traefik" },
+          { name: "nexus", canSleep: true, asleep: true, idleAfter: 1800 },
+          { name: "gitlab", canSleep: true, idleAfter },
+        ),
+        profile(10),
+      )[0]?.missingBytes;
+
+    // Argo CD 1 + traefik 1 + monitoring 2 + gitlab 4 = 8 Gio ; 11 si GitLab ne dort jamais.
+    expect(missing(1800)).toBe(0);
+    expect(missing(0)).toBe(GIB);
+  });
+
   it("does not offer a withdrawn service, even when the platform knows it", () => {
     const catalog = [...CATALOG, entry("harbor", 1)];
     expect(

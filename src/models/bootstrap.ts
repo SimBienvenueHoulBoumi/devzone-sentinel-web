@@ -165,6 +165,8 @@ export interface BaseModule {
   roles?: Pick<MemberRole, "key" | "level">[];
   namespace?: string;
   memoryBytes: number;
+  // Vrai si le module rend sa mémoire quand il ne sert pas ; absent d'un agent plus ancien.
+  canSleep?: boolean;
   // Modules à installer avec lui ; absent d'une plateforme antérieure aux dépendances.
   requires?: string[];
   // Vrai si le module publie une adresse sous le domaine choisi (<module>.<domaine>).

@@ -11,10 +11,12 @@ import {
   moduleProgress,
   needsDomain,
   needsIssuer,
+  sharingModules,
   withDependencies,
   withoutDependents,
 } from "./base-plan";
 
+const ALONE = new Set<string>();
 const MIB = 1024 * 1024;
 const GIB = 1024 * MIB;
 
@@ -42,6 +44,7 @@ describe("baseBudget", () => {
       GIB,
       new Set(["traefik"]),
       profile(4 * GIB),
+      ALONE,
     );
     expect(budget).toEqual({
       neededBytes: GIB + 256 * MIB,
@@ -56,8 +59,64 @@ describe("baseBudget", () => {
       GIB,
       new Set(["kyverno", "harbor"]),
       profile(3 * GIB),
+      ALONE,
     );
     expect(budget.fits).toBe(false);
+  });
+});
+
+describe("sharingModules", () => {
+  const catalog: BaseModule[] = [
+    { name: "nexus", memoryBytes: 3 * GIB, canSleep: true },
+    { name: "monitoring", memoryBytes: 2 * GIB },
+    { name: "gitlab", memoryBytes: 4 * GIB, canSleep: true },
+  ];
+  const status = (name: string, rest: object) => ({
+    name,
+    canSleep: true,
+    ...rest,
+  });
+  const memory = { automatic: true, limit: 70 };
+
+  it.each([
+    [
+      "both have a delay",
+      [status("gitlab", { idleAfter: 60 }), status("nexus", { idleAfter: 60 })],
+      undefined,
+      6,
+    ],
+    [
+      "one is set to never sleep",
+      [status("gitlab", { idleAfter: 0 }), status("nexus", { idleAfter: 60 })],
+      memory,
+      9,
+    ],
+    ["new services, automatic management", [], memory, 6],
+    [
+      "new services, no automatic management",
+      [],
+      { ...memory, automatic: false },
+      9,
+    ],
+    [
+      "the agent does not know the delay",
+      [status("gitlab", {}), status("nexus", {})],
+      undefined,
+      9,
+    ],
+  ])("counts once what sleeps in turn: %s", (_, modules, policy, expected) => {
+    const sharing = sharingModules(catalog, {
+      allowed: true,
+      modules,
+      memory: policy,
+    });
+    const all = new Set(catalog.map(({ name }) => name));
+    expect(
+      baseBudget(catalog, GIB, all, profile(7 * GIB), sharing),
+    ).toMatchObject({
+      neededBytes: (1 + expected) * GIB,
+      fits: expected === 6,
+    });
   });
 });
 
@@ -65,11 +124,15 @@ describe("canSelect", () => {
   it("blocks a module that no longer fits but keeps a checked one uncheckable", () => {
     const selected = new Set(["kyverno"]);
     const small = profile(3 * GIB);
-    expect(canSelect(CATALOG[0], CATALOG, GIB, selected, small)).toBe(true);
-    expect(canSelect(CATALOG[2], CATALOG, GIB, selected, small)).toBe(false);
-    expect(canSelect(CATALOG[1], CATALOG, GIB, selected, profile(0))).toBe(
+    expect(canSelect(CATALOG[0], CATALOG, GIB, selected, small, ALONE)).toBe(
       true,
     );
+    expect(canSelect(CATALOG[2], CATALOG, GIB, selected, small, ALONE)).toBe(
+      false,
+    );
+    expect(
+      canSelect(CATALOG[1], CATALOG, GIB, selected, profile(0), ALONE),
+    ).toBe(true);
   });
 });
 
@@ -174,12 +237,12 @@ describe("module dependencies", () => {
       allocatable: { cpuMillicores: 1, memoryBytes: 3 },
     } as ClusterProfile;
     // Argo CD (1) + zitadel and its two dependencies (3) exceed 3.
-    expect(canSelect(WITH_DEPS[2], WITH_DEPS, 1, new Set(), profile)).toBe(
-      false,
-    );
-    expect(canSelect(WITH_DEPS[3], WITH_DEPS, 1, new Set(), profile)).toBe(
-      true,
-    );
+    expect(
+      canSelect(WITH_DEPS[2], WITH_DEPS, 1, new Set(), profile, ALONE),
+    ).toBe(false);
+    expect(
+      canSelect(WITH_DEPS[3], WITH_DEPS, 1, new Set(), profile, ALONE),
+    ).toBe(true);
   });
 
   it("asks for a domain only for modules that publish an address", () => {
