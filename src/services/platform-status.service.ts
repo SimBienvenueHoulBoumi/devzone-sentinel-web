@@ -1,15 +1,12 @@
-import { computePlatformStatus } from "@/models/platform-level";
+import {
+  computePlatformStatus,
+  UNKNOWN_PLATFORM_STATUS,
+} from "@/models/platform-level";
 import type { AppState, PlatformStatus } from "@/models";
 import { ApiError, ForbiddenError } from "@/services/http";
 import { createServerApiClient } from "@/services/http/server";
 
-// Valeur de repli : sans droit ou sans lecture possible, aucun état n'est affiché.
-// Les types sont dans models : les composants d'affichage les reçoivent sans importer ce service.
-export const UNKNOWN_PLATFORM_STATUS: PlatformStatus = {
-  level: "unknown",
-  unhealthyCount: 0,
-  total: 0,
-};
+export { UNKNOWN_PLATFORM_STATUS };
 
 // Lit GET /api/apps et en déduit l'état global.
 // Pourquoi 403 → unknown : l'utilisateur n'a pas le droit de voir la supervision, la pastille ne doit rien révéler.

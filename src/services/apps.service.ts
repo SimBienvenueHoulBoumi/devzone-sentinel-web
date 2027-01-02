@@ -1,5 +1,9 @@
 import type { AppState, SupervisedApp } from "@/models";
-import { createBrowserApiClient, type ApiClient } from "@/services/http";
+import {
+  clusterPath,
+  createBrowserApiClient,
+  type ApiClient,
+} from "@/services/http";
 
 // Ordre d'affichage : les applications en erreur d'abord, puis par namespace et par nom.
 // Pourquoi les erreurs en tête : une panne doit être visible sans avoir à chercher dans la liste.
@@ -26,8 +30,9 @@ export function toSupervisedApp(app: AppState): SupervisedApp {
 // Une 403 remonte telle quelle (ForbiddenError) : l'interface arrête alors le rafraîchissement.
 export async function getApps(
   api: ApiClient = createBrowserApiClient(),
+  cluster = "",
 ): Promise<SupervisedApp[]> {
-  const apps = await api.get<AppState[]>("/api/apps");
+  const apps = await api.get<AppState[]>(clusterPath("/api/apps", cluster));
   // Pourquoi copier : le tableau reçu ne doit pas être trié sur place.
   return [...apps].sort(compareApps).map(toSupervisedApp);
 }
@@ -48,6 +53,7 @@ export async function getApp(
   namespace: string,
   name: string,
   api: ApiClient = createBrowserApiClient(),
+  cluster = "",
 ): Promise<SupervisedApp | undefined> {
-  return findApp(await getApps(api), namespace, name);
+  return findApp(await getApps(api, cluster), namespace, name);
 }

@@ -1,5 +1,9 @@
 import type { MetricsQuery, MetricsResponse } from "@/models";
-import { createBrowserApiClient, type ApiClient } from "@/services/http";
+import {
+  clusterPath,
+  createBrowserApiClient,
+  type ApiClient,
+} from "@/services/http";
 
 // Lit GET /api/metrics avec les paramètres validés par l'API (metric, scope, name facultatif, range, step).
 // Pourquoi construire la requête par URLSearchParams : les valeurs sont encodées une seule fois, sans erreur de concaténation.
@@ -7,6 +11,7 @@ import { createBrowserApiClient, type ApiClient } from "@/services/http";
 export async function getMetrics(
   query: MetricsQuery,
   api: ApiClient = createBrowserApiClient(),
+  cluster = "",
 ): Promise<MetricsResponse> {
   const params = new URLSearchParams({
     metric: query.metric,
@@ -17,5 +22,7 @@ export async function getMetrics(
   if (query.name) {
     params.set("name", query.name);
   }
-  return api.get<MetricsResponse>(`/api/metrics?${params.toString()}`);
+  return api.get<MetricsResponse>(
+    clusterPath(`/api/metrics?${params.toString()}`, cluster),
+  );
 }

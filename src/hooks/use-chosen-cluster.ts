@@ -1,44 +1,44 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import {
+  CHOSEN_CLUSTER_KEY,
+  parseChosenCluster,
+} from "@/services/chosen-cluster";
 
-// Clé de stockage : identifiant du cluster choisi dans ce navigateur. Rien n'est envoyé.
-export const CHOSEN_CLUSTER_KEY = "devzone.cluster";
+// Durée du choix dans ce navigateur : un an, prolongé à chaque nouveau choix.
+const MAX_AGE_SECONDS = 365 * 24 * 3600;
 
-// Choix gardé aussi en mémoire : sans stockage disponible, il tient jusqu'à la fermeture de la page.
-let remembered = "";
 const listeners = new Set<() => void>();
 
 function read(): string {
-  try {
-    return window.localStorage.getItem(CHOSEN_CLUSTER_KEY) ?? "";
-  } catch {
-    return remembered;
-  }
+  const entry = document.cookie
+    .split("; ")
+    .find((part) => part.startsWith(`${CHOSEN_CLUSTER_KEY}=`));
+  return parseChosenCluster(entry?.slice(CHOSEN_CLUSTER_KEY.length + 1));
 }
 
-// Choisit le cluster géré par la console, tout de suite et pour les visites suivantes.
+// Choisit le cluster géré par la console, tout de suite et pour les visites suivantes ; vide, celui de la console.
+// Pourquoi un cookie et non le stockage du navigateur : le serveur prépare la première page du bon cluster.
 export function chooseCluster(id: string): void {
-  remembered = id;
-  try {
-    window.localStorage.setItem(CHOSEN_CLUSTER_KEY, id);
-  } catch {
-    // Pas de stockage disponible : le choix vaut pour cette page.
-  }
+  const secure = window.location.protocol === "https:" ? "; secure" : "";
+  document.cookie = `${CHOSEN_CLUSTER_KEY}=${id}; path=/; samesite=lax; max-age=${id ? MAX_AGE_SECONDS : 0}${secure}`;
   listeners.forEach((notify) => notify());
 }
 
-// Prévenu par cet onglet et par les autres : deux onglets ne doivent pas agir sur deux clusters sans le montrer.
+// Un autre onglet a pu changer le choix : relu quand celui-ci redevient visible, avant toute action.
 function subscribe(onChange: () => void): () => void {
   listeners.add(onChange);
-  window.addEventListener("storage", onChange);
+  document.addEventListener("visibilitychange", onChange);
+  window.addEventListener("focus", onChange);
   return () => {
     listeners.delete(onChange);
-    window.removeEventListener("storage", onChange);
+    document.removeEventListener("visibilitychange", onChange);
+    window.removeEventListener("focus", onChange);
   };
 }
 
-// Identifiant du cluster choisi ; vide sans choix, et au rendu côté serveur.
-export function useChosenClusterId(): string {
-  return useSyncExternalStore(subscribe, read, () => "");
+// Identifiant du cluster choisi ; vide sans choix. « initial » est la valeur lue par le serveur pour le premier rendu.
+export function useChosenClusterId(initial = ""): string {
+  return useSyncExternalStore(subscribe, read, () => initial);
 }

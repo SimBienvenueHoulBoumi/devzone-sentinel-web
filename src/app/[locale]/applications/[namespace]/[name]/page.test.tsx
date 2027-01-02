@@ -15,6 +15,9 @@ import AppDetailPage from "./page";
 import { t } from "@/i18n/testing";
 
 // Pourquoi notFound simulé : il lève une erreur comme en production, que le test peut attraper et vérifier.
+vi.mock("@/services/chosen-cluster.server", () => ({
+  readChosenCluster: vi.fn(async () => ""),
+}));
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
   notFound: vi.fn(() => {
@@ -172,7 +175,7 @@ describe("AppDetailPage", () => {
     await expect(AppDetailPage({ params: PARAMS })).rejects.toThrow(
       "NEXT_NOT_FOUND",
     );
-    expect(getApp).toHaveBeenCalledWith("shop", "api", expect.anything());
+    expect(getApp).toHaveBeenCalledWith("shop", "api", expect.anything(), "");
   });
 
   it("shows the header, the breadcrumb and the Overview tab by default", async () => {
@@ -240,6 +243,8 @@ describe("AppDetailPage", () => {
         name: "shop/api",
         range: "1h",
       }),
+      undefined,
+      "",
     );
   });
 

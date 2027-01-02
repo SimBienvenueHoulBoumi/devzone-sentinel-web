@@ -5,7 +5,8 @@ import { Alert } from "@/components/ui";
 import type { SupervisedApp } from "@/models";
 import { getAccess, type Access } from "@/services/access.service";
 import { getApp } from "@/services/apps.service";
-import { ForbiddenError } from "@/services/http";
+import { readChosenCluster } from "@/services/chosen-cluster.server";
+import { ForbiddenError, NotFoundError } from "@/services/http";
 import { createServerApiClient } from "@/services/http/server";
 import { translatorFor } from "@/i18n/server";
 import { AppDetailView } from "./AppDetailView";
@@ -22,6 +23,23 @@ export async function generateMetadata({
 }: AppDetailPageProps): Promise<Metadata> {
   const { name } = await params;
   return { title: name };
+}
+
+// Lit l'application du cluster choisi ; s'il n'est plus enregistré, celle du cluster de la console, comme partout.
+async function readApp(
+  namespace: string,
+  name: string,
+): Promise<SupervisedApp | undefined> {
+  const api = await createServerApiClient();
+  const cluster = await readChosenCluster();
+  try {
+    return await getApp(namespace, name, api, cluster);
+  } catch (error) {
+    if (cluster && error instanceof NotFoundError) {
+      return getApp(namespace, name, api);
+    }
+    throw error;
+  }
 }
 
 // Détail d'une application : droits lus côté serveur, puis existence vérifiée avant tout rendu.
@@ -58,7 +76,7 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
 
   let app: SupervisedApp | undefined;
   try {
-    app = await getApp(namespace, name, await createServerApiClient());
+    app = await readApp(namespace, name);
   } catch (error) {
     unstable_rethrow(error);
     if (error instanceof ForbiddenError) {

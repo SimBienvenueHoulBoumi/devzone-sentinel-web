@@ -9,6 +9,7 @@ import {
 import { ConsoleFrame } from "@/app/console-frame";
 import type { PlatformStatus } from "@/models";
 import { getAccess, type Access } from "@/services/access.service";
+import { readChosenCluster } from "@/services/chosen-cluster.server";
 import {
   getPlatformStatus,
   UNKNOWN_PLATFORM_STATUS,
@@ -84,10 +85,11 @@ export async function RequestConsoleFrame({
 }: {
   children: ReactNode;
 }) {
-  const [access, platformStatus, setup] = await Promise.all([
+  const [access, platformStatus, setup, chosenId] = await Promise.all([
     loadAccess(),
     loadPlatformStatus(),
     loadSetup(),
+    readChosenCluster(),
   ]);
   if (!setup.connected || !setup.ready) {
     return (
@@ -98,7 +100,11 @@ export async function RequestConsoleFrame({
     );
   }
   return (
-    <ConsoleFrame access={access} platformStatus={platformStatus}>
+    <ConsoleFrame
+      access={access}
+      platformStatus={platformStatus}
+      chosenId={access.canSupervise ? chosenId : ""}
+    >
       {children}
     </ConsoleFrame>
   );

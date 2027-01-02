@@ -1,11 +1,16 @@
 import type { RepairMode, RepairsStatus } from "@/models/repairs";
-import { createBrowserApiClient, type ApiClient } from "@/services/http";
+import {
+  clusterPath,
+  createBrowserApiClient,
+  type ApiClient,
+} from "@/services/http";
 
 // Incidents en cours et réparations ; GET /api/repairs, superadmin.
 export async function getRepairs(
   api: ApiClient = createBrowserApiClient(),
+  cluster = "",
 ): Promise<RepairsStatus> {
-  return api.get<RepairsStatus>("/api/repairs");
+  return api.get<RepairsStatus>(clusterPath("/api/repairs", cluster));
 }
 
 // Accepte l'action d'un incident ; POST /api/repairs/{id}/apply.

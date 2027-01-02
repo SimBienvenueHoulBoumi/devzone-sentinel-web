@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { LinkCard } from "@/components/portal";
 import { Panel, PANEL_LINK_CLASS } from "@/components/ui";
-import { rememberService, useRecentFirst, renewAccess } from "@/hooks";
+import {
+  rememberService,
+  renewAccess,
+  useClusterScope,
+  useRecentFirst,
+} from "@/hooks";
 import { useI18n } from "@/i18n/provider";
 import type { Link as ServiceLink } from "@/models";
 
@@ -15,6 +20,17 @@ const HOME_SERVICES = 4;
 export function HomeServices({ links }: { links: ServiceLink[] }) {
   const { t } = useI18n();
   const ordered = useRecentFirst(links);
+  const scope = useClusterScope();
+  // Ces liens ouvrent les services de la console : sous le nom d'un autre cluster, ils tromperaient.
+  if (scope.id) {
+    return (
+      <Panel title={t("home.yourServices")}>
+        <Link href="/services" className={PANEL_LINK_CLASS}>
+          {t("services.onCluster", { name: scope.name })}
+        </Link>
+      </Panel>
+    );
+  }
   const shown = ordered
     .filter((link) => link.allowed !== false)
     .slice(0, HOME_SERVICES);

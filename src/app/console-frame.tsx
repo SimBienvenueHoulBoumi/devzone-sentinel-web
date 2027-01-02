@@ -12,19 +12,28 @@ import { UpdateNotice } from "@/components/layout/UpdateNotice";
 import { Alert } from "@/components/ui";
 import {
   chooseCluster,
+  ClusterScopeProvider,
   useChosenClusterId,
   usePolling,
   useUpdateNotice,
 } from "@/hooks";
 import { useI18n, useVisiblePathname } from "@/i18n/provider";
 import type { PlatformStatus } from "@/models";
+import {
+  computePlatformStatus,
+  UNKNOWN_PLATFORM_STATUS,
+} from "@/models/platform-level";
+import { getApps } from "@/services/apps.service";
 import { chosenCluster, ownCluster } from "@/services/chosen-cluster";
 import { getClusters } from "@/services/clusters.service";
+import { ApiError } from "@/services/http";
 
 // Props du conteneur de console : droits et état global lus côté serveur, puis les pages enfants.
 export interface ConsoleFrameProps {
   access: NavRights;
   platformStatus: PlatformStatus;
+  // Cluster choisi, lu par le serveur : la première page est déjà la sienne.
+  chosenId?: string;
   children: ReactNode;
 }
 
@@ -34,6 +43,7 @@ export interface ConsoleFrameProps {
 export function ConsoleFrame({
   access,
   platformStatus,
+  chosenId: initialId = "",
   children,
 }: ConsoleFrameProps) {
   const { t } = useI18n();
@@ -49,12 +59,35 @@ export function ConsoleFrame({
     enabled: access.canSupervise,
   });
   const clusters = data ?? [];
-  const { cluster, own, lost } = chosenCluster(clusters, useChosenClusterId());
+  const chosenId = useChosenClusterId(initialId);
+  const { cluster, own, lost } = chosenCluster(clusters, chosenId);
   const host = ownCluster(clusters);
+  // Cluster lu par les pages. Avant la liste, le choix fait foi ; ensuite, un choix perdu revient à la console.
+  const scopeId = !access.canSupervise
+    ? ""
+    : data
+      ? cluster && !own
+        ? cluster.id
+        : ""
+      : chosenId;
+  const name = cluster?.name ?? "";
+  const remote = usePolling(() => getApps(undefined, scopeId), {
+    intervalMs: CLUSTERS_INTERVAL_MS,
+    key: scopeId,
+    enabled: scopeId !== "",
+  });
+  // L'état préparé par le serveur est celui du cluster de la console.
+  const platform = !scopeId
+    ? platformStatus
+    : remote.data && !remote.error
+      ? computePlatformStatus(remote.data)
+      : UNKNOWN_PLATFORM_STATUS;
+  const tooOld =
+    remote.error instanceof ApiError && remote.error.code === "agent_too_old";
 
   return (
     <AppShell
-      platform={platformStatus}
+      platform={platform}
       rights={access}
       currentPath={pathname}
       defaultQuery={query}
@@ -67,7 +100,7 @@ export function ConsoleFrame({
               <ClusterSelect
                 clusters={clusters}
                 chosenId={cluster.id}
-                onChoose={chooseCluster}
+                onChoose={(id) => chooseCluster(id === host?.id ? "" : id)}
                 onConnect={() => router.push(CONNECT_HREF)}
                 onPaper={onPaper}
               />
@@ -84,23 +117,23 @@ export function ConsoleFrame({
               {t("clusterChoice.lostText", { name: cluster.name })}
             </Alert>
           ) : null}
-          {/* Ces pages ne lisent que le cluster de la console : elles ne doivent pas passer pour celles d'un autre. */}
-          {cluster && !own && !followsChoice(pathname) ? (
+          {remote.error && cluster && followsChoice(pathname) ? (
             <Alert
-              level="info"
-              title={
-                host
-                  ? t("clusterChoice.hostTitle", { name: host.name })
-                  : t("clusterChoice.hostTitleUnknown")
-              }
+              level="warning"
+              title={t(
+                tooOld ? "clusterChoice.oldTitle" : "clusterChoice.silentTitle",
+                { name },
+              )}
             >
-              {t("clusterChoice.hostText", { name: cluster.name })}
+              {t(tooOld ? "clusterChoice.oldText" : "clusterChoice.silentText")}
             </Alert>
           ) : null}
         </div>
       }
     >
-      {children}
+      <ClusterScopeProvider id={scopeId} name={name}>
+        {children}
+      </ClusterScopeProvider>
     </AppShell>
   );
 }
@@ -117,9 +150,9 @@ function loadClusters() {
   return getClusters();
 }
 
-// Pages qui suivent le cluster choisi, ou qui ne dépendent d'aucun (membres, charte).
+// Pages qui montrent l'état du cluster choisi ; les autres ont leurs propres messages, ou ne dépendent d'aucun cluster.
 function followsChoice(pathname: string): boolean {
-  return ["/services", CONFIGURATION_PATH, "/membres", "/kit"].includes(
+  return !["/services", CONFIGURATION_PATH, "/membres", "/kit"].includes(
     pathname,
   );
 }

@@ -334,6 +334,9 @@ export const en: Messages = {
     noneText: "No service is failing right now.",
   },
   health: {
+    remoteTitle: "No repair is started on {name}",
+    remoteText:
+      "The console shows what is wrong. It only repairs the cluster it runs on.",
     subtitle:
       "Current failures and what the platform does to repair them. Repairs go on when this page is closed.",
     loading: "Loading the cluster health",
@@ -762,10 +765,12 @@ export const en: Messages = {
     lostTitle: "The chosen cluster is no longer registered",
     lostText:
       "The console now manages {name}. You can choose another one at the top of the page.",
-    hostTitle: "This page shows {name}, the cluster of the console",
-    hostTitleUnknown: "This page shows the cluster of the console",
-    hostText:
-      "The chosen cluster, {name}, is managed in Services and in Settings.",
+    oldTitle: "The agent of {name} is too old to show its state",
+    oldText:
+      "Update it in Settings. Installing and removing services still works.",
+    silentTitle: "No news from {name}",
+    silentText:
+      "Its state will show as soon as its agent answers. Nothing from another cluster is shown instead.",
   },
   offers: {
     title: "Available services",

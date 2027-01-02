@@ -22,6 +22,9 @@ vi.mock("@/services/platform-status.service", async (importOriginal) => ({
   >()),
   getPlatformStatus: vi.fn(),
 }));
+vi.mock("@/services/chosen-cluster.server", () => ({
+  readChosenCluster: vi.fn(async () => ""),
+}));
 vi.mock("@/services/setup.service", () => ({ getSetupStatus: vi.fn() }));
 vi.mock("@/services/http/server", () => ({ createServerApiClient: vi.fn() }));
 vi.mock("@/services/clusters.service", async (importOriginal) => ({

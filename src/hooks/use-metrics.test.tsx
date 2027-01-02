@@ -62,7 +62,7 @@ describe("useMetrics", () => {
 
     await advance(METRICS_REFRESH_INTERVAL_MS);
     expect(getMetrics).toHaveBeenCalledTimes(2);
-    expect(getMetrics).toHaveBeenLastCalledWith(QUERY);
+    expect(getMetrics).toHaveBeenLastCalledWith(QUERY, undefined, "");
   });
 
   it("pauses when the tab is hidden", async () => {
@@ -91,7 +91,7 @@ describe("useMetrics", () => {
     rerender({ query: sixHours });
     await advance(0);
 
-    expect(getMetrics).toHaveBeenLastCalledWith(sixHours);
+    expect(getMetrics).toHaveBeenLastCalledWith(sixHours, undefined, "");
     expect(result.current.data?.series[0].labels.name).toBe("node-2");
   });
 
