@@ -202,7 +202,7 @@ export const en: Messages = {
       "Passwords are generated in the cluster and never go through the platform. Read them from a machine with access to it:",
     doesNotFit: "Not enough allocatable memory for this module.",
     budget:
-      "{needed} requested out of {available} allocatable (Argo CD included).",
+      "{needed} requested out of {available} allocatable (Argo CD included; services that sleep in turn count once).",
     prepare: "Prepare the base",
     retry: "Try again",
     update: "Update the base",

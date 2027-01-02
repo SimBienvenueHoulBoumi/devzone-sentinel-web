@@ -11,6 +11,7 @@ import {
   baseBudget,
   ISSUER_MODULE,
   needsIssuer,
+  sharingModules,
   withDependencies,
 } from "./base-plan";
 
@@ -60,6 +61,7 @@ export function serviceOffers(
       argocdMemoryBytes,
       wanted,
       profile,
+      sharingModules(catalog, base),
     );
     return {
       module,
