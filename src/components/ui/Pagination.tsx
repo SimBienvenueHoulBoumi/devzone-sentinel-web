@@ -7,6 +7,8 @@ import { pageBounds, pageCount, pageWindow } from "./pagination-logic";
 
 // Props de la barre de pagination : page courante (1-based), taille de page, total de lignes et changement de page.
 export interface PaginationProps {
+  // Nom de la liste, quand la page a plusieurs barres.
+  label?: string;
   page: number;
   pageSize: number;
   total: number;
@@ -16,6 +18,7 @@ export interface PaginationProps {
 // Barre de pagination du tableau : Précédent, numéros (avec … au-delà de 7 pages), Suivant, et le texte « 11–20 sur 47 ».
 // Pourquoi une barre sans logique métier : elle ne fait que présenter la page demandée, le parent garde l'état.
 export function Pagination({
+  label,
   page,
   pageSize,
   total,
@@ -28,7 +31,9 @@ export function Pagination({
 
   return (
     <nav
-      aria-label={t("table.pagination")}
+      aria-label={
+        label ? t("table.paginationOf", { list: label }) : t("table.pagination")
+      }
       className="flex flex-wrap items-center justify-between gap-3 text-sm"
     >
       <p className="text-muted">{t("table.range", { start, end, total })}</p>

@@ -73,6 +73,7 @@ export const fr = {
     cancel: "Annuler",
   },
   table: {
+    paginationOf: "Pagination : {list}",
     pagination: "Pagination du tableau",
     range: "{start}–{end} sur {total}",
     previous: "Précédent",
